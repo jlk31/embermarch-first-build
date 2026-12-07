@@ -7,6 +7,8 @@ const tick = atom({ plugin: 'master-bar', key: 'tick' } as const, 0)
 // When a Master prompt rewrite started; null when none runs. Replaces the old boolean
 // `isRewriting` key, which a cut-off press could leave stuck at true: new code never reads it.
 const rewritingSince = atom({ plugin: 'master-bar', key: 'rewritingSince' } as const, null)
+// When Master prompt was armed to rewrite the next prompt sent; null when not armed.
+const armedSince = atom({ plugin: 'master-bar', key: 'armedSince' } as const, null)
 
 // The cache stays warm for an hour after the last main-thread request.
 export const CACHE_TTL_MS = 60 * 60 * 1000
@@ -50,13 +52,37 @@ Reply with the rewritten prompt only: no preface, no quotes, no commentary.`
 const pctOf = (limits: SessionRateLimit[], kind: string) =>
   limits.find(l => l.kind === kind)?.percentUsed
 
-async function masterPrompt($: EngineInterface) {
-  const { text: draft } = await $.prompt.read()
-  if (!draft.trim()) {
-    $.ui.toast('Type a draft first, then press Master prompt')
-    return
-  }
-  // Claim the slot atomically: update retries on a version miss, so two presses can't both start.
+// Where a session is hosted by an app (the desktop app, claude.ai/code, mobile, a cloud session
+// in any of them), the draft lives in the app's own box and $.prompt.read() answers ''. The one
+// path that carries the app's text into the session is a submission, so there a press arms
+// Master prompt and the next prompt the person sends is rewritten instead of sent.
+export const ARM_TTL_MS = 10 * 60_000
+
+export const isArmed = (since: unknown, now: number) => {
+  const t = asStamp(since)
+  return t !== null && now - t >= 0 && now - t < ARM_TTL_MS
+}
+
+// A prompt the person typed and sent: not a slash command, a plugin's or the engine's own.
+export const isPersonsDraft = (e: {
+  text: string
+  isMeta?: true
+  command?: unknown
+  origin: { kind: string }
+}) => !e.isMeta && e.command === undefined && e.text.trim() !== '' && ['composer', 'bridge', 'sdk'].includes(e.origin.kind)
+
+// How a finished rewrite goes back: over the draft it came from, after an empty box (or one an
+// app holds, which reads as empty), and never over a different draft the person typed meanwhile.
+export const fillMode = (current: string, draft: string): 'replace' | 'append' | null =>
+  current === draft ? 'replace' : current.trim() === '' ? 'append' : null
+
+async function handBack($: EngineInterface, text: string, why: string) {
+  const copied = await $.ui.copy({ text }).catch(() => undefined)
+  $.ui.toast(copied?.isCopied ? `${why}: the rewrite is on your clipboard` : `${why}; the rewrite could not be copied either`)
+}
+
+async function rewriteDraft($: EngineInterface, draft: string) {
+  // Claim the slot atomically: update retries on a version miss, so two rewrites can't both start.
   const now = await $.clock.now()
   let claimed = false
   await update($, rewritingSince, since => {
@@ -64,7 +90,10 @@ async function masterPrompt($: EngineInterface) {
     claimed = !isBusy(since, now)
     return claimed ? now : since
   })
-  if (!claimed) return
+  if (!claimed) {
+    $.ui.toast('Master prompt is already rewriting a draft')
+    return
+  }
   try {
     const m = await read($, model)
     const r = await $.model.complete({
@@ -75,26 +104,45 @@ async function masterPrompt($: EngineInterface) {
       timeoutMs: REWRITE_TIMEOUT_MS,
     })
     if (!r.isAnswered) {
-      $.ui.toast(`Master prompt failed: ${r.reason}`)
+      $.ui.toast(r.reason === 'aborted' ? 'Master prompt timed out; your draft is unchanged' : `Master prompt failed: ${r.reason}`)
       return
     }
-    // Don't clobber edits the person made while the model was working.
-    if ((await $.prompt.read()).text !== draft) {
-      $.ui.toast('Draft changed while rewriting; left it as is')
+    const rewrite = r.text.trim()
+    const mode = fillMode((await $.prompt.read()).text, draft)
+    if (mode === null) {
+      await handBack($, rewrite, 'You changed the draft while it was rewriting')
       return
     }
-    const filled = await $.prompt.fill({ text: r.text.trim(), mode: 'replace' })
-    if (!filled.isFilled) $.ui.toast('Could not put the rewrite in the prompt box')
+    const filled = await $.prompt.fill({ text: rewrite, mode })
+    if (filled.isFilled) $.ui.toast('Master prompt: rewrite is in the prompt box; read it, then send')
+    else if (filled.refusal !== 'unanswered') await handBack($, rewrite, 'The prompt box would not take the rewrite')
   } finally {
     // Only clear our own claim, never a newer one.
     await update($, rewritingSince, since => (since === now ? null : since))
   }
 }
 
+async function masterPrompt($: EngineInterface) {
+  const { text: draft } = await $.prompt.read()
+  if (draft.trim()) return rewriteDraft($, draft)
+  // Nothing readable: the box is empty, or an app holds it. Toggle arming for the next send.
+  const now = await $.clock.now()
+  let armed = false
+  await update($, armedSince, since => {
+    armed = !isArmed(since, now)
+    return armed ? now : null
+  })
+  $.ui.toast(armed ? 'Master prompt is on: send your draft and it comes back rewritten, not sent' : 'Master prompt cancelled')
+}
+
 // A press dispatch has a 10 s budget; the model call outlives it, so the press only
-// starts the rewrite on its own timer dispatch and returns at once.
+// starts the work on its own timer dispatch and returns at once.
 function startMasterPrompt($: EngineInterface) {
   $.clock.after(0, () => void masterPrompt($).catch(() => $.ui.toast('Master prompt failed')))
+}
+
+function startRewrite($: EngineInterface, draft: string) {
+  $.clock.after(0, () => void rewriteDraft($, draft).catch(() => $.ui.toast('Master prompt failed')))
 }
 
 export const register: Register = on => {
@@ -117,6 +165,24 @@ export const register: Register = on => {
     return yield* next(e)
   })
 
+  // Armed: the person's next prompt is rewritten and put back instead of going to the model.
+  on('prompt.submit', async ($, e, next) => {
+    if (!isPersonsDraft(e)) return next(e)
+    const now = await $.clock.now()
+    let took = false
+    await update($, armedSince, since => {
+      took = isArmed(since, now)
+      return took ? null : since
+    })
+    if (!took) return next(e)
+    if ((e.attachments?.length ?? 0) > 0) {
+      $.ui.toast('Master prompt skipped this prompt: it has attachments, so it was sent as is')
+      return next(e)
+    }
+    startRewrite($, e.text)
+    return { drop: 'Master prompt is rewriting this draft instead of sending it' }
+  })
+
   // Context or usage moved: bump tick so the bar redraws with new numbers.
   on('session.measure', async ($, e, next) => {
     await update($, tick, n => n + 1)
@@ -135,6 +201,7 @@ export const register: Register = on => {
       $.clock.now(),
       read($, rewritingSince),
     ])
+    const armed = isArmed(await read($, armedSince), now)
     const ctx = usage.context.percent
     const five = pctOf(usage.rateLimits, 'five_hour')
     const seven = pctOf(usage.rateLimits, 'seven_day')
@@ -156,9 +223,10 @@ export const register: Register = on => {
         <Text color={cache.isWarm ? 'warning' : 'suggestion'}>{cache.isWarm ? '♨ ' : '❄ '}{cache.text}  </Text>
         <Button
           key="master-prompt"
-          label={isBusy(busy, now) ? 'Rewriting…' : 'Master prompt'}
+          label={isBusy(busy, now) ? 'Rewriting…' : armed ? 'Cancel Master prompt' : 'Master prompt'}
           onPress={() => startMasterPrompt($)}
         />
+        {armed && <Text dimColor>  send your draft to rewrite it</Text>}
       </Box>
     )
     return below ? <Box flexDirection="column">{mine}{below}</Box> : mine

@@ -3,6 +3,6 @@ export type Stamp = number | null
 
 declare module 'claude-code' {
   interface PluginState {
-    'master-bar': { lastRequestAt: Stamp; model: string | null; tick: number; rewritingSince: Stamp }
+    'master-bar': { lastRequestAt: Stamp; model: string | null; tick: number; rewritingSince: Stamp; armedSince: Stamp }
   }
 }

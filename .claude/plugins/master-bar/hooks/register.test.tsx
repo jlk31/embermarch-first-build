@@ -1,7 +1,7 @@
 import { expect, mock, test } from "claude-code/testing"
 import type { TestBody } from "claude-code/testing"
 
-import { asStamp, cacheLabel, CACHE_TTL_MS, isBusy, REWRITE_STALE_MS, ring, ringColor } from './register'
+import { asStamp, cacheLabel, CACHE_TTL_MS, fillMode, isBusy, REWRITE_STALE_MS, ring, ringColor } from './register'
 
 const BAR = {
   plugin: 'master-bar',
@@ -288,4 +288,134 @@ test('a second press while a rewrite is still running starts no second rewrite',
   await clock.settle()
   expect(calls).toBe(1)
   await ui.unmount()
+})
+
+// --- App-hosted sessions (desktop app, claude.ai/code, mobile, cloud): the engine reads the
+// app's draft as '' (`$.prompt.read()`), which made the old button stop at "Type a draft first". ---
+
+const appHosted = (on: Parameters<TestBody>[1], opts: { model?: unknown; fill?: unknown } = {}) => {
+  const seen = { model: [] as string[], fills: [] as { text: string; mode: string }[], sent: [] as string[], toasts: [] as string[], copied: [] as string[] }
+  on('session.usage', () => ({ value: USAGE }))
+  on('prompt.read', () => ({ value: { text: '', cursor: 0 } }))
+  on('ui.toast', (_, e) => {
+    seen.toasts.push(String((e as { text?: unknown }).text ?? e))
+    return { value: undefined }
+  })
+  on('ui.copy', (_, e) => {
+    seen.copied.push(e.text)
+    return { value: { isCopied: true } }
+  })
+  on('prompt.fill', (_, e) => {
+    seen.fills.push({ text: e.text, mode: e.mode ?? 'replace' })
+    return (opts.fill as never) ?? { isFilled: true, text: e.text }
+  })
+  on('model.complete', (_, e) => {
+    seen.model.push(String(e.prompt))
+    return { value: (opts.model as never) ?? { isAnswered: true, text: 'Add a full dark mode with tests.', usage: USE } }
+  })
+  // What reaches the model when a prompt is let through.
+  on('prompt.submit', (_, e) => {
+    seen.sent.push(e.text)
+    return { text: e.text }
+  })
+  return seen
+}
+
+const send = ($: Parameters<TestBody>[0], text: string, extra: Record<string, unknown> = {}) =>
+  $.prompt.submit({ text, origin: { kind: 'sdk' }, wait: false, ...extra } as never)
+
+test('app-hosted session: press arms, the sent draft comes back rewritten instead of reaching the model', async ($, on) => {
+  const clock = mock.clock(on)
+  const seen = appHosted(on)
+  for (const surface of ['desktop', 'mobile'] as const) {
+    const ui = await $.ui.mount({ ...BAR, surface })
+    await ui.press({ key: 'master-prompt' })
+    await clock.settle()
+    expect(await ui.find({ type: 'Button', text: /Cancel Master prompt/ })).toBeTruthy()
+    await ui.unmount()
+    const result = await send($, 'add dark mode')
+    await clock.settle()
+    expect((result as { drop?: string }).drop).toBeTruthy()
+  }
+  expect(seen.sent).toEqual([]) // the drafts never went to the model as prompts
+  expect(seen.model.length).toBe(2)
+  expect(seen.model[0]).toContain('add dark mode')
+  expect(seen.fills.at(-1)).toEqual({ text: 'Add a full dark mode with tests.', mode: 'append' })
+  // Armed once per press: the next prompt goes through normally.
+  await send($, 'thanks')
+  await clock.settle()
+  expect(seen.sent).toEqual(['thanks'])
+})
+
+test('pressing again cancels; an arm older than 10 minutes lapses', async ($, on) => {
+  const clock = mock.clock(on)
+  const seen = appHosted(on)
+  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  await send($, 'one')
+  await clock.settle()
+  expect(seen.sent).toEqual(['one'])
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  await clock.advance(11 * 60_000)
+  await send($, 'two')
+  await clock.settle()
+  expect(seen.sent).toEqual(['one', 'two'])
+  expect(seen.model.length).toBe(0)
+  await ui.unmount()
+})
+
+test('while armed, slash commands, meta prompts and prompts with attachments pass through', async ($, on) => {
+  const clock = mock.clock(on)
+  const seen = appHosted(on)
+  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  await send($, '/compact', { command: { name: 'compact', args: '' } })
+  await send($, 'hidden', { isMeta: true })
+  await send($, 'from a plugin', { origin: { kind: 'plugin', name: 'x' } })
+  await clock.settle()
+  expect(seen.sent).toEqual(['/compact', 'hidden', 'from a plugin'])
+  await send($, 'with a picture', { attachments: [{ id: 'a', kind: 'image' }] })
+  await clock.settle()
+  expect(seen.sent.at(-1)).toBe('with a picture')
+  expect(seen.toasts.some(t => /attachments/.test(t))).toBe(true)
+  expect(seen.model.length).toBe(0)
+  await ui.unmount()
+})
+
+test('a failed or timed-out rewrite says so and leaves the box alone', async ($, on) => {
+  const clock = mock.clock(on)
+  const seen = appHosted(on, { model: { isAnswered: false, reason: 'aborted', usage: USE } })
+  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  await send($, 'draft')
+  await clock.settle()
+  expect(seen.fills.length).toBe(0)
+  expect(seen.toasts.some(t => /timed out/.test(t))).toBe(true)
+  expect(await ui.find({ type: 'Button', text: /^Master prompt$/ })).toBeTruthy() // not stuck on Rewriting…
+  await ui.unmount()
+})
+
+test('a box that refuses the rewrite gets it on the clipboard instead', async ($, on) => {
+  const clock = mock.clock(on)
+  const seen = appHosted(on, { fill: { isFilled: false, refusal: 'no_composer', text: '', cursor: 0 } })
+  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  await send($, 'draft')
+  await clock.settle()
+  expect(seen.copied).toEqual(['Add a full dark mode with tests.'])
+  expect(seen.toasts.some(t => /clipboard/.test(t))).toBe(true)
+  await ui.unmount()
+})
+
+test('fillMode never writes over a different draft', () => {
+  expect(fillMode('abc', 'abc')).toBe('replace')
+  expect(fillMode('', 'abc')).toBe('append')
+  expect(fillMode('something else', 'abc')).toBe(null)
 })
