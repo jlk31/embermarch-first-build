@@ -1,0 +1,5 @@
+{
+  "name": "embermarch",
+  "owner": { "name": "embermarch-first-build" },
+  "plugins": [{ "name": "master-bar", "source": "./.claude/plugins/master-bar" }]
+}
