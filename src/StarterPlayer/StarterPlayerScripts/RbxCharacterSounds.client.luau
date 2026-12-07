@@ -1,0 +1,3 @@
+-- Stands in for Roblox's default character sounds (plastic footsteps, jump, the death "uuhhh"),
+-- so only the game's own are heard: the steps, landings and falls the demo's Controller and Fx play.
+-- Delete this script to have the defaults back.
