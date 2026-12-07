@@ -218,9 +218,8 @@ function Progress.mirror(player: Player)
 	local goal = Progress.goals(prog)
 	player:SetAttribute("Star", prog.realm)
 	player:SetAttribute("Path", Line.path(player))
-	if Line.path(player) ~= "magic" then
-		player:SetAttribute("Grimoire", nil) -- (the book is the lantern's: a path change puts it away)
-	end
+	-- (the book is the lantern's: a path change puts it away; owner 12-07: on the magic path it is always out)
+	player:SetAttribute("Grimoire", if Line.path(player) == "magic" then true else nil)
 	player:SetAttribute("Eyes", #prog.eyes)
 	player:SetAttribute("Stage", prog.stage)
 	for name in player:GetAttributes() do -- (a new row: the old keys go)

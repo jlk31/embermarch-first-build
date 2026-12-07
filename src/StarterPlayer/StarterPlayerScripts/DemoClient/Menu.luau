@@ -309,29 +309,17 @@ grimoireButton.Activated:Connect(function()
 	end
 end)
 
------ Reading the grimoire (L): the book in 3D (BookView: the spells as cards round it, sockets Z X C V), and the
------ Grimoire page docked at the right for Study, the Codex and the server's word
+----- Reading the grimoire (L): the book in 3D (BookView: the spells inked on its own leaves round it, bookmarks Z X C V,
+----- and the held page for the spell, Study, the Codex and the server's word). No 2D panel: one hint line
 local Grimoire = require(modules.Grimoire)
 local Hud = require(modules.Hud)
 local BookView = require(modules.BookView)
+table.insert(BookView.chrome, openButton) -- (critic F5: the black-and-gold "Menu M" steps aside while you read)
 local READ_KEY = require(Demo:WaitForChild("Grimoire")).READ_KEY
 assert(READ_KEY ~= Enum.KeyCode.M and not require(modules.Controller).FIGHT_INPUT[READ_KEY], "[Menu] READ_KEY is M or a fight input")
-local readHint = Ui.make("TextLabel", { Name = "BookHint", Size = UDim2.fromOffset(760, 26), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -92), BackgroundColor3 = Weave.INK, BackgroundTransparency = 0.25,
-	BorderSizePixel = 0, Font = Enum.Font.Merriweather, TextSize = 16, TextColor3 = Cloth.BONE, Visible = false, Parent = gui,
-	Text = "Click a spell card, then a socket or Z X C V.  Right-click a socket to empty it.  L to close." }, { Ui.corner(6) })
--- the page's 2D shelf and Z X C V buttons hide while the book is open: one way to set a slot
-local function bookParts(show: boolean)
-	local shelfFrame = grimoirePage:FindFirstChild("Shelf")
-	if shelfFrame then
-		shelfFrame.Visible = show
-	end
-	for _, key in { "Z", "X", "C", "V" } do
-		local b = grimoirePage:FindFirstChild("Slot_" .. key, true)
-		if b then
-			b.Visible = show
-		end
-	end
-end
+local readHint = Ui.make("TextLabel", { Name = "BookHint", Size = UDim2.fromOffset(760, 22), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -112), BackgroundTransparency = 1,
+	FontFace = ITALIC, TextSize = 16, TextColor3 = Color3.fromRGB(214, 196, 160), TextTransparency = 0.15, TextStrokeColor3 = Color3.fromRGB(14, 13, 14), TextStrokeTransparency = 0.55,
+	Visible = false, Parent = gui, Text = "Click a page \u{00B7} Z X C V marks it \u{00B7} right-click a ribbon to clear \u{00B7} L to close" })
 local function closeBook()
 	if not reading then
 		return
@@ -341,11 +329,10 @@ local function closeBook()
 	readHint.Visible = false
 	grimoirePage.Visible = false
 	grimoireButton.Text = "Grimoire" -- (the tab reopens on the Core, so its button must say Grimoire)
-	bookParts(true)
-	grimoirePage.Parent, grimoirePage.AnchorPoint, grimoirePage.Position, grimoirePage.Size = page, Vector2.zero, UDim2.fromOffset(24, 92), UDim2.new(1, -48, 0, 410)
+	Weave.reading = false
 	State.pop("Book")
 	Grimoire.read(false)
-	assert(grimoirePage.Parent == page, "[Menu] the grimoire page is back in the Ember Core")
+	assert(grimoirePage.Parent == page, "[Menu] the grimoire page stays in the Ember Core")
 end
 local function openBook()
 	if reading or player:GetAttribute("Path") ~= "magic" then
@@ -363,9 +350,7 @@ local function openBook()
 		return
 	end
 	reading = true
-	bookParts(false)
-	grimoirePage.Parent, grimoirePage.AnchorPoint, grimoirePage.Position, grimoirePage.Size = gui, Vector2.new(1, 0.5), UDim2.new(1, -24, 0.5, 0), UDim2.fromOffset(264, 450)
-	grimoirePage.Visible = true
+	Weave.reading = true -- (the page itself stays hidden: its data goes to the held page)
 	readHint.Visible = true
 	State.push("Book") -- (a screen: you stand still, no blows, casts or rolls, a free cursor)
 	Grimoire.read(true)
@@ -619,12 +604,12 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		toggle()
 	elseif input.KeyCode == READ_KEY and not processed and not UserInputService:GetFocusedTextBox() then
 		if reading then
-			closeBook()
+			BookView.fold(closeBook) -- (the pages fold back into the block, then it shuts; any other close is at once)
 		else
 			openBook()
 		end
 	elseif input.KeyCode == Enum.KeyCode.Escape and reading then
-		closeBook()
+		BookView.fold(closeBook)
 	elseif input.KeyCode == Enum.KeyCode.ButtonB and page.Visible then
 		toMenu() -- (B backs out: the page, then the menu)
 	elseif input.KeyCode == Enum.KeyCode.ButtonB and panel.Visible then

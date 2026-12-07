@@ -18,7 +18,7 @@ assert(Grimoire.READ_KEY ~= Grimoire.KEY, "[Grimoire] READ_KEY is not KEY")
 function Grimoire.tierOf(star: number): number
 	return if star >= 7 then 4 elseif star >= 5 then 3 elseif star >= 3 then 2 elseif star >= 2 then 1 else 0
 end
-Grimoire.LEAVES = { 2, 4, 6, 8 } -- leaves shown per tier
+Grimoire.LEAVES = { 1, 2, 3, 4 } -- leaves shown per tier (owner 12-07: fewer; each is a page lifting off the page block)
 
 -- { motor, part0, part1, C0, C1 } (CFrame components), parents before children
 local J = {
@@ -120,9 +120,24 @@ Grimoire.SPELL_SFX = {
 Grimoire.BODY = { "Grimoire", "Cover_F", "Cover_B", "Ring_Outer", "Ring_Mid", "Ring_Inner", "Lantern", "Clasp", "Chain", "Flip_A1", "Flip_A2", "Flip_B1", "Flip_B2" }
 Grimoire.CLEAR = 0.06 -- studs kept between a leaf's box and any body part's box (covers a physics step of leaf travel)
 -- extra gap per stud a leaf's or body part's corner moved last step, up to 0.4 (12-07 lag model, 38 tracks + blends: 1
--- halves the one-step clips, 67 -> 34 in 11,032 steps; 2 and 3 gain nothing and cost more). shortcut: the clips left are
--- the cast tracks' snap keys (a leaf jumps 0.3-0.45 studs in one step, ~0.57 s in), one frame each; re-key those to fix
+-- halves the one-step clips, 67 -> 34 in 11,032 steps; 2 and 3 gain nothing and cost more). The clips left were the cast
+-- tracks' snap keys (a leaf jumps 0.3-0.45 studs in one step, ~0.57 s in: GrimCast_SunMote_B, GrimCast_Dawnlance_A)
 Grimoire.SPEED_PAD = 1
+-- (critic 12-07) no leaf moves more than SLEW studs in one 60 Hz frame against the book: a snap key is eased over the
+-- next few frames here, the same as re-keying it. Timed, not counted: on Server Authority the step runs again for a
+-- re-simulation (measured 12-07: 2-4 times in one frame), so a per-call cap let 0.6 through in one frame. shortcut: done at run time, not in the uploaded tracks (an animation upload
+-- needs Studio's Animation Editor); re-key grim_moves.py and re-upload when the tracks are next rebuilt
+Grimoire.SLEW = 0.15
+local drawnAt: { [Motor6D]: { p: Vector3, t: number } } = setmetatable({}, { __mode = "k" }) :: any -- (each leaf motor's last eased spot, Grimoire part space, and when)
+-- the eased spot: raw, held to within SLEW a 60th of a second (up to 2 frames' worth) of the last (nil: no last)
+function Grimoire.slew(raw: Vector3, last: Vector3?, dt: number): Vector3
+	if not last then
+		return raw
+	end
+	local d = raw - last
+	local cap = Grimoire.SLEW * math.clamp(dt * 60, 0, 2)
+	return if d.Magnitude > cap then last + d.Unit * cap else raw
+end
 local SPREAD = Vector3.new(0, -0.17, 0) -- (the leaves ring this point in the Grimoire part's space: pushed straight out from it)
 
 -- do two boxes (frame at the centre, half size) come within pad of each other? Separating axis test, 15 axes (Ericson
@@ -172,7 +187,8 @@ end
 -- a shown leaf that cuts into a shown body part is pushed straight out from the spread until it clears. The push is a
 -- move of its motor's C0 (base: each leaf motor's own C0 from build), not of Transform: on Server Authority the joints
 -- are solved from the Animator's Transform, and a Transform written after it never draws (measured 12-07). Run it every
--- step after the Animator (PreSimulation). Returns how many leaves were pushed
+-- frame after the Animator, as the frame is drawn (RenderStep: a 12-07 A/B found PreSimulation read a Transform a frame
+-- old, 4 guard hides a window against 0, clearance 0.000 against 0.060). Returns how many leaves were pushed
 -- prev: the Transforms last read, per motor (kept by the caller). The push must also clear the next step's pose, guessed
 -- at the same speed: the joints are solved once more before the next read (a re-simulated step), so a push for this
 -- pose alone lags a fast leaf by a step (measured 12-07). A jump (a track starting) is not guessed
@@ -207,7 +223,10 @@ function Grimoire.clearLeaves(motors: { [string]: Motor6D }, parts: { [string]: 
 	for n = 1, 8 do
 		local name = "Leaf_" .. n
 		local m, leaf, c0 = motors[name], parts[name], base[name]
-		local lf = m and c0 and c0 * m.Transform * m.C1:Inverse() -- (the leaf as the Animator alone puts it)
+		if m and not (leaf and leaf.LocalTransparencyModifier < 1) then
+			drawnAt[m] = nil
+		end
+		local lf = m and c0 and c0 * m.Transform * m.C1:Inverse() -- (the leaf as the Animator puts it)
 		local lfNext = m and c0 and nextT and c0 * nextT[m] * m.C1:Inverse()
 		if m and lf and leaf and leaf.LocalTransparencyModifier < 1 then
 			local half = leaf.Size / 2
@@ -225,6 +244,7 @@ function Grimoire.clearLeaves(motors: { [string]: Motor6D }, parts: { [string]: 
 				end
 				return false
 			end
+			local off = Vector3.zero
 			if cuts(Vector3.zero) then
 				local d = lf.Position - SPREAD
 				d = if d.Magnitude > 1e-3 then d.Unit else Vector3.zAxis
@@ -249,10 +269,32 @@ function Grimoire.clearLeaves(motors: { [string]: Motor6D }, parts: { [string]: 
 						hi = mid
 					end
 				end
-				m.C0 = CFrame.new(d * hi) * c0
+				off = d * hi
 				pushed += 1
-			elseif m.C0 ~= c0 then
-				m.C0 = c0
+			end
+			-- (eased: a snap key or a push's jump comes SLEW a frame, unless the eased spot is inside CLEAR of the body this
+			-- frame. The speed pad and next-frame guess above stay for the push; on the ease they refused most eases, 12-07)
+			local fp, now = lf.Position + off, os.clock()
+			local last = if prev then drawnAt[m] else nil
+			local function near(o: Vector3): boolean
+				for b, hb in halves do
+					local bf = f[b]
+					if bf and Grimoire.boxesHit(lf + o, half, bf, hb, Grimoire.CLEAR) then
+						return true
+					end
+				end
+				return false
+			end
+			if last then
+				local e = Grimoire.slew(fp, last.p, now - last.t)
+				if (e - fp).Magnitude > 1e-4 and not near(off + e - fp) then
+					off += e - fp
+				end
+			end
+			drawnAt[m] = { p = lf.Position + off, t = now }
+			local want = CFrame.new(off) * c0
+			if m.C0 ~= want then
+				m.C0 = want
 			end
 		end
 	end
@@ -284,7 +326,9 @@ function Grimoire.build(character: Model, template: Model): Model?
 		m.Name = j[1]
 		m.C0, m.C1 = cf(j[4]), cf(j[5])
 		m.Part0, m.Part1 = p0, p1
-		m.Parent = p0
+		-- (12-07) the root joint lives in the book, not the Torso: it goes with the book (a dropped book left it behind) and
+		-- the client finds it with the book's own motors (its carry/draw/read pose moves this C0)
+		m.Parent = if j[2] == "Torso" then p1 else p0
 		p1.CFrame = p0.CFrame * m.C0 * m.C1:Inverse()
 	end
 	book.Parent = character
@@ -296,6 +340,9 @@ do -- self-check: 21 motors, every tier maps, the cast start lands Release on th
 	local t = Grimoire.tierOf
 	assert(t(1) == 0 and t(2) == 1 and t(3) == 2 and t(4) == 2 and t(5) == 3 and t(6) == 3 and t(7) == 4 and t(8) == 4, "[Grimoire] tierOf")
 	assert(math.abs(Grimoire.startAt(0.55) - 0.05) < 1e-9 and Grimoire.startAt(0.9) == 0, "[Grimoire] startAt")
+	local s = Grimoire.slew
+	assert(s(Vector3.new(1, 0, 0), nil, 0) == Vector3.new(1, 0, 0) and math.abs(s(Vector3.new(1, 0, 0), Vector3.zero, 1 / 60).X - 0.15) < 1e-5
+		and s(Vector3.new(1, 0, 0), Vector3.zero, 0).Magnitude < 1e-5 and (s(Vector3.new(0.1, 0, 0), Vector3.zero, 1 / 60) - Vector3.new(0.1, 0, 0)).Magnitude < 1e-5, "[Grimoire] slew")
 	local one = Vector3.one / 2
 	assert(Grimoire.boxesHit(CFrame.new(), one, CFrame.new(0.9, 0, 0), one, 0) and not Grimoire.boxesHit(CFrame.new(), one, CFrame.new(1.1, 0, 0), one, 0)
 		and not Grimoire.boxesHit(CFrame.new(), one, CFrame.new(1.3, 1.3, 0) * CFrame.Angles(0, 0, math.pi / 4), one, 0)

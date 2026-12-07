@@ -73,7 +73,8 @@ local function setLook(entry, tier: number)
 	end
 end
 
--- leaves past the tier's count, the chain while awake, and (past 60 studs, for others) every leaf
+-- leaves past the tier's count, every leaf while the book is shut or read (L: the spells peel off the page block
+-- instead), the chain always (owner 12-07: a mage's book floats at the hip, no strap), and past 60 studs every leaf
 local function showParts(character: Model, entry)
 	local seen = require(modules.Perception).bodies[character]
 	if seen and seen.hidden then
@@ -86,12 +87,12 @@ local function showParts(character: Model, entry)
 	end
 	entry.far = far
 	local leaves = G.LEAVES[entry.tier] or 2
-	local reading = character == player.Character and Grimoire.mine and Grimoire.mine.reading -- (your own leaves are the reading cards meanwhile: BookView)
+	local reading = character == player.Character and Grimoire.mine ~= nil and Grimoire.mine.reading
 	entry.leafShow = entry.leafShow or {} -- (the leaves shown here: GrimGuard hides one for a frame, GrimClear gives it back)
 	for _, p in entry.book:GetChildren() do
 		if p:IsA("BasePart") then
 			local n = tonumber(string.match(p.Name, "^Leaf_(%d)$"))
-			local hide = (n ~= nil and (n > leaves or far > 60 or reading)) or (p.Name == "Chain" and not entry.chainShown) or (string.sub(p.Name, 1, 5) == "Flip_" and far > 120)
+			local hide = (n ~= nil and (n > leaves or far > 60 or entry.chainShown or reading)) or p.Name == "Chain" or (string.sub(p.Name, 1, 5) == "Flip_" and far > 120)
 			if n then
 				entry.leafShow[p.Name] = not hide
 			end
@@ -225,7 +226,9 @@ local function refresh(p: Player)
 		for _, m in book:GetDescendants() do
 			if m:IsA("Motor6D") then
 				entry.motors[m.Name] = m
-				entry.leafC0[m.Name] = m.C0 -- (clearLeaves moves the leaves' C0 from these)
+				entry.leafC0[m.Name] = m.C0 -- (clearLeaves moves the leaves' C0 from these; poseBooks moves these)
+				entry.leafBase = entry.leafBase or {}
+				entry.leafBase[m.Name] = m.C0 -- (the build's own C0: the authored ring a cast plays)
 				if STILL[m.Name] then
 					table.insert(entry.still, m)
 				end
@@ -243,9 +246,9 @@ local function refresh(p: Player)
 			e.Name = "GrimPages"
 			e.FlipbookLayout, e.FlipbookMode, e.FlipbookFramerate = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.Loop, NumberRange.new(30)
 			e.Lifetime, e.Rate, e.Speed = NumberRange.new(2.1), 0.5, NumberRange.new(0)
-			e.Size = NumberSequence.new(2.4)
+			e.Size = NumberSequence.new(1.3) -- (owner 12-07 "blurry": was 2.4, a 256 px cell stretched past the spread)
 			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.35), NumberSequenceKeypoint.new(0.8, 0.35), NumberSequenceKeypoint.new(1, 1) })
-			e.LightEmission, e.LightInfluence, e.ZOffset = LIGHT.emission, 0, -1
+			e.LightEmission, e.LightInfluence, e.ZOffset = 0.25, 0, -1 -- (was FX.light.emission 0.5: the wash smeared the pages)
 			e.LockedToPart = true
 			e.Enabled = false
 			e.Parent = page
@@ -254,6 +257,16 @@ local function refresh(p: Player)
 		books[character] = entry
 		if SA and character ~= player.Character then
 			fetchAll()
+		end
+		-- the draw (owner 12-07 A1): it comes out to the hand on every screen; yours wakes too (after the spawn's sleep hold)
+		entry.drawT = os.clock()
+		if character == player.Character then
+			entry.drawT = os.clock() + 0.6
+			task.delay(0.6, function()
+				if books[character] == entry and Grimoire.draw then
+					Grimoire.draw()
+				end
+			end)
 		end
 		-- the chain hides at Wake's Unhook and shows at Sleep's Latch, on every client (the tracks replicate)
 		local hum = character:FindFirstChildOfClass("Humanoid")
@@ -332,7 +345,7 @@ end)
 
 -- ReducedMotion (4.1): leaves park and rings hold still on every book (the tracks still run; tells unchanged). Then
 -- (owner 12-07) every shown leaf is pushed out of the book's body, at every tier and in every track (after the
--- Animator, before the frame draws). Past 60 studs the leaves are hidden, so nothing to do
+-- Animator, as the frame draws: GrimGuard calls it). Past 60 studs the leaves are hidden, so nothing to do
 local function clearAll()
 	for _, entry in books do
 		if entry.far <= 60 then
@@ -361,16 +374,134 @@ require(modules.Perf).hook("GrimClear", RunService.PreSimulation, function()
 			end
 		end
 	end
-	clearAll()
 end)
+
+----- carry, draw and read (owner 12-07, A1/A4) -----
+-- A mage's book is always with them. Shut, it floats at the left hip (no strap on the back); drawn (it comes out, or J)
+-- it rises to the raised left hand while GrimWake unclasps it and fans the pages, then settles into the authored idle;
+-- read (L) it is held open before the chest, its pages toward the camera. Only GrimoireRoot's C0 is moved (a C0 write
+-- draws on SA, a Transform write does not), as C0 = W * C1 * T^-1, so every authored key on the book's own parts plays.
+-- The arm is posed the same way (Left Shoulder C0). Procedural: there is no authored character track for it (an
+-- animation upload needs Studio's Animation Editor). Casts always play as authored.
+-- The floating leaves are pages lifting off the page block and settling back (owner: they sat in a ring off the book):
+-- each is a full page's size (0.88 x 1.17, the two Flip halves), hinged at the spine of its side, in the leaf look.
+local function frameZ(pos: Vector3, n: Vector3): CFrame -- +Z (the open pages) toward n, Y as near up as it goes
+	local z = n.Unit
+	local x = Vector3.yAxis:Cross(z)
+	x = if x.Magnitude > 1e-3 then x.Unit else Vector3.xAxis
+	return CFrame.fromMatrix(pos, x, z:Cross(x), z)
+end
+-- (Torso space: x right, y up, -z forward) 0.6 studs out from the left side, a little back, at the hip
+local HIP = frameZ(Vector3.new(-1.78, -0.62, 0.3), Vector3.new(-1, 0, 0.12))
+local HAND = frameZ(Vector3.new(-1.62, 0.6, -1.55), Vector3.new(0.25, 0.8, 0.55)) -- (over the raised left palm, pages up to the face)
+Grimoire.READ = frameZ(Vector3.new(-1.3, 0.8, -1.85), Vector3.new(0.62, 0.5, 0.6)) -- (chest, front-left; pages toward the camera, over the right shoulder)
+local DRAW = 0.6 -- s: hip to hand 0.22, unclasp and fan, settle
+local RAISE, PALM = -1.35, 0.9 -- (Left Shoulder: the arm up before you, then the palm turned up)
+Grimoire.DRAW = DRAW
+local function quadOut(a: number): number
+	return 1 - (1 - a) * (1 - a)
+end
+local PAGE_W, PAGE_SPIN = 0.44, math.rad(72) -- (half a page's width from its hinge; how far a page lifts)
+local lastPose = os.clock()
+local function poseBooks()
+	local now = os.clock()
+	local dt = math.min(now - lastPose, 0.1)
+	lastPose = now
+	local still = reduced()
+	local mine = Grimoire.mine
+	for character, entry in books do
+		local m = entry.motors.GrimoireRoot
+		local base = entry.leafC0.GrimoireRoot
+		if not m or not base or entry.far > 60 then
+			continue
+		end
+		local me = character == player.Character
+		local fc = foeCast[character]
+		local casting = (me and mine and mine.cast and mine.cast.IsPlaying) or (fc and fc.IsPlaying)
+		local T, inv1 = m.Transform, m.C1:Inverse()
+		local authored = base * T * inv1 -- (the book in Torso space as the tracks put it)
+		local bob = if still then CFrame.identity else CFrame.new(0, 0.07 * math.sin(now * 1.7 + entry.tier), 0) * CFrame.Angles(0, 0, math.rad(2) * math.sin(now * 0.9))
+		local u = now - (entry.drawT or -math.huge)
+		local want, w = nil, 0
+		if u >= 0 and u < DRAW and not casting then
+			entry.drawFrom = entry.drawFrom or entry.pose or authored
+			local settle = if still then CFrame.identity else CFrame.new(0, 0.05 * math.sin(math.clamp((u - 0.22) / 0.38, 0, 1) * math.pi), 0)
+			entry.pose = if u < 0.22 and not still then entry.drawFrom:Lerp(HAND, quadOut(u / 0.22)) else HAND * settle
+			entry.poseW = 1
+		else
+			entry.drawFrom = nil
+			if me and mine and mine.reading then
+				want, w = Grimoire.READ * bob, 1
+			elseif entry.chainShown and not casting then
+				want, w = HIP * bob, 1
+			end
+			local k = if still then 1 else 1 - math.exp(-dt * 9)
+			-- (no pose wanted: the last one is kept while its weight eases out, so the book glides home, measured 12-07: it
+			-- jumped 2.2 studs in a frame at the draw's end)
+			entry.pose = if want then (if (entry.poseW or 0) > 0.01 and entry.pose then entry.pose else authored):Lerp(want, k) else entry.pose or authored
+			entry.poseW = (entry.poseW or 0) + (w - (entry.poseW or 0)) * k
+		end
+		local final = authored:Lerp(entry.pose, entry.poseW)
+		m.C0 = final * m.C1 * T:Inverse()
+		-- the arm, while drawing: raised 0-0.2 s, palm up 0.2-0.4, lowered 0.45-0.6
+		local torso = character:FindFirstChild("Torso")
+		local sh = torso and torso:FindFirstChild("Left Shoulder") :: Motor6D?
+		if sh then
+			if u >= 0 and u < DRAW and not still and not casting then
+				entry.armBase = entry.armBase or sh.C0
+				local up = if u < 0.2 then quadOut(u / 0.2) elseif u < 0.45 then 1 else 1 - quadOut((u - 0.45) / 0.15)
+				local palm = if u < 0.2 then 0 elseif u < 0.4 then quadOut((u - 0.2) / 0.2) else up
+				sh.C0 = entry.armBase * CFrame.Angles(0, 0, RAISE * up) * sh.C1:Inverse() * CFrame.Angles(0, PALM * palm, 0) * sh.C1
+			elseif entry.armBase then
+				sh.C0 = entry.armBase
+				entry.armBase = nil
+			end
+		end
+		-- the leaves: pages lifting off their side's page block and settling, as authored only in a cast
+		local lw = if casting then 0 else 1
+		entry.leafW = (entry.leafW or 1) + (lw - (entry.leafW or 1)) * (if still then 1 else 1 - math.exp(-dt * 8))
+		local f = nil
+		for n = 1, 4 do
+			local name = "Leaf_" .. n
+			local lm, lb, leaf = entry.motors[name], entry.leafBase and entry.leafBase[name], entry.parts[name]
+			if not (lm and lb and leaf and leaf.LocalTransparencyModifier < 1) then
+				continue
+			end
+			f = f or G.localFrames(entry.motors)
+			local flip = f[if n % 2 == 1 then "Flip_A1" else "Flip_B1"]
+			if not flip then
+				continue
+			end
+			local hinge = flip * Vector3.new(-0.225, 0, 0)
+			local up = flip.UpVector * (if flip.UpVector.Y < 0 then -1 else 1)
+			local d = (flip.Position - hinge).Unit -- (from the spine out over the page)
+			local nrm = d:Cross(up)
+			nrm = if nrm.Z < 0 then -nrm else nrm -- (the open side: the pages face +Z, GrimPage)
+			local x = if still then 0 else ((now + n * 1.9) / 5.2) % 1
+			local ang = PAGE_SPIN * math.sin(math.pi * x) ^ 2
+			local dd, nn = d * math.cos(ang) + nrm * math.sin(ang), nrm * math.cos(ang) - d * math.sin(ang)
+			local at = hinge + dd * PAGE_W + nn * (0.1 + 0.02 * n) + up * (0.18 * math.sin(math.pi * x))
+			local want = CFrame.fromMatrix(at, dd, up)
+			local authoredLeaf = lb * lm.Transform * lm.C1:Inverse()
+			local mix = authoredLeaf:Lerp(want, entry.leafW)
+			entry.leafC0[name] = mix * lm.C1 * lm.Transform:Inverse()
+		end
+	end
+end
 
 -- GrimGuard (12-07 test): the last word on clipping. A shown leaf that still cuts into the body as the frame is drawn (a
 -- cast track's snap key, a track's start, Wake and Sleep crossing: the push above cannot guess a jump) is hidden for that
 -- frame; GrimClear shows it again before the next push. Measured on the drawn frame, as the tests measure it
 local PerfMod = require(modules.Perf)
 PerfMod.cost.GrimGuard = 0
+Grimoire.guardHides = 0
 RunService:BindToRenderStep("GrimGuard", Enum.RenderPriority.Last.Value, function()
 	local t0 = os.clock()
+	poseBooks() -- (the carry, draw and read poses and the page-block leaves: their C0 bases, before the push)
+	if Grimoire.afterPose then -- (BookView's frame: its pages start on the block where the book is drawn this frame)
+		Grimoire.afterPose()
+	end
+	clearAll() -- (the push, on the Transform this frame draws: 12-07 A/B, see clearLeaves)
 	local Perception = require(modules.Perception)
 	for character, entry in books do
 		local seen = Perception.bodies[character]
@@ -383,6 +514,8 @@ RunService:BindToRenderStep("GrimGuard", Enum.RenderPriority.Last.Value, functio
 						local p = entry.parts[b]
 						if p and p.LocalTransparencyModifier < 1 and G.boxesHit(at, half, p.CFrame, p.Size / 2, 0) then
 							leaf.LocalTransparencyModifier = 1
+							Grimoire.guardHides += 1 -- (tests read it: critic 12-07, the snap keys' fix aims at 0-1 a window)
+							script:SetAttribute("GuardHides", Grimoire.guardHides) -- (local: a test reads it without a second copy of this module)
 							entry.blink = entry.blink or {}
 							entry.blink[leaf] = true
 							break
@@ -623,7 +756,7 @@ local function flipbook(at: Vector3, tex: number, size: number, life: number)
 		e.FlipbookLayout, e.FlipbookMode, e.FlipbookFramerate = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot, NumberRange.new(30)
 		e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(life), NumberRange.new(0), Vector2.zero
 		e.Size = NumberSequence.new(size)
-		e.LightEmission, e.LightInfluence, e.ZOffset = LIGHT.emission, 0, -1
+		e.LightEmission, e.LightInfluence, e.ZOffset = 0.3, 0, -1 -- (owner 12-07 "blurry": was FX.light.emission 0.5)
 		e.Transparency = NumberSequence.new(0)
 	end)
 	e:Emit(1)
@@ -717,13 +850,13 @@ function Grimoire.onWeave(character: Model, id: string, what: string, a: any, b:
 		if d <= 60 then
 			local vfx = G.VFX[G.VFX_NAME[id]]
 			if vfx then
-				flipbook(at, vfx[tier], if reduced() then 4 else 6, 0.533)
+				flipbook(at, vfx[tier], if reduced() then 2.5 else 3.5, 0.533) -- (owner 12-07 "blurry": was 6 / 4, a 256 px cell blown up round the book)
 			end
 		end
 	elseif what == "lost" then
 		Kit.sound("bk_gutter", page, 0.6)
 		if d <= 60 then
-			flipbook(at, G.VFX.fizzle, 3, 0.533) -- (no tier: a misfire looks the same)
+			flipbook(at, G.VFX.fizzle, 2, 0.533) -- (no tier: a misfire looks the same; was 3, blurry)
 		end
 	elseif what == "cut" then
 		Kit.sound("bk_cut", page, 0.5)
@@ -801,7 +934,33 @@ function Grimoire.read(on: boolean)
 	end
 end
 
------ equip: J asks the server -----
+----- the draw (owner 12-07 A1): to the raised hand, unclasped, the pages fanned; then the authored idle -----
+local drawnAt = -math.huge
+Grimoire.afterPose = nil :: (() -> ())?
+function Grimoire.draw()
+	local entry = myBook()
+	local now = os.clock()
+	if not entry or now - drawnAt < DRAW + 0.2 or mine.reading or (mine.cast and mine.cast.IsPlaying) then
+		return false
+	end
+	drawnAt = now
+	entry.drawT, entry.drawFrom = now, nil
+	mine.awake = false -- (wake plays GrimWake from its start: the unclasp and the fan)
+	if mine.idleSound then -- (wake starts its own loop)
+		mine.idleSound:Stop()
+		mine.idleSound = nil
+	end
+	wake(true)
+	local at = bookPoint(player.Character)
+	Kit.sound("cloth", at, 0.25, 1.1) -- (the arm comes up)
+	task.delay(0.2, function() -- (the clasp lets go: a rune's ring and a page's whisper)
+		Kit.sound("bk_flourish_t2", at, 0.35, 1.15)
+		Kit.sound("paper", at, 0.4, 1)
+	end)
+	return true
+end
+
+----- equip: a mage's book is always out (the server sets it); J draws it to the hand -----
 function Grimoire.equipped(): boolean
 	return player:GetAttribute(G.ATTR) == true
 end
@@ -810,12 +969,15 @@ function Grimoire.toggle()
 	if asking or player:GetAttribute("Path") ~= "magic" then
 		return
 	end
-	asking = true
-	local on = not Grimoire.equipped()
-	local res = State.request("GrimoireEquip", { on = on })
+	if Grimoire.equipped() then
+		Grimoire.draw()
+		return
+	end
+	asking = true -- (an old life with it put away: ask for it back)
+	local res = State.request("GrimoireEquip", { on = true })
 	asking = false
 	if typeof(res) == "table" and res.ok then
-		Hud.note(if on then "The grimoire wakes at your hip. L to read it." else "You put the grimoire away.")
+		Hud.note("The grimoire wakes at your hip. L to read it.")
 	elseif typeof(res) == "table" and res.why then
 		Hud.note(res.why)
 	end
