@@ -2,6 +2,8 @@
 
 ## Lore canon: EMBERMARCH Story Bible (source of truth)
 
+> **PAUSED (owner, 2026-12-07): ignore the lore canon for now.** Do not treat the story bible or this section as the source of truth, and do not flag conflicts against it, until the owner turns it back on. The file stays in `docs/lore/` for reference.
+
 **Lore file:** `docs/lore/EMBERMARCH_Story_Bible_Thornmarch.md`. This is a byte-identical copy of the file the user uploaded on 2026-12-07. Never edit it. If the user uploads a new version, replace the whole file.
 
 **Standing instructions**
