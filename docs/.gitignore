@@ -1,0 +1,5 @@
+# Per-user Obsidian state; shared config in .obsidian/ is committed
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+.trash/
