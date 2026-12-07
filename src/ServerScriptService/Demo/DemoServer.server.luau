@@ -588,7 +588,7 @@ local function spawnBody(player: Player)
 	player:SetAttribute("Ember", math.min(DemoConfig.EMBER.start, player:GetAttribute("EmberMax") or DemoConfig.EMBER.max))
 	Outfit.arm(body, choice.weapon)
 	Outfit.sheathe(body, true) -- every life starts with the blade put away; H draws it
-	player:SetAttribute("Grimoire", nil) -- (and the book: J takes it out)
+	player:SetAttribute("Grimoire", if player:GetAttribute("Path") == "magic" then true else nil) -- (owner 12-07: a mage's book is always with them)
 	local humanoid = body:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = body:FindFirstChild("HumanoidRootPart") :: BasePart
 	humanoid.MaxHealth = DemoConfig.PLAYER.maxHealth * Lineage.mod(player, "maxHealth") -- (the race's and traits' Mod_maxHealth)

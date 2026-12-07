@@ -272,8 +272,12 @@ function Kit.sound(name: string, at: Instance?, volume: number?, pitch: number?)
 	s.RollOffMaxDistance = if mix and (mix[1] == groups.Combat or mix[1] == groups.MagicFlourish) then 80 else 120
 	s.Parent = at or SoundService
 	s:Play()
+	if Kit.LOG then -- (tests: a table here logs every take played; nil in play)
+		table.insert(Kit.LOG, { os.clock(), name, s.SoundId, math.floor(s.Volume * 1000) / 1000 })
+	end
 	return s
 end
+Kit.LOG = nil :: { any }?
 
 -- Somebody else's fight, heard from where you stand: only if it is near, and never a clatter of
 -- them (one such sound each third of a second at most, however many blows are landing).

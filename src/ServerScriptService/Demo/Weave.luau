@@ -983,6 +983,8 @@ function Weave.equip(player: Player, payload: any): any
 	local s = K and K.states[player]
 	if on and not (prog and prog.path == "magic") then
 		return { ok = false, why = "The grimoire is the lantern's." }
+	elseif not on and prog and prog.path == "magic" then -- (owner 12-07: a mage's book is always with them)
+		return { ok = false, why = "A mage keeps the grimoire at hand." }
 	elseif on and (not body or not hum or hum.Health <= 0 or body:GetAttribute("Downed")) then
 		return { ok = false, why = "Not while you are down." }
 	elseif s and clock() < (s.castUntil or 0) then

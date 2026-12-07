@@ -156,6 +156,8 @@ State.fxHandlers.Weave = function(character, id, what, a, b, c)
 	end
 	if what == "tell" then
 		WeaveFx.tell(character, id, if typeof(b) == "number" then b else nil, character == player.Character)
+		-- (owner 12-07 A2) the top of the ladder round the caster; Grasped (Insight 100) is known only for your own spells
+		WeaveFx.aura(character, id, character == player.Character and (insight[id] or 0) >= 100)
 		if DemoConfig.SA and typeof(b) == "number" then
 			aimLine(character, id, b)
 		end
@@ -250,10 +252,16 @@ Thornwork.weaveCast = function(k: number)
 end
 
 ----- The Grimoire (3.2): a tab on the Ember Core page -----
-local PAGE = Color3.fromRGB(238, 228, 204) -- pale page
-local INK = Color3.fromRGB(110, 70, 18) -- gold ink
-local FAINT = Color3.fromRGB(120, 96, 66)
-Weave.INK = INK -- (the book's cover, Menu)
+-- (owner 12-07: no bright white UI) a dark parchment page in the grimoire's palette (BookView), bone ink on it
+local PAGE = Color3.fromRGB(58, 46, 32) -- dark parchment
+local INK = Color3.fromRGB(214, 196, 160) -- bone ink
+local FAINT = Color3.fromRGB(176, 156, 120)
+Weave.INK = INK
+-- (owner 12-07 v3) the M page's spells are leaves of the book, not cards: BookView's palette (it requires this module)
+local GOLD_LEAF, WAX = Color3.fromRGB(208, 176, 112), Color3.fromRGB(104, 36, 30)
+local PARCH_LIGHT, PARCH_MID, IRON = Color3.fromRGB(174, 142, 95), Color3.fromRGB(160, 128, 80), Color3.fromRGB(34, 24, 16)
+local LOCKED_LEAF = Color3.fromRGB(70, 60, 48) -- (a leaf not yours yet: dark, bone ink on it)
+local LEAF_INK = { ember = Color3.fromRGB(122, 40, 20), sun = Color3.fromRGB(128, 92, 24), thorn = Color3.fromRGB(64, 58, 32) }
 
 -- WCAG 2 contrast ratio of two colours (0.1: Color3 has no contrast method here)
 local function lum(c: Color3): number
@@ -267,6 +275,7 @@ function Weave.contrast(a: Color3, b: Color3): number
 	return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05)
 end
 assert(Weave.contrast(INK, PAGE) >= 4.5 and Weave.contrast(FAINT, PAGE) >= 4.5, "[Weave] Grimoire ink on the page is under 4.5")
+assert(Weave.contrast(IRON, PARCH_MID) >= 4.5 and Weave.contrast(INK, LOCKED_LEAF) >= 4.5, "[Weave] iron ink on a leaf is under 4.5")
 
 function Weave.grimoirePage(parent: GuiObject)
 	local page = Ui.make("Frame", { Name = "Grimoire", Size = UDim2.new(1, -48, 0, 410), Position = UDim2.fromOffset(24, 92), BackgroundColor3 = PAGE, BorderSizePixel = 0, Visible = false, ZIndex = 5, Parent = parent }, { Ui.corner(6) })
@@ -277,26 +286,43 @@ function Weave.grimoirePage(parent: GuiObject)
 		props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 		return Ui.make("TextLabel", props)
 	end
-	words({ Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 4), Text = "Grimoire", Font = Enum.Font.Fondamento, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center })
+	words({ Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 4), Text = "Grimoire", Font = Enum.Font.Fondamento, TextSize = 22, TextColor3 = GOLD_LEAF, TextXAlignment = Enum.TextXAlignment.Center })
+	-- an inked word you can press: no box, a gold underline when it is the chosen one
+	local function inked(parentTo: GuiObject, text: string, props)
+		props.Text, props.BackgroundTransparency, props.AutoButtonColor, props.Parent = text, 1, false, parentTo
+		props.Font, props.TextColor3, props.TextSize = Enum.Font.Merriweather, INK, props.TextSize or 16
+		local b = Ui.make("TextButton", props)
+		Ui.make("Frame", { Name = "Rule", Size = UDim2.new(0.7, 0, 0, 2), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = GOLD_LEAF, BorderSizePixel = 0, Visible = false, ZIndex = (props.ZIndex or 7) + 1, Parent = b })
+		return b
+	end
 	local shelf = Ui.make("ScrollingFrame", { Name = "Shelf", Size = UDim2.new(1, -264, 0, 330), Position = UDim2.fromOffset(8, 34), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, ScrollBarImageColor3 = INK,
 		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 6, Parent = page })
-	local SCALE = 0.33
-	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(Card.SIZE.X * SCALE, Card.SIZE.Y * SCALE), CellPadding = UDim2.fromOffset(6, 18), SortOrder = Enum.SortOrder.LayoutOrder, Parent = shelf })
+	local LEAF_W, LEAF_H = 112, 150 -- (the leaf's 0.75)
+	Ui.make("UIGridLayout", { CellSize = UDim2.fromOffset(LEAF_W, LEAF_H), CellPadding = UDim2.fromOffset(10, 14), SortOrder = Enum.SortOrder.LayoutOrder, Parent = shelf })
 	Ui.make("UIPadding", { PaddingTop = UDim.new(0, 16), Parent = shelf })
 	local side = Ui.make("Frame", { Size = UDim2.fromOffset(240, 346), Position = UDim2.new(1, -248, 0, 34), BackgroundTransparency = 1, ZIndex = 6, Parent = page })
-	local status = words({ Size = UDim2.new(1, -16, 0, 20), Position = UDim2.new(0, 8, 1, -24), TextSize = 13, Text = "", TextXAlignment = Enum.TextXAlignment.Center })
-	local pickedLine = words({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 0), TextSize = 13, Text = "Pick a spell.", Parent = side })
+	local status = words({ Size = UDim2.new(1, -16, 0, 20), Position = UDim2.new(0, 8, 1, -24), TextSize = 16, Text = "", TextXAlignment = Enum.TextXAlignment.Center })
+	-- the server's word: this page's line, and the 3D book's margin note (BookView: refusals in wax)
+	local function say(text: string, refused: boolean?)
+		status.Text = text
+		if Weave.onStatus then
+			Weave.onStatus(text, refused)
+		end
+	end
+	local pickedLine = words({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 0), TextSize = 16, TextScaled = true, Text = "Pick a spell.", Parent = side })
 	local picked: string? = nil
 	local view: any = nil
 	local showPicked: (() -> ())? = nil
 
 	-- Z X C V: put a spell there (nil: empty it). The one way to the server's SetWeave (the 3D book, BookView, too)
 	local KEYS = { "Z", "X", "C", "V" }
+	local keyButtons = {}
 	Weave.setSlot = function(i: number, id: string?): boolean
 		local r = State.request("SetWeave", { slot = i, id = id })
 		local key = KEYS[i] or "?"
-		status.Text = if r and r.ok then (if id and Shared.BY[id] then `{Shared.BY[id].name} on {key}.` else `{key} is empty.`) else (r and r.why or "Not now.")
-		return r ~= nil and r.ok == true
+		local ok = r ~= nil and r.ok == true
+		say(if ok then (if id and Shared.BY[id] then `{Shared.BY[id].name} on {key}.` else `{key} is empty.`) else (r and r.why or "Not now."), not ok)
+		return ok
 	end
 	Weave.setPicked = function(id: string?)
 		picked = id
@@ -305,7 +331,8 @@ function Weave.grimoirePage(parent: GuiObject)
 		end
 	end
 	for i, key in KEYS do
-		local b = Cloth.button(side, key, { Name = "Slot_" .. key, Size = UDim2.fromOffset(54, 30), Position = UDim2.fromOffset((i - 1) * 60, 20), ZIndex = 7 })
+		local b = inked(side, key, { Name = "Slot_" .. key, Size = UDim2.fromOffset(54, 30), Position = UDim2.fromOffset((i - 1) * 60, 20), TextSize = 20, ZIndex = 7 })
+		keyButtons[i] = b
 		b.Activated:Connect(function()
 			Weave.setSlot(i, picked)
 		end)
@@ -314,12 +341,12 @@ function Weave.grimoirePage(parent: GuiObject)
 	local study = { roots = {}, form = nil :: string?, truths = {} }
 	local choice = {}
 	local function chip(text: string, x: number, y: number, on: () -> ())
-		local b = Cloth.button(side, text, { Size = UDim2.fromOffset(74, 26), Position = UDim2.fromOffset(x, y), ZIndex = 7 })
+		local b = inked(side, text, { Size = UDim2.fromOffset(74, 26), Position = UDim2.fromOffset(x, y), ZIndex = 7 })
 		b.Activated:Connect(on)
 		table.insert(choice, { b = b, text = text })
 		return b
 	end
-	words({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 58), Text = "Study it: root, form, truths", TextSize = 13, Parent = side })
+	words({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 58), Text = "Study it: root, form, truths", TextSize = 16, Parent = side })
 	local function toggle(list: { string }, v: string)
 		local at = table.find(list, v)
 		if at then
@@ -351,16 +378,27 @@ function Weave.grimoirePage(parent: GuiObject)
 		for _, c in choice do
 			local k = string.lower(c.text)
 			local on = table.find(study.roots, k) or study.form == k or table.find(study.truths, k)
-			local l = c.b:FindFirstChildOfClass("TextLabel")
-			if l then
-				l.TextTransparency = if on then 0 else 0.5
-			end
+			c.b.TextTransparency = if on then 0 else 0.45
+			c.b.Rule.Visible = on ~= nil and on ~= false
 		end
 	end
-	local studyButton = Cloth.button(side, "Study", { Size = UDim2.fromOffset(120, 30), Position = UDim2.fromOffset(60, 200), ZIndex = 7 })
-	studyButton.Activated:Connect(function()
+	-- (the 3D book's held page studies through these: the same choice, the same request)
+	Weave.study = study
+	Weave.studyToggle = function(kind: string, v: string)
+		if kind == "root" then
+			toggle(study.roots, v)
+		elseif kind == "form" then
+			study.form = if study.form == v then nil else v
+		else
+			toggle(study.truths, v)
+		end
+		redrawStudy()
+	end
+	local studyButton = inked(side, "Study", { Size = UDim2.fromOffset(120, 30), Position = UDim2.fromOffset(60, 200), Font = Enum.Font.Fondamento, TextSize = 20, ZIndex = 7 })
+	studyButton.Font, studyButton.TextColor3 = Enum.Font.Fondamento, GOLD_LEAF
+	Weave.studyNow = function()
 		if not picked then
-			status.Text = "Pick a spell first."
+			say("Pick a spell first.", true)
 			return
 		end
 		local r = State.request("Study", { id = picked, roots = study.roots, form = study.form, truths = study.truths })
@@ -372,12 +410,14 @@ function Weave.grimoirePage(parent: GuiObject)
 		if Weave.onChange then
 			Weave.onChange()
 		end
-		status.Text = said -- (after the refresh: the reply is what you read)
-	end)
-	-- the Codex: 8 rows, a found one with its date, an unfound one its two roots and "?"
+		say(said, not (r and r.ok)) -- (after the refresh: the reply is what you read)
+	end
+	studyButton.Activated:Connect(Weave.studyNow)
+	-- the Codex: 8 rows in two columns of 4 (owner 12-07: one column ran off the page), a found one with its date, an
+	-- unfound one its two roots and "?"
 	local codexLines = {}
 	for i, key in Shared.CODEX do
-		codexLines[key] = words({ Size = UDim2.fromOffset(240, 14), Position = UDim2.fromOffset(0, 232 + (i - 1) * 14), TextSize = 13, TextColor3 = FAINT, Parent = side })
+		codexLines[key] = words({ Size = UDim2.fromOffset(116, 18), Position = UDim2.fromOffset(((i - 1) // 4) * 122, 240 + ((i - 1) % 4) * 20), TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = FAINT, Parent = side })
 	end
 
 	local function refresh()
@@ -389,7 +429,7 @@ function Weave.grimoirePage(parent: GuiObject)
 			end
 		end
 		if not view.ok then
-			status.Text = "The Weave is the lantern's."
+			say("The Weave is the lantern's.")
 			return
 		end
 		Weave.lastView = view
@@ -403,6 +443,16 @@ function Weave.grimoirePage(parent: GuiObject)
 		showPicked = function()
 			local row = picked and Shared.BY[picked]
 			pickedLine.Text = if row then `Picked: {row.name}` .. (if view.seen[row.id] then "" else " (not seen at work yet)") else "Pick a spell."
+			local slots = Weave.slots()
+			for i, b in keyButtons do
+				b.Rule.Visible = picked ~= nil and slots[i] == picked
+			end
+			for _, leaf in shelf:GetChildren() do
+				local ribbon = leaf:FindFirstChild("Ribbon")
+				if ribbon then
+					ribbon.Visible = leaf.Name == picked
+				end
+			end
 		end
 		for i, row in Shared.SPELLS do
 			if not row.live then
@@ -418,30 +468,48 @@ function Weave.grimoirePage(parent: GuiObject)
 				def = { id = "spell_" .. row.id, path = "magic", kicker = "Lantern \u{00B7} Spell", name = row.name, attribute = "?", type = "?", counter = false, motif = "ring",
 					effect = if row.opens >= 4 then "Opens at Eye IV." elseif not held or row.opens == 3 then "Opens at Wall III, Sela's Lesson." else "Opens at Eye II." }
 			end
-			-- (one scale only: the card keeps its design size under its own UIScale, in a holder the grid sizes, so its click covers it)
-			local holder = Ui.make("Frame", { BackgroundTransparency = 1, LayoutOrder = i, ZIndex = 6 })
-			local c = Card.new(def, { scale = SCALE, selectable = known, onActivate = function()
+			-- (owner 12-07 v3) a leaf of the book: parchment, the name in its root's ink, the form in iron ink; a wax ribbon
+			-- marks the picked one. No box, no stroke, no corner
+			local root = if #row.roots > 1 then "ember" else row.roots[1]
+			local leaf = Ui.make("TextButton", { Name = row.id, Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = i, ZIndex = 6,
+				BackgroundColor3 = if known then PARCH_MID else LOCKED_LEAF }, {
+				Ui.make("UIGradient", { Rotation = 90, Color = ColorSequence.new(if known then PARCH_LIGHT else LOCKED_LEAF, if known then PARCH_MID else LOCKED_LEAF) }),
+			})
+			local function ink(props)
+				props.BackgroundTransparency, props.ZIndex, props.Parent, props.TextWrapped = 1, 7, leaf, true
+				return Ui.make("TextLabel", props)
+			end
+			-- (the name in iron ink, 20 px: root ink on the leaf read under 4.5, seen 12-07; the root shows as a short rule)
+			ink({ Size = UDim2.new(1, -12, 0, 44), Position = UDim2.fromOffset(6, 10), Text = row.name, Font = Enum.Font.Fondamento, TextSize = 20, TextColor3 = if known then IRON else INK })
+			Ui.make("Frame", { Size = UDim2.fromOffset(40, 2), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 56), BackgroundColor3 = if known then LEAF_INK[root] or IRON else IRON,
+				BorderSizePixel = 0, ZIndex = 7, Parent = leaf })
+			ink({ Size = UDim2.new(1, -12, 0, 76), Position = UDim2.fromOffset(6, 60), Font = Enum.Font.Merriweather, TextSize = 13, TextColor3 = if known then IRON else INK,
+				Text = if known then `{def.attribute or ""} \u{00B7} {def.type or ""}` .. (if studied[row.id] then "\nStudied" else "") else def.effect })
+			Ui.make("Frame", { Name = "Ribbon", Size = UDim2.fromOffset(8, 30), Position = UDim2.new(1, -18, 0, -6), BackgroundColor3 = WAX, BorderSizePixel = 0, Visible = row.id == picked, ZIndex = 8, Parent = leaf })
+			leaf.Activated:Connect(function()
 				Weave.setPicked(if known then row.id else nil)
-			end })
-			c.Parent = holder
-			holder.Parent = shelf
+			end)
+			leaf.Parent = shelf
 		end
 		showPicked()
-		if Weave.onView then -- (the 3D book's cards: BookView)
-			Weave.onView(view)
-		end
+		local rows = {}
 		for _, key in Shared.CODEX do
 			local a, b = string.match(key, "^(%a+)_(%a+)$")
 			local t = view.codex[key]
 			codexLines[key].Text = if t then `{Shared.REACT_NAME[Shared.REACT[a][b]]}  {os.date("%d %b", t)}` else `{Shared.ROOT_NAME[a]} on {Shared.ROOT_NAME[b]}  ?`
+			table.insert(rows, { text = codexLines[key].Text, found = t ~= nil })
 		end
+		Weave.codexRows = rows
 		if status.Text == "" and realm > 0 then -- (a reply to Study or a slot stays up; this is only the first word)
-			status.Text = "Out of a fight, set a spell on Z X C V."
+			say("Out of a fight, set a spell on Z X C V.")
 		end
 		redrawStudy()
+		if Weave.onView then -- (the 3D book: BookView, after the Codex so its held page has it)
+			Weave.onView(view)
+		end
 	end
 	Weave.onChange = function()
-		if page.Visible then
+		if page.Visible or Weave.reading then
 			refresh()
 		end
 	end
@@ -452,6 +520,12 @@ Weave.onView = nil :: ((any) -> ())?
 Weave.lastView = nil :: any
 Weave.setSlot = nil :: any
 Weave.setPicked = nil :: any
+Weave.onStatus = nil :: ((string, boolean?) -> ())?
+Weave.study = nil :: any
+Weave.studyToggle = nil :: any
+Weave.studyNow = nil :: any
+Weave.codexRows = nil :: any
+Weave.reading = false -- (Menu: the 3D book is open; its held page shows this page's data)
 
 -- a spell's last known Insight and Study (the Cards page builds its cards with them)
 function Weave.stateOf(id: string): any

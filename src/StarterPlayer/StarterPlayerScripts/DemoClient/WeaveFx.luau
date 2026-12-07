@@ -1320,6 +1320,126 @@ function WeaveFx.release(character: Model, id: string, from: Vector3, to: Vector
 	end
 end
 
+----- the top of the ladder (owner 12-07, A2: Star 8 with Insight looked "medium, what I would expect from mid level") -----
+-- On a cast's tell, round the caster, in crisp line art and the book's own leaves (no soft sprites): T4 a gilded rune
+-- circle 2.2x the Hearth on the ground with a counter-turning inner ring; Star 8 makes it 2.8x and adds a ring of
+-- leaves orbiting against it at chest height, rising; Star 8 with the spell Grasped (Insight 100) adds a tall slow light
+-- column and, on the caster's own screen, a short warm grade and gold vignette as it opens. Insight is the caster's
+-- alone (never sent to anyone), so that third layer is drawn on the caster's screen only. Cosmetic: nothing here reads
+-- or writes a number the server uses (damage, hitbox and timing tables untouched)
+local GRIM = Demo:WaitForChild("Assets"):WaitForChild("Grimoire")
+local AURA_GOLD = Color3.fromRGB(236, 196, 120)
+local AURA_LEAVES = 12
+local function newLeaf(): BasePart
+	local p = GRIM:WaitForChild("Leaf_1"):Clone()
+	p:ClearAllChildren()
+	for key in p:GetAttributes() do
+		p:SetAttribute(key, nil)
+	end
+	local sa = GRIM:WaitForChild("Looks"):WaitForChild("Leaf_T4"):Clone()
+	sa.Name = "SurfaceAppearance"
+	sa.Parent = p
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = true, false, false, false, false, true
+	p.Size = Vector3.new(0.66, 0.88, 0.03)
+	p.CFrame = HIDE
+	p.Parent = folder()
+	return p
+end
+local grade: ColorCorrectionEffect? = nil
+function WeaveFx.aura(character: Model, id: string, grasped: boolean?): number
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root or not Shared.BY[id] then
+		return 0
+	end
+	local p = Players:GetPlayerFromCharacter(character)
+	local tier, k = castTier(character, root.Position)
+	if tier < 4 or k < 1 then
+		return 0
+	end
+	local realm = wallRealm(p or player) or Shared.realm(p)
+	local top = realm >= 8
+	local layers = if top and grasped and character == player.Character then 3 elseif top then 2 else 1
+	local still = reduced()
+	local g = ground(root.Position, 6) or root.Position - Vector3.new(0, 2.9, 0)
+	local r = (N.hearth.base + N.hearth.per * realm) * (if top then 2.8 else 2.2)
+	local life = if layers >= 3 then 2.6 else 2.0
+	local function env(a: number): number -- 0 shown .. 1 gone: in over 0.15 of its life, out over the last 0.4
+		return if a < 0.15 then 1 - a / 0.15 elseif a < 0.6 then 0 else (a - 0.6) / 0.4
+	end
+	-- 1: the gilded circle (the rune circle's starlit cell) and its inner ring turning against it
+	local outer, ring = decal(g + Vector3.new(0, 0.02, 0), r, ART.rune_circle, AURA_GOLD, 1, life, { Vector2.new(512, 512), Vector2.new(512, 512) }, -2)
+	local inner, rim = decal(g + Vector3.new(0, 0.03, 0), r * 0.6, ART.rune_circle, AURA_GOLD, 1, life, { Vector2.new(0, 512), Vector2.new(512, 512) }, -2)
+	own(character, outer)
+	own(character, inner)
+	Kit.sound("bk_flourish_t4", point(g), 0.45, 0.9)
+	-- 2: the leaves, a ring orbiting against the circle, rising from the waist to over the head
+	local leaves = {}
+	if layers >= 2 and not still then
+		for i = 1, AURA_LEAVES do
+			local l = take("auraLeaf", newLeaf)
+			l.Transparency = 1
+			own(character, l)
+			give("auraLeaf", l, life)
+			leaves[i] = l
+		end
+		counted("p", AURA_LEAVES, life)
+	end
+	-- 3: the column, its light and (yours) the grade and the vignette
+	if layers >= 3 then
+		local top3 = g + Vector3.new(0, 70, 0)
+		own(character, beam(g, top3, ART.skyfall, AURA_GOLD, life, { mode = Enum.TextureMode.Stretch, w0 = 7, w1 = 3 }))
+		own(character, beam(g, top3, ART.skyfall, WHITE:Lerp(AURA_GOLD, 0.4), life, { mode = Enum.TextureMode.Stretch, w0 = 2.2, w1 = 0.8 }))
+		Kit.flash(g + Vector3.new(0, 4, 0), AURA_GOLD, 3, 30, life * 0.7)
+		Kit.sound("t4_sun_release", point(g), 0.55, 0.85)
+		if not still then
+			if not grade or not grade.Parent then
+				grade = Instance.new("ColorCorrectionEffect")
+				grade.Name = "DemoAuraGrade"
+				grade.Enabled = false
+				grade.Parent = workspace.CurrentCamera
+			end
+			local cc = grade :: ColorCorrectionEffect
+			cc.Enabled = true
+			edge.ImageColor3, edge.ImageRectOffset = AURA_GOLD, Vector2.zero
+			animate(0.7, function(a)
+				local v = if a < 0.35 then a / 0.35 else 1 - (a - 0.35) / 0.65 -- (one pulse, no flashing)
+				cc.Brightness, cc.Contrast, cc.TintColor = 0.06 * v, 0.08 * v, WHITE:Lerp(Color3.fromRGB(255, 232, 196), v)
+				edge.ImageTransparency = 1 - 0.3 * v
+				if a >= 1 then
+					cc.Enabled = false
+					edge.ImageTransparency = 1
+				end
+			end)
+		end
+	end
+	local h = root.Position.Y - g.Y
+	animate(life, function(a)
+		local e = env(a)
+		local grow = if still then 1 else 0.6 + 0.4 * (1 - (1 - math.min(1, a / 0.15)) ^ 2)
+		if not killed[outer] then
+			outer.Size = Vector3.new(2 * r * grow, 0.05, 2 * r * grow)
+			ring.ImageTransparency = 0.15 + 0.85 * e
+			ring.Rotation = if still then 0 else a * 40
+		end
+		if not killed[inner] then
+			inner.Size = Vector3.new(1.2 * r * grow, 0.05, 1.2 * r * grow)
+			rim.ImageTransparency = 0.25 + 0.75 * e
+			rim.Rotation = if still then 0 else -a * 70
+		end
+		for i, l in leaves do
+			if not killed[l] then
+				local ang = i / AURA_LEAVES * math.pi * 2 - a * 2.6 -- (against the circle's turn)
+				local rr = 3.4 + 0.5 * math.sin(i * 1.7)
+				local y = h - 1 + 3.2 * a + 0.4 * math.sin(i * 2.3)
+				local at = g + Vector3.new(math.cos(ang) * rr, y, math.sin(ang) * rr)
+				l.CFrame = CFrame.lookAt(at, Vector3.new(g.X, at.Y, g.Z)) * CFrame.Angles(math.rad(15), 0, math.rad(20 * math.sin(a * 6 + i)))
+				l.Transparency = e
+			end
+		end
+	end)
+	return layers
+end
+
 local REACT_SOUND = { stoke = "x_stoke", alight = "x_alight", flare = "x_flare", charcoal = "x_charcoal", tangle = "x_tangle", sear = "x_sear", wither = "x_wither", zenith = "x_zenith" }
 function WeaveFx.react(character: Model, id: string, name: string, at: Vector3)
 	local color = colorOf(id)
