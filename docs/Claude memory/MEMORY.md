@@ -1,0 +1,14 @@
+- [Shave is off limits](shave-is-off-limits.md) — never read/use Shave a Dragon files for Embermarch
+- [Embermarch emb reboot](embermarch-emb-reboot.md) — oldwork→emb testing grounds; decisions in emb_notes/decisions.md
+- [Blender direct socket](blender-direct-socket.md) — Blender MCP times out; use emb_notes/tools/blender_exec.py
+- [Always test PvP](always-test-pvp.md) — every build/fix includes a 2-player PvP playtest
+- [Walls unique and escalating](walls-unique-escalating.md) — no two Walls alike; each cooler than the last
+- [PvP always on, permadeath](pvp-always-on-permadeath.md) — roguelike; no opt-in PvP; death rules still open
+- [Realm art direction](realm-art-direction.md) — P6 realms detailed, ethereal, grand; new Blender objects
+- [Emb is a dev world](emb-is-dev-world.md) — risky features OK in Emb; reviewed before the published game
+- [Rolls not pay-to-win](rolls-not-pay-to-win.md) — paid spins only faster; audit before saving roll changes
+- [One path per life](one-path-per-life.md) — sword OR magic, chosen at Eye II; thorn merges in
+- [Continue unfinished](continue-unfinished.md) — on "continue", resume emb_notes/UNFINISHED.md
+- [PC only, no phones](pc-only-no-phones.md) — keyboard and mouse only; skip all phone/touch/controller work, even where specs list it
+- [Lean testing mode](lean-testing-mode.md) — ENDED 2026-12-05; full testing is back
+- [Descriptive branch names](descriptive-branch-names.md) — name pushed branches by content, e.g. game-code/3d-grimoire-update
