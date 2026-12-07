@@ -27,15 +27,3 @@ Start a new session (terminal `claude`, or a new session in the Desktop app's Co
 Check it with `claude plugin validate ~/.claude/mods/master-bar` and `claude plugin test ~/.claude/mods/master-bar`.
 
 To change the cache lifetime, edit `CACHE_TTL_MS` in `hooks/register.tsx`.
-
-## In the embermarch-first-build cloud environment
-
-This copy lives in the repository and is switched on by `.claude/settings.json` (`"master-bar@embermarch": true`).
-A cloud machine starts with no plugin sources registered, so the environment's setup script must run:
-
-```bash
-./scripts/claude-cloud-setup.sh
-```
-
-It registers this repository's `.claude-plugin/marketplace.json` in that machine's `~/.claude` and never edits the repository.
-On a computer that already has another `master-bar` installed, Claude Code loads only one of them, so the bar never doubles.

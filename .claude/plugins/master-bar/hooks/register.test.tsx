@@ -290,11 +290,23 @@ test('a second press while a rewrite is still running starts no second rewrite',
   await ui.unmount()
 })
 
-// --- App-hosted sessions (desktop app, claude.ai/code, mobile, cloud): the engine reads the
-// app's draft as '' (`$.prompt.read()`), which made the old button stop at "Type a draft first". ---
+// --- Sessions whose prompt box the engine cannot reach (a cloud session shown in an app):
+// `$.prompt.read()` answers '' there, so Master prompt works in the bar's own draft field. ---
 
-const appHosted = (on: Parameters<TestBody>[1], opts: { model?: unknown; fill?: unknown } = {}) => {
-  const seen = { model: [] as string[], fills: [] as { text: string; mode: string }[], sent: [] as string[], toasts: [] as string[], copied: [] as string[] }
+const LONG_DRAFT = [
+  'Refactor the parser:',
+  '```ts',
+  'const x = a < b && c > d ? "q\'uote" : `tpl ${y}`',
+  '```',
+  'Ünïcödé — emoji 🔥 & <tags> \\ backslash',
+  ...Array.from({ length: 400 }, (_, i) => `line ${i}: keep every character`),
+].join('\n')
+
+const unreachableBox = (on: Parameters<TestBody>[1], opts: { model?: unknown; slow?: boolean } = {}) => {
+  const seen = {
+    model: [] as string[], fills: 0, submits: [] as { text: string; asUser?: boolean }[],
+    toasts: [] as string[], copied: [] as string[], release: () => {},
+  }
   on('session.usage', () => ({ value: USAGE }))
   on('prompt.read', () => ({ value: { text: '', cursor: 0 } }))
   on('ui.toast', (_, e) => {
@@ -306,112 +318,211 @@ const appHosted = (on: Parameters<TestBody>[1], opts: { model?: unknown; fill?: 
     return { value: { isCopied: true } }
   })
   on('prompt.fill', (_, e) => {
-    seen.fills.push({ text: e.text, mode: e.mode ?? 'replace' })
-    return (opts.fill as never) ?? { isFilled: true, text: e.text }
+    seen.fills += 1
+    return { isFilled: false, refusal: 'no_composer', text: '', cursor: 0 }
   })
-  on('model.complete', (_, e) => {
-    seen.model.push(String(e.prompt))
-    return { value: (opts.model as never) ?? { isAnswered: true, text: 'Add a full dark mode with tests.', usage: USE } }
-  })
-  // What reaches the model when a prompt is let through.
+  // Anything sent to the conversation would pass here.
   on('prompt.submit', (_, e) => {
-    seen.sent.push(e.text)
+    seen.submits.push({ text: e.text, asUser: (e.origin as { asUser?: boolean }).asUser })
     return { text: e.text }
+  })
+  on('model.complete', async (_, e) => {
+    seen.model.push(String(e.prompt))
+    if (opts.slow) await new Promise<void>(r => (seen.release = r))
+    return { value: (opts.model as never) ?? { isAnswered: true, text: '  Improved: ' + 'x'.repeat(50) + '\n```ts\nkept()\n```  ', usage: USE } }
   })
   return seen
 }
 
-const send = ($: Parameters<TestBody>[0], text: string, extra: Record<string, unknown> = {}) =>
-  $.prompt.submit({ text, origin: { kind: 'sdk' }, wait: false, ...extra } as never)
+const fieldValue = async (ui: { find: (q: { type: string }) => Promise<{ props: Record<string, unknown> } | undefined> }) =>
+  (await ui.find({ type: 'Input' }))?.props.value
 
-test('app-hosted session: press arms, the sent draft comes back rewritten instead of reaching the model', async ($, on) => {
+test('unreachable prompt box: Master prompt opens the draft field and rewrites it in place, on every app surface', async ($, on) => {
   const clock = mock.clock(on)
-  const seen = appHosted(on)
-  for (const surface of ['desktop', 'mobile'] as const) {
+  const seen = unreachableBox(on)
+  for (const surface of ['desktop', 'mobile', 'vscode'] as const) {
+    const ui = await $.ui.mount({ ...BAR, surface })
+    expect(await ui.find({ type: 'Input' })).toBeUndefined()
+    await ui.press({ key: 'master-prompt' })
+    await clock.settle()
+    expect(await ui.find({ type: 'Input' })).toBeTruthy()
+    await ui.input({ key: 'master-draft', text: LONG_DRAFT, kind: 'change' })
+    await ui.press({ key: 'master-rewrite' })
+    await clock.settle()
+    // The whole draft went to the model, byte for byte, and only the field changed.
+    expect(seen.model.at(-1)).toBe(`<draft>\n${LONG_DRAFT}\n</draft>`)
+    expect(await fieldValue(ui)).toBe('Improved: ' + 'x'.repeat(50) + '\n```ts\nkept()\n```')
+    await ui.press({ key: 'master-close' })
+    await clock.settle()
+    await ui.unmount()
+  }
+  expect(seen.model.length).toBe(3)
+  expect(seen.submits).toEqual([]) // nothing posted to the conversation
+  expect(seen.fills).toBe(0)
+})
+
+test('Enter in the field rewrites too; Master prompt with the field open rewrites the field', async ($, on) => {
+  const clock = mock.clock(on)
+  const seen = unreachableBox(on)
+  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  await ui.input({ key: 'master-draft', text: 'draft one' }) // submit = Enter
+  await clock.settle()
+  expect(seen.model).toEqual(['<draft>\ndraft one\n</draft>'])
+  await ui.input({ key: 'master-draft', text: 'draft two', kind: 'change' })
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  expect(seen.model.at(-1)).toBe('<draft>\ndraft two\n</draft>')
+  expect(seen.submits).toEqual([])
+  await ui.unmount()
+})
+
+test('empty or whitespace-only field: a hint, never a request', async ($, on) => {
+  const clock = mock.clock(on)
+  const seen = unreachableBox(on)
+  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  await ui.press({ key: 'master-rewrite' })
+  await ui.input({ key: 'master-draft', text: '   \n\t ', kind: 'change' })
+  await ui.press({ key: 'master-rewrite' })
+  await clock.settle()
+  expect(seen.model.length).toBe(0)
+  expect(seen.toasts.some(t => /draft in the field first/.test(t))).toBe(true)
+  await ui.unmount()
+})
+
+for (const [name, reply, message] of [
+  ['an API error', { isAnswered: false, reason: 'api-error', status: 529, error: 'overloaded', usage: USE }, /failed/],
+  ['a timeout', { isAnswered: false, reason: 'aborted', usage: USE }, /timed out/],
+  ['a reply cut off at the cap', { isAnswered: true, text: 'half a rew', usage: { ...USE, output_tokens: 8000 } }, /cut off/],
+  ['an empty reply', { isAnswered: true, text: '   ', usage: USE }, /empty reply/],
+] as const) {
+  test(`${name} keeps the draft exactly, says so, and frees the button`, async ($, on) => {
+    const clock = mock.clock(on)
+    const seen = unreachableBox(on, { model: reply })
+    const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
+    await ui.press({ key: 'master-prompt' })
+    await clock.settle()
+    await ui.input({ key: 'master-draft', text: 'my precious draft', kind: 'change' })
+    await ui.press({ key: 'master-rewrite' })
+    await clock.settle()
+    expect(await fieldValue(ui)).toBe('my precious draft')
+    expect(seen.toasts.some(t => message.test(t))).toBe(true)
+    expect(await ui.find({ type: 'Button', text: /^Rewrite$/ })).toBeTruthy()
+    expect(await ui.find({ type: 'Button', text: /^Undo$/ })).toBeUndefined()
+    await ui.unmount()
+  })
+}
+
+test('Undo brings the original draft back after a rewrite', async ($, on) => {
+  const clock = mock.clock(on)
+  unreachableBox(on, { model: { isAnswered: true, text: 'better', usage: USE } })
+  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  await ui.input({ key: 'master-draft', text: 'original', kind: 'change' })
+  await ui.press({ key: 'master-rewrite' })
+  await clock.settle()
+  expect(await fieldValue(ui)).toBe('better')
+  await ui.press({ key: 'master-undo' })
+  await clock.settle()
+  expect(await fieldValue(ui)).toBe('original')
+  expect(await ui.find({ type: 'Button', text: /^Undo$/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('clicks while a rewrite is in flight start no second request', async ($, on) => {
+  const clock = mock.clock(on)
+  const seen = unreachableBox(on, { slow: true })
+  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  await ui.input({ key: 'master-draft', text: 'draft', kind: 'change' })
+  const first = ui.press({ key: 'master-rewrite' })
+  await clock.settle()
+  expect(await ui.find({ type: 'Button', text: /Rewriting/ })).toBeTruthy()
+  await ui.press({ key: 'master-rewrite' })
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  expect(seen.model.length).toBe(1)
+  seen.release()
+  await first
+  await clock.settle()
+  expect(seen.model.length).toBe(1)
+  await ui.unmount()
+})
+
+test('typing over the draft during a rewrite keeps the new typing; the rewrite goes to the clipboard', async ($, on) => {
+  const clock = mock.clock(on)
+  const seen = unreachableBox(on, { slow: true, model: { isAnswered: true, text: 'better', usage: USE } })
+  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  await ui.input({ key: 'master-draft', text: 'v1', kind: 'change' })
+  const pressed = ui.press({ key: 'master-rewrite' })
+  await clock.settle()
+  await ui.input({ key: 'master-draft', text: 'v2 typed meanwhile', kind: 'change' })
+  seen.release()
+  await pressed
+  await clock.settle()
+  expect(await fieldValue(ui)).toBe('v2 typed meanwhile')
+  expect(seen.copied).toEqual(['better'])
+  await ui.unmount()
+})
+
+test('Send posts the edited draft as the person\'s own prompt and closes the field; Copy copies it', async ($, on) => {
+  const clock = mock.clock(on)
+  const seen = unreachableBox(on, { model: { isAnswered: true, text: 'better', usage: USE } })
+  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
+  await ui.press({ key: 'master-prompt' })
+  await clock.settle()
+  await ui.input({ key: 'master-draft', text: 'draft', kind: 'change' })
+  await ui.press({ key: 'master-rewrite' })
+  await clock.settle()
+  await ui.input({ key: 'master-draft', text: 'better, edited by me', kind: 'change' })
+  await ui.press({ key: 'master-copy' })
+  expect(seen.copied).toEqual(['better, edited by me'])
+  expect(seen.submits).toEqual([])
+  await ui.press({ key: 'master-send' })
+  await clock.settle()
+  expect(seen.submits).toEqual([{ text: 'better, edited by me', asUser: true }])
+  expect(await ui.find({ type: 'Input' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('reachable prompt box (this kind of session): in-place rewrite in the box, no field, nothing sent', async ($, on) => {
+  const clock = mock.clock(on)
+  let box = 'add dark mode'
+  const fills: { text: string; mode?: string }[] = []
+  let submits = 0
+  on('session.usage', () => ({ value: USAGE }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('prompt.read', () => ({ value: { text: box, cursor: box.length } }))
+  on('prompt.fill', (_, e) => {
+    fills.push({ text: e.text, mode: e.mode })
+    box = e.text
+    return { isFilled: true, text: e.text }
+  })
+  on('prompt.submit', (_, e) => {
+    submits += 1
+    return { text: e.text }
+  })
+  on('model.complete', () => ({ value: { isAnswered: true, text: 'Add a full dark mode.', usage: USE } }))
+  for (const surface of ['terminal', 'desktop'] as const) {
+    box = 'add dark mode'
     const ui = await $.ui.mount({ ...BAR, surface })
     await ui.press({ key: 'master-prompt' })
     await clock.settle()
-    expect(await ui.find({ type: 'Button', text: /Cancel Master prompt/ })).toBeTruthy()
+    expect(await ui.find({ type: 'Input' })).toBeUndefined()
     await ui.unmount()
-    const result = await send($, 'add dark mode')
-    await clock.settle()
-    expect((result as { drop?: string }).drop).toBeTruthy()
   }
-  expect(seen.sent).toEqual([]) // the drafts never went to the model as prompts
-  expect(seen.model.length).toBe(2)
-  expect(seen.model[0]).toContain('add dark mode')
-  expect(seen.fills.at(-1)).toEqual({ text: 'Add a full dark mode with tests.', mode: 'append' })
-  // Armed once per press: the next prompt goes through normally.
-  await send($, 'thanks')
-  await clock.settle()
-  expect(seen.sent).toEqual(['thanks'])
-})
-
-test('pressing again cancels; an arm older than 10 minutes lapses', async ($, on) => {
-  const clock = mock.clock(on)
-  const seen = appHosted(on)
-  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
-  await ui.press({ key: 'master-prompt' })
-  await clock.settle()
-  await ui.press({ key: 'master-prompt' })
-  await clock.settle()
-  await send($, 'one')
-  await clock.settle()
-  expect(seen.sent).toEqual(['one'])
-  await ui.press({ key: 'master-prompt' })
-  await clock.settle()
-  await clock.advance(11 * 60_000)
-  await send($, 'two')
-  await clock.settle()
-  expect(seen.sent).toEqual(['one', 'two'])
-  expect(seen.model.length).toBe(0)
-  await ui.unmount()
-})
-
-test('while armed, slash commands, meta prompts and prompts with attachments pass through', async ($, on) => {
-  const clock = mock.clock(on)
-  const seen = appHosted(on)
-  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
-  await ui.press({ key: 'master-prompt' })
-  await clock.settle()
-  await send($, '/compact', { command: { name: 'compact', args: '' } })
-  await send($, 'hidden', { isMeta: true })
-  await send($, 'from a plugin', { origin: { kind: 'plugin', name: 'x' } })
-  await clock.settle()
-  expect(seen.sent).toEqual(['/compact', 'hidden', 'from a plugin'])
-  await send($, 'with a picture', { attachments: [{ id: 'a', kind: 'image' }] })
-  await clock.settle()
-  expect(seen.sent.at(-1)).toBe('with a picture')
-  expect(seen.toasts.some(t => /attachments/.test(t))).toBe(true)
-  expect(seen.model.length).toBe(0)
-  await ui.unmount()
-})
-
-test('a failed or timed-out rewrite says so and leaves the box alone', async ($, on) => {
-  const clock = mock.clock(on)
-  const seen = appHosted(on, { model: { isAnswered: false, reason: 'aborted', usage: USE } })
-  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
-  await ui.press({ key: 'master-prompt' })
-  await clock.settle()
-  await send($, 'draft')
-  await clock.settle()
-  expect(seen.fills.length).toBe(0)
-  expect(seen.toasts.some(t => /timed out/.test(t))).toBe(true)
-  expect(await ui.find({ type: 'Button', text: /^Master prompt$/ })).toBeTruthy() // not stuck on Rewriting…
-  await ui.unmount()
-})
-
-test('a box that refuses the rewrite gets it on the clipboard instead', async ($, on) => {
-  const clock = mock.clock(on)
-  const seen = appHosted(on, { fill: { isFilled: false, refusal: 'no_composer', text: '', cursor: 0 } })
-  const ui = await $.ui.mount({ ...BAR, surface: 'desktop' })
-  await ui.press({ key: 'master-prompt' })
-  await clock.settle()
-  await send($, 'draft')
-  await clock.settle()
-  expect(seen.copied).toEqual(['Add a full dark mode with tests.'])
-  expect(seen.toasts.some(t => /clipboard/.test(t))).toBe(true)
-  await ui.unmount()
+  expect(fills).toEqual([
+    { text: 'Add a full dark mode.', mode: 'replace' },
+    { text: 'Add a full dark mode.', mode: 'replace' },
+  ])
+  expect(submits).toBe(0)
 })
 
 test('fillMode never writes over a different draft', () => {
