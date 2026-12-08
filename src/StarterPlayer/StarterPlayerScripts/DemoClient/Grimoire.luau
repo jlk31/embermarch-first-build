@@ -92,7 +92,8 @@ local function showParts(character: Model, entry)
 	for _, p in entry.book:GetChildren() do
 		if p:IsA("BasePart") then
 			local n = tonumber(string.match(p.Name, "^Leaf_(%d)$"))
-			local hide = (n ~= nil and (n > leaves or far > 60 or entry.chainShown or reading)) or p.Name == "Chain" or (string.sub(p.Name, 1, 5) == "Flip_" and far > 120)
+			-- (reading: the whole own book hides; the reader's view holds its own big copy. Others still see it)
+			local hide = reading or (n ~= nil and (n > leaves or far > 60 or entry.chainShown)) or p.Name == "Chain" or (string.sub(p.Name, 1, 5) == "Flip_" and far > 120)
 			if n then
 				entry.leafShow[p.Name] = not hide
 			end
@@ -394,7 +395,6 @@ end
 -- (Torso space: x right, y up, -z forward) 0.6 studs out from the left side, a little back, at the hip
 local HIP = frameZ(Vector3.new(-1.78, -0.62, 0.3), Vector3.new(-1, 0, 0.12))
 local HAND = frameZ(Vector3.new(-1.62, 0.6, -1.55), Vector3.new(0.25, 0.8, 0.55)) -- (over the raised left palm, pages up to the face)
-Grimoire.READ = frameZ(Vector3.new(-1.3, 0.8, -1.85), Vector3.new(0.62, 0.5, 0.6)) -- (chest, front-left; pages toward the camera, over the right shoulder)
 local DRAW = 0.6 -- s: hip to hand 0.22, unclasp and fan, settle
 local RAISE, PALM = -1.35, 0.9 -- (Left Shoulder: the arm up before you, then the palm turned up)
 Grimoire.DRAW = DRAW
@@ -430,9 +430,7 @@ local function poseBooks()
 			entry.poseW = 1
 		else
 			entry.drawFrom = nil
-			if me and mine and mine.reading then
-				want, w = Grimoire.READ * bob, 1
-			elseif entry.chainShown and not casting then
+			if entry.chainShown and not casting then
 				want, w = HIP * bob, 1
 			end
 			local k = if still then 1 else 1 - math.exp(-dt * 9)
@@ -918,8 +916,10 @@ task.spawn(function()
 	end
 end)
 
--- reading it (Menu, L): no read track, so Wake then the Idle loop, held awake while open; closed, it sleeps unless
--- something woke it meanwhile or it was already awake (a blow: then the calm sleeps it)
+-- reading it (Menu, L): Wake then the Idle loop, held awake while open, and the GrimRead track (its mirror GrimRead_M
+-- when BookView's shot is mirrored) once it is uploaded: tracks replicate, so others see the reading pose. Closed, it
+-- sleeps unless something woke it meanwhile or it was already awake (a blow: then the calm sleeps it)
+Grimoire.readMirror = false
 function Grimoire.read(on: boolean)
 	mine.reading = on
 	local entry = myBook()
@@ -930,7 +930,18 @@ function Grimoire.read(on: boolean)
 		mine.wasAwake = mine.awake
 		wake(true)
 		mine.readAt = mine.lastT
-	elseif not mine.wasAwake and mine.lastT <= (mine.readAt or 0) then
+		local t = G.ANIM.GrimRead and track(if Grimoire.readMirror and G.ANIM.GrimRead_M then "GrimRead_M" else "GrimRead")
+		if t then
+			t:Play(0.2, 1, 1)
+			mine.readTrack = t
+		end
+		return
+	end
+	if mine.readTrack then
+		mine.readTrack:Stop(0.2)
+		mine.readTrack = nil
+	end
+	if not mine.wasAwake and mine.lastT <= (mine.readAt or 0) then
 		sleep()
 	end
 end

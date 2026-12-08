@@ -1547,6 +1547,7 @@ local function cross(t)
 	room.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	room:PivotTo(slotCFrame(t.slot))
 	room.Parent = workspace
+	pcall(player.RequestStreamAroundAsync, player, room.Entry.Position, 5)
 	local c = { player = player, key = "choice", row = WALLS.choice, room = room, slot = t.slot, body = body, home = t.home,
 		foes = {}, links = {}, scars = 0, t0 = clock(), slept = t.slept, passed = t.passed } -- (passed: the Hedge's "seen" on the way home)
 	trials[player] = c

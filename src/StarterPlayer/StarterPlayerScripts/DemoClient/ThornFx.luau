@@ -25,6 +25,7 @@ local Kit = require(script.Parent.Kit)
 local Vines = require(script.Parent.Vines)
 local CameraRig = require(script.Parent.CameraRig)
 local Debris = require(script.Parent.Debris)
+require(script.Parent.SwordSfx) -- (registers SK_thornguard, the thorn powers' rise; polish 2)
 
 local player = Players.LocalPlayer
 local ThornFx = {}
@@ -583,8 +584,7 @@ local function conduit(character: Model, via: string, lead: number, nature, m: n
 	-- (where it tears out of the body: embers and a spatter of dark sap, and the sound of it)
 	Kit.spark(torso.Position, nature.bloom, 6, 4, 0.18)
 	Kit.spark(torso.Position, Color3.fromRGB(70, 10, 14), 5, 3, 0.2)
-	Kit.sound("grind", torso, 0.22, 1.7)
-	Kit.sound("cloth", torso, 0.3, 0.7)
+	Kit.sound("SK_thornguard", torso, 0.22) -- (polish 2: was grind 9113807062, the "tombstone")
 	local clock = 0
 	function h.release()
 		if h.relAt then
@@ -614,7 +614,7 @@ local function conduit(character: Model, via: string, lead: number, nature, m: n
 		if via == "blade" then
 			Kit.spark(e, Color3.fromRGB(255, 222, 170), 10, 12, 0.12) -- (steel on stone)
 		end
-		Kit.sound("thud", nil, 0.35, 0.9)
+		Kit.sound("thornCrack", nil, 0.3, 0.85) -- (polish 2: was thud, a punch)
 		quake(g0, 0.1 * m)
 	end
 	function h.drop()
@@ -699,7 +699,7 @@ local function furrow(a: Vector3, b: Vector3, nature, m: number, speed: number?)
 	pl.Parent = glow
 	local STEP = 2.4
 	local broke = 0
-	Kit.sound("grind", nil, 0.32, 1.45)
+	Kit.sound("SK_thornguard", nil, 0.32) -- (polish 2: was grind 9113807062, the "tombstone")
 	add({
 		update = function(self)
 			local k = math.clamp(self.t / T, 0, 1)
@@ -889,7 +889,7 @@ CAST.rosewindcut = function(character, def, from, dir, target, chain, nature)
 	end
 	Kit.sound("swingHeavy", root, 0.5, 1.25)
 	if low then
-		Kit.sound("grind", nil, 0.3, 1.3)
+		Kit.sound("SK_thornguard", nil, 0.3) -- (polish 2: was grind 9113807062, the "tombstone")
 	end
 	-- (the crescent shears along the ground: a furrow of thrown earth and cracks under its arc)
 	for k = 0, 6 do
@@ -933,7 +933,7 @@ CAST.briarvolley = function(character, def, from, dir, target, chain, nature)
 			end, 12, 0.1, nature, { sparks = false }))
 		end
 		embers(at(torso, 0, 0.4, 0.6), 10, nature, 7)
-		Kit.sound("grind", torso, 0.3, 1.6)
+		Kit.sound("SK_thornguard", torso, 0.3) -- (polish 2: was grind 9113807062, the "tombstone")
 		stemFx(g, mane, 0.08, 0.3, 0.3, function()
 			g.holder.CFrame = CFrame.new(torso.Position)
 		end)
@@ -1093,7 +1093,7 @@ CAST.bramblesnare = function(character, def, from, dir, target, chain, nature)
 		end
 		crack(base, def.radius * 1.7, nature, def.hold + 1)
 		quake(base, 0.2 * m)
-		Kit.sound("grind", nil, 0.35, 1.2)
+		Kit.sound("SK_thornguard", nil, 0.35) -- (polish 2: was grind 9113807062, the "tombstone")
 		stemFx(g, vines, 0.4, def.hold, 0.7)
 	end)
 end
@@ -1498,7 +1498,7 @@ CAST.thornguard = function(character, def, from, dir, target, chain, nature)
 		end,
 	})
 	later(wait, function()
-		Kit.sound("grind", nil, 0.4, 0.9)
+		Kit.sound("SK_thornguard", nil, 0.4) -- (polish 2: was grind 9113807062, the "tombstone")
 		-- (the wall heaves the earth up with it)
 		for k = -1, 1 do
 			chunks(centre + side * k * def.width * 0.35, 2 + m, 0.8, { dir = -dir })
@@ -1551,7 +1551,7 @@ CAST.heraldicward = function(character, def, from, dir, target, chain, nature)
 end
 
 CAST.rootward = function(character, def, from, dir, target, chain, nature)
-	Kit.sound("grind", nil, 0.35, 0.7)
+	Kit.sound("SK_thornguard", nil, 0.35) -- (polish 2: was grind 9113807062, the "tombstone")
 	local root = rootOf(character)
 	if root then
 		quake(root.Position, 0.25)
@@ -1629,7 +1629,7 @@ local LAND = {}
 LAND.stranglerbind = function(character, def, what, nature)
 	if typeof(what) == "Instance" then
 		wrap(what, nature, def.hold, false, true)
-		Kit.sound("grind", nil, 0.4, 1.1)
+		Kit.sound("SK_thornguard", nil, 0.4) -- (polish 2: was grind 9113807062, the "tombstone")
 	end
 end
 LAND.mend = function(character, def, what, nature)

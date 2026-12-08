@@ -196,6 +196,7 @@ local lastTake: { [string]: string } = {}
 -- (protocol v2) takes that are a PvP tell keep their level when two casters overlap (no crowd damping), and an atlas id
 -- that many takes share keeps more pooled Sounds than 4. Filled by their owners (WeaveFx)
 Kit.NOCROWD = {} :: { [string]: boolean }
+Kit.RANGE = {} :: { [string]: { number } } -- (SwordSfx) set -> { volume lo, hi, pitch lo, hi }
 Kit.POOL = {} :: { [string]: number }
 
 -- (a few Sounds kept per id and replayed: a fresh Sound per blow was a hitch in a busy fight)
@@ -264,8 +265,9 @@ function Kit.sound(name: string, at: Instance?, volume: number?, pitch: number?)
 		s.PlaybackRegion, s.LoopRegion = region, region
 	end
 	s.TimePosition = if region then region.Min else 0
-	s.Volume = (volume or 0.6) * (if mix then mix[2] else 1) * crowd * (GAIN[take] or 1)
-	s.PlaybackSpeed = (pitch or 1) * (PITCH[name] or 1) * (0.94 + math.random() * 0.12)
+	local range = Kit.RANGE[name] -- (SwordSfx: a set's own volume and pitch range, drawn fresh each play)
+	s.Volume = (volume or 0.6) * (if mix then mix[2] else 1) * crowd * (GAIN[take] or 1) * (if range then range[1] + math.random() * (range[2] - range[1]) else 1)
+	s.PlaybackSpeed = (pitch or 1) * (PITCH[name] or 1) * (if range then range[3] + math.random() * (range[4] - range[3]) else 0.94 + math.random() * 0.12)
 	s.SoundGroup = if mix then mix[1] else groups.World
 	s.RollOffMode = Enum.RollOffMode.InverseTapered
 	s.RollOffMinDistance = 8
@@ -542,12 +544,12 @@ end
 -- steel on steel: sparks that fly as streaks, and fall
 function Kit.steel(at: Vector3, count: number, speed: number?)
 	local e = emitterFor("Steel", "", CFrame.new(at), function(e)
-		e.Texture = SPARKLE
-		e.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 250, 235)), ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 196, 110)), ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 70, 20)) })
-		e.LightEmission, e.LightInfluence = 1, 0
+		e.Texture = "rbxassetid://121042910547963" -- (tx_spark_streak; sword polish 12-08: streaks under the bloom, not sparkle fans)
+		e.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 214, 160)), ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 176, 100)), ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 70, 20)) })
+		e.LightEmission, e.LightInfluence = 0.5, 0
 		e.Orientation = Enum.ParticleOrientation.VelocityParallel
 		e.Squash = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.2), NumberSequenceKeypoint.new(1, 0.6) })
-		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.22), NumberSequenceKeypoint.new(1, 0.05) })
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(1, 0.04) })
 		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.2), NumberSequenceKeypoint.new(1, 1) })
 		e.Lifetime = NumberRange.new(0.2, 0.55)
 		e.SpreadAngle = Vector2.new(180, 180)
@@ -606,9 +608,9 @@ function Kit.clashBurst(at: Vector3)
 	s.Size = Vector3.new(0.3, 0.3, 0.3)
 	s.Transparency = 0.15
 	s.CFrame = CFrame.new(at)
-	Kit.tween(s, 0.1, { Size = Vector3.new(1.2, 1.2, 1.2), Transparency = 1 })
-	Kit.flash(at, Color3.fromRGB(255, 236, 200), 3.2, 11, 0.16, LIGHT.tell)
-	Kit.steel(at, 30, 56)
+	Kit.tween(s, 0.1, { Size = Vector3.new(0.9, 0.9, 0.9), Transparency = 1 })
+	Kit.flash(at, Color3.fromRGB(255, 236, 200), 1.5, 8, 0.1, LIGHT.tell) -- (polish 12-08: a spark of light, not a lamp)
+	Kit.steel(at, 16, 50)
 	-- (the few that hang in the air a moment, and drop)
 	local slow = emitterFor("Clash", "", CFrame.new(at), function(e)
 		e.Texture = Kit.ART.flare

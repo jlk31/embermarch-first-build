@@ -295,7 +295,7 @@ ON["maren.grow"] = function(_character, spots: { CFrame }, width: number, rise: 
 		end
 		Kit.puff(cf.Position, ROOT, 4, 0.8)
 	end
-	Kit.sound("grind", part(Vector3.one * 0.2, spots[1], ROOT, 2, { Transparency = 1 }), 0.7, 0.8)
+	Kit.sound("SK_thornguard", part(Vector3.one * 0.2, spots[1], ROOT, 2, { Transparency = 1 }), 0.7, 0.9) -- (polish 2: roots, not the stone-slide grind)
 end
 local function wallEnds(color: Color3, speed: number)
 	return function(_character, spots: { CFrame })

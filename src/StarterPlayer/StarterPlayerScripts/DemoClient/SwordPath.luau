@@ -111,26 +111,14 @@ function Sword.beat(kind: string)
 	if Shared.realm(player) < 2 or not root then
 		return
 	end
-	local ring = Instance.new("CylinderHandleAdornment")
-	ring.Adornee, ring.CFrame = root, CFrame.new(0, -2.9, 0) * CFrame.Angles(math.rad(90), 0, 0)
-	ring.Height, ring.Radius, ring.InnerRadius = 0.05, 3.2, 3.05
-	ring.Color3, ring.Transparency, ring.AlwaysOnTop = GOLD, 0.55, false
-	ring.Parent = folder
-	local t0 = os.clock()
-	local conn
-	conn = RunService.RenderStepped:Connect(function()
-		local k = (os.clock() - t0) / N.breath.beat
-		if k >= 1.35 or not ring.Parent then
-			conn:Disconnect()
-			ring:Destroy()
-			return
-		end
-		local r = 3.2 - 2.2 * math.min(k, 1)
-		ring.Radius, ring.InnerRadius = r, r - (if k >= 1 then 0.35 else 0.15)
-		ring.Transparency = if k >= 1 then 0.3 + (k - 1) * 2 else 0.55
-	end)
+	-- (polish 12-08: no ring on the ground) the beat runs up the blade: the band reaches the tip as the beat lands, then the breath
+	local SwordFx = require(script.Parent.SwordFx) :: any
+	local c = player.Character
+	SwordFx.edgePulse(c, N.breath.beat)
 	task.delay(N.breath.beat, function()
-		Kit.sound("fade", root, 0.25, 1.4)
+		if c.Parent then
+			SwordFx.breath(c)
+		end
 	end)
 end
 
@@ -174,67 +162,24 @@ State.fxHandlers.Breath = function(onBeat: boolean)
 	local root = rootOf(player.Character)
 	if onBeat then
 		breathAt = os.clock()
-		if root then
-			Kit.spark(root.Position - Vector3.new(0, 2.6, 0), GOLD, 8, 6, 0.15)
-			Kit.sound("flame", root, 0.3, 1.5)
+		if root then -- (polish 12-08: the beat's breath already showed it; no gold sparks at the feet)
+			Kit.flash(root.Position, Color3.fromRGB(255, 150, 70), 0.6, 6, 0.15)
 		end
 	end
 end
 
--- the Ledger landed: a gold ring and a chime, yours alone
+-- the Ledger landed: three notches flare on the blade and a ripple runs to the tip, yours alone (polish 12-08: no ring)
 State.fxHandlers.Ledger = function()
-	local root = rootOf(player.Character)
-	if not root then
-		return
+	local c = player.Character
+	if c and bladeOf(c) then
+		(require(script.Parent.SwordFx) :: any).ledger(c)
 	end
-	local ring = Instance.new("CylinderHandleAdornment")
-	ring.Adornee, ring.CFrame = root, CFrame.new(0, -2.9, 0) * CFrame.Angles(math.rad(90), 0, 0)
-	ring.Height, ring.Radius, ring.InnerRadius, ring.Color3, ring.Transparency = 0.05, 1, 0.8, GOLD, 0.2
-	ring.Parent = folder
-	Kit.tween(ring, 0.6, { Radius = 6, InnerRadius = 5.8, Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	Debris:AddItem(ring, 0.7)
-	Kit.sound("ring2", root, 0.45, 1.5)
 end
 
 -- Flare Edge: the edge gathers on the blade (the tell, `wait` s), then a crescent runs from the reach to 6 past it
 State.fxHandlers.Flare = function(character: Model, from: Vector3, dir: Vector3, reach: number, wait: number, _barbed: boolean)
-	local blade = bladeOf(character)
-	if blade then
-		local h = Instance.new("Highlight")
-		h.Adornee, h.FillColor, h.OutlineColor, h.FillTransparency, h.OutlineTransparency = blade, GOLD, GOLD, 1, 0.8
-		h.DepthMode = Enum.HighlightDepthMode.Occluded
-		h.Parent = folder
-		Kit.tween(h, wait, { FillTransparency = 0.35, OutlineTransparency = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		Debris:AddItem(h, wait + 0.1)
-		Kit.sound("grind", blade, 0.35, 1.6)
-	end
-	task.delay(wait, function()
-		local right = dir:Cross(Vector3.yAxis)
-		local bits = {}
-		for i = -2, 2 do -- (five plates on a 40 degree arc)
-			local a = math.rad(i * 8)
-			table.insert(bits, { a = a, p = part({ Size = Vector3.new(reach * 0.15, 4.5 - math.abs(i) * 0.7, 0.25), Color = GOLD, Transparency = 0.35 }) })
-		end
-		local t0 = os.clock()
-		local life = N.flare.past / N.flare.speed
-		local conn
-		conn = RunService.RenderStepped:Connect(function()
-			local k = (os.clock() - t0) / life
-			local d = reach + N.flare.past * math.min(k, 1)
-			for _, b in bits do
-				local way = dir * math.cos(b.a) + right * math.sin(b.a)
-				b.p.CFrame = CFrame.lookAt(from + way * d, from + way * (d + 1))
-				b.p.Transparency = 0.35 + math.max(0, k - 1) * 3
-			end
-			if k >= 1.25 then
-				conn:Disconnect()
-				for _, b in bits do
-					b.p:Destroy()
-				end
-			end
-		end)
-		Kit.sound("whoosh", blade, 0.45, 1.2)
-	end)
+	-- (polish 12-08: heat climbing the blade and a real crescent wave, SwordFx; no slabs, no grinding stone)
+	(require(script.Parent.SwordFx) :: any).flare(character, from, dir, reach, wait, N.flare.past, N.flare.speed)
 end
 
 -- the barbs the crescent leaves: dark until they can bite (`arm`), red while they can (`life`)
@@ -284,11 +229,14 @@ local function aura(p: Player, blade: BasePart, big: boolean)
 	local half = math.max(s.X, s.Y, s.Z) / 2
 	local a0 = Ui.make("Attachment", { Name = "SwordAura0", Position = axis * half * 0.9, Parent = blade })
 	local a1 = Ui.make("Attachment", { Name = "SwordAura1", Position = -axis * half * 0.2, Parent = blade })
-	local trail = Ui.make("Trail", { Name = "SwordAura", Attachment0 = a0, Attachment1 = a1, Color = ColorSequence.new(GOLD), LightEmission = 0.4, LightInfluence = 0,
-		Transparency = NumberSequence.new(if big then 0.35 else 0.55, 1), Lifetime = if big then 0.2 else 0.12, MinLength = 0.2, FaceCamera = true, Parent = blade })
-	local motes = Ui.make("ParticleEmitter", { Name = "SwordMotes", Texture = Kit.ART.ember, Color = ColorSequence.new(Color3.fromRGB(255, 170, 80)), LightEmission = 0.5, LightInfluence = 0,
-		Rate = if big then 6 else 3, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(0.5, 1.5), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 2, 0),
-		Size = NumberSequence.new(0.12, 0), Transparency = NumberSequence.new(0.2, 1), Parent = a0 })
+	-- (polish 12-08: an edge glow on the outer half of the steel, not a camera-facing trail wider than the blade)
+	local top, coreIn = blade:FindFirstChild("TrailTop"), blade:FindFirstChild("TrailCoreIn")
+	local trail = Ui.make("Beam", { Name = "SwordAura", Attachment0 = coreIn or a1, Attachment1 = top or a0, Width0 = 0.06, Width1 = 0.03, FaceCamera = true, Segments = 6,
+		Texture = "rbxassetid://103953257921820", TextureSpeed = 0.6, Color = ColorSequence.new(Color3.fromRGB(255, 140, 60)), LightEmission = 0.3, LightInfluence = 0.2,
+		Transparency = NumberSequence.new(if big then 0.45 else 0.6), Parent = blade })
+	local motes = Ui.make("ParticleEmitter", { Name = "SwordMotes", Texture = Kit.ART.ember, Color = ColorSequence.new(Color3.fromRGB(255, 170, 80)), LightEmission = 0.3, LightInfluence = 0,
+		Rate = 2, Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(0.5, 1.5), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 2, 0),
+		Size = NumberSequence.new(0.1, 0), Transparency = NumberSequence.new(0.3, 1), Parent = a0 })
 	auras[p] = { blade = blade, big = big, parts = { a0, a1, trail, motes } }
 end
 local auraAt = 0

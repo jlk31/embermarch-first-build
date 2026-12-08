@@ -18,7 +18,7 @@ local SwordRules = {}
 local LINK = SwordSets.LINK
 local OATH_REST = 8 -- s (shortcut: a fixed floor under the posture cycle; tune in the Test/Critique pass)
 
--- the ring the Court leaves (seen by all; no collision, no touch)
+-- the Court's zone marker (invisible; clients draw it from its Lasts; no collision, no touch)
 local function ring(at: Vector3, lasts: number)
 	local p = Instance.new("Part")
 	p.Name = "CinderCourt"
@@ -26,7 +26,8 @@ local function ring(at: Vector3, lasts: number)
 	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 	p.Material = Enum.Material.Neon
 	p.Color = Color3.fromRGB(232, 92, 46)
-	p.Transparency = 0.82
+	p.Transparency = 1 -- (polish 12-08: no disc on the ground; each client's SwordFx.court draws the cracks and the ember wall)
+	p:SetAttribute("Lasts", lasts)
 	p.Size = Vector3.new(0.12, SwordSets.COURT.radius * 2, SwordSets.COURT.radius * 2)
 	p.CFrame = CFrame.new(at - Vector3.new(0, 2.9, 0)) * CFrame.Angles(0, 0, math.rad(90))
 	p.Parent = workspace

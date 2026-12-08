@@ -16,6 +16,41 @@ local CollectionService = game:GetService("CollectionService")
 
 local Demo = ReplicatedStorage:WaitForChild("Demo")
 local DemoConfig = require(Demo.DemoConfig)
+-- (perf) the clips' KeyframeSequences (~274k instances, ~1 GB in every client) go to ServerStorage before anyone
+-- joins: every clip plays from its published id (DemoConfig.ANIM_IDS). Clients get only the footstep times (the
+-- Demo.Footsteps StringValue, Controller's stepsOf). Studio with workspace AnimLocal keeps them, for the local preview
+do
+	local folder = Demo:FindFirstChild("Animations")
+	if folder and not (RunService:IsStudio() and workspace:GetAttribute("AnimLocal")) then
+		local steps = {}
+		local okBake, why = pcall(function() -- (a failed bake must never stop DemoServer: no body would spawn)
+		for _, seq in folder:GetChildren() do
+			if seq:IsA("KeyframeSequence") then
+				local list = {}
+				for _, kf in seq:GetKeyframes() do
+					for _, m in (kf :: Keyframe):GetMarkers() do
+						if m.Name == "Footstep" then
+							table.insert(list, { m:GetAttribute("At") or (kf :: Keyframe).Time, (m :: KeyframeMarker).Value })
+						end
+					end
+				end
+				if #list > 0 then
+					steps[seq.Name] = list
+				end
+			end
+		end
+		end)
+		if not okBake then
+			warn("[Demo] footstep bake failed: " .. tostring(why))
+		end
+		local baked = Instance.new("StringValue") -- (not an attribute: attribute strings are capped)
+		baked.Name = "Footsteps"
+		baked.Value = game:GetService("HttpService"):JSONEncode(steps)
+		baked.Parent = Demo
+		folder.Name = "DemoAnimations"
+		folder.Parent = game:GetService("ServerStorage")
+	end
+end
 local clock = DemoConfig.clock -- (SA 2.1: time() on SA, os.clock on the old path)
 local Outfit = require(Demo.Outfit)
 local Thorn = require(Demo:WaitForChild("Thorn"))
@@ -630,6 +665,7 @@ local function spawnBody(player: Player)
 	if title[player] and not dais then
 		hold(body, true, title[player])
 	end
+	body.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- (streaming: another player's body arrives whole; Cloak/Garment/SwordFx read its parts)
 	body.Parent = workspace
 	player.Character = body
 	bodies[player] = body
@@ -1750,6 +1786,7 @@ request.OnServerInvoke = function(player: Player, action: any, payload: any): an
 			animate:Destroy()
 		end
 		body:PivotTo(root.CFrame * CFrame.new(0, 0, -3.5))
+		body.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		body.Parent = workspace
 		task.wait(0.2)
 		Downed.down(body, 180)

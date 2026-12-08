@@ -36,61 +36,40 @@ local function hand(character: Model): Vector3?
 	local arm = part(character, "Right Arm")
 	return arm and (arm.CFrame * CFrame.new(0, -1, 0)).Position
 end
-local function eyes(character: Model)
-	local head = part(character, "Head")
-	if not head then
-		return
-	end
-	for _, x in { -0.2, 0.2 } do
-		local p = Instance.new("Part")
-		p.Name = "OathEye"
-		p.Size = Vector3.new(0.14, 0.08, 0.05)
-		p.Material = Enum.Material.Neon
-		p.Color = Kit.C.EMBER
-		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
-		p.CFrame = head.CFrame * CFrame.new(x, 0.12, -0.6)
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0, weld.Part1 = head, p
-		weld.Parent = p
-		p.Parent = character
-		Debris:AddItem(p, 0.55)
-	end
-	Kit.flash(head.Position, Kit.C.EMBER, 1.5, 6, 0.4)
-	Kit.sound("flame", head, 0.3, 1.6)
+-- (polish 12-08: the techniques' marks are SwordFx's; no neon bricks, no borrowed sounds)
+local function fx(): any
+	return require(script.Parent:WaitForChild("SwordFx")) :: any
 end
 local MARKS: { [string]: (Model, string) -> () } = {
-	EyeGlow = eyes,
+	EyeGlow = function(c)
+		fx().oathTell(c)
+	end,
 	Glint = function(c)
-		local h = hand(c)
-		if h then
-			Kit.flash(h + Vector3.new(0, 2, 0), Kit.C.GOLD, 3, 10, 0.35)
-			Kit.spark(h + Vector3.new(0, 2, 0), Kit.C.GOLD, 10, 8, 0.12)
-			Kit.sound("ring", part(c, "HumanoidRootPart"), 0.45, 1.7)
-		end
+		fx().starGlint(c)
 	end,
 	Drop = function(c)
-		Kit.sound("whoosh", part(c, "HumanoidRootPart"), 0.55, 0.6)
+		fx().starDrop(c)
 	end,
-	Plant = function(c)
-		local root = part(c, "HumanoidRootPart")
-		if root then
-			local at = root.Position + root.CFrame.LookVector * 1.5 - Vector3.new(0, 2.8, 0)
-			Kit.puff(at, Kit.C.EMBER_DIM, 8, 1.2)
-			Kit.spark(at, Kit.C.EMBER, 12, 14, 0.12)
-			Kit.sound("thud", root, 0.6, 0.8)
+	Plant = function(c, _value, key: string?)
+		if key == "SW_CourtRaise" then
+			fx().courtPlant(c)
+		else -- (Rootbreaker's draw: the point set down, a little dust)
+			local root = part(c, "HumanoidRootPart")
+			if root then
+				Kit.puff(root.Position + root.CFrame.LookVector * 1.5 - Vector3.new(0, 2.8, 0), Kit.C.ASH, 4, 0.8)
+			end
 		end
 	end,
 	Flourish = function(c)
-		local h = hand(c)
-		if h then
-			Kit.spark(h, Kit.C.EMBER, 6, 10, 0.1)
-			Kit.sound("swing2", part(c, "HumanoidRootPart"), 0.3, 1.35)
-		end
+		fx().flourish(c)
 	end,
-	Grab = function(c)
+	Grab = function(c, value)
 		local h = hand(c)
 		if h then
 			Kit.spark(h, Kit.C.BONE, 3, 6, 0.08) -- (the steel catching the light as it leaves the sheath)
+		end
+		if c ~= player.Character then -- (your own: the Controller sounds it)
+			(require(script.Parent.SwordSfx) :: any).others(c, if value == "Sheathe" then "sheathe" else "draw", part(c, "HumanoidRootPart"), 0.8)
 		end
 	end,
 	Footstep = function(c, side)
@@ -100,27 +79,219 @@ local MARKS: { [string]: (Model, string) -> () } = {
 		end
 	end,
 }
+-- a sword track's key in SwordSets.IDS, by its id's digits (nil: not a sword set's)
+local KEY: { [string]: string } = {}
+for key, id in SwordSets.IDS do
+	KEY[id] = key
+end
+local function keyOf(track: AnimationTrack): string?
+	local anim = track.Animation
+	return anim and KEY[anim.AnimationId:match("%d+") or ""]
+end
 local hooked: { [AnimationTrack]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+-- (polish 12-08) a published track's marker signal fires on EVERY frame of the track (measured: LS_L1's one Hit, 49
+-- times from t=0), so each mark is gated to its keyframe's time, read once per anim id from the uploaded sequence
+local KSP = game:GetService("KeyframeSequenceProvider")
+local TIMES: { [string]: any } = {} -- id -> { [mark]: { {time, value} } }, false while loading
+local function timesOf(id: string): any
+	if TIMES[id] == nil then
+		TIMES[id] = false
+		task.spawn(function()
+			local ok, seq = pcall(KSP.GetKeyframeSequenceAsync, KSP, "rbxassetid://" .. id)
+			local m = {}
+			if ok and seq then
+				for _, d in seq:GetDescendants() do
+					if d:IsA("KeyframeMarker") and d.Parent and d.Parent:IsA("Keyframe") then
+						m[d.Name] = m[d.Name] or {}
+						table.insert(m[d.Name], { (d.Parent :: Keyframe).Time, d.Value })
+					end
+				end
+				seq:Destroy()
+			end
+			TIMES[id] = m
+		end)
+	end
+	return TIMES[id]
+end
+-- (polish 2) each sword anim's marker times, read from the uploaded sources (emb_assets/anims/swords/*.rbxmx, sha1 =
+-- uploaded_ids.json): the published copies of the re-made anims come back from KeyframeSequenceProvider with no markers,
+-- so the cache read alone fell back to once per play (Kindled twice on a finisher). Regenerate if an anim is re-uploaded.
+local MARKS_AT: { [string]: { [string]: { { any } } } } = {
+	BF_Draw = { Grab = { { 0.2333, "" } } },
+	BF_L3 = { Hit = { { 0.2667, "" } } },
+	BF_L3K = { Flourish = { { 0.5667, "" } }, Hit = { { 0.2667, "" } } },
+	FW_DodgeCut = { Hit = { { 0.2, "" } } },
+	FW_Draw = { Grab = { { 0.2333, "" } } },
+	FW_FallStar = { Drop = { { 0.8667, "" } }, Glint = { { 0.6667, "" } }, Hit = { { 1.2, "" } } },
+	FW_Heavy = { ChargeLoopEnd = { { 0.2667, "" } }, ChargeLoopStart = { { 0.2, "" } }, Hit = { { 0.3, "" } } },
+	FW_L1 = { Hit = { { 0.2, "" } } },
+	FW_L2 = { Hit = { { 0.2, "" } } },
+	FW_L3 = { Hit = { { 0.2667, "" } } },
+	FW_L3K = { Flourish = { { 0.5667, "" } }, Hit = { { 0.2667, "" } } },
+	FW_Oath = { EyeGlow = { { 0.2333, "" } }, Hit = { { 0.3667, "" } } },
+	FW_Riposte = { Hit = { { 0.3667, "" } } },
+	FW_Run = { Footstep = { { 0.0, "R" }, { 0.3333, "L" } } },
+	GS_DodgeCut = { Hit = { { 0.4667, "" } } },
+	GS_Draw = { Grab = { { 0.2333, "" } } },
+	GS_FallStar = { Drop = { { 0.8667, "" } }, Glint = { { 0.6667, "" } }, Hit = { { 1.2, "" } } },
+	GS_Heavy = { ChargeLoopEnd = { { 0.7667, "" } }, ChargeLoopStart = { { 0.7, "" } }, Hit = { { 0.9, "" } } },
+	GS_L1 = { Hit = { { 0.4667, "" } } },
+	GS_L2 = { Hit = { { 0.4667, "" } } },
+	GS_L3 = { Hit = { { 0.6, "" } } },
+	GS_L3K = { Flourish = { { 1.2, "" } }, Hit = { { 0.6, "" } } },
+	GS_Oath = { EyeGlow = { { 0.5667, "" } }, Hit = { { 0.7333, "" } } },
+	GS_Riposte = { Hit = { { 0.5333, "" } } },
+	GS_Run = { Footstep = { { 0.0, "R" }, { 0.3333, "L" } } },
+	LS_DodgeCut = { Hit = { { 0.3333, "" } } },
+	LS_Draw = { Grab = { { 0.2333, "" } } },
+	LS_FallStar = { Drop = { { 0.8667, "" } }, Glint = { { 0.6667, "" } }, Hit = { { 1.2, "" } } },
+	LS_Heavy = { ChargeLoopEnd = { { 0.5, "" } }, ChargeLoopStart = { { 0.4333, "" } }, Hit = { { 0.6, "" } } },
+	LS_L1 = { Hit = { { 0.3333, "" } } },
+	LS_L2 = { Hit = { { 0.3333, "" } } },
+	LS_L3 = { Hit = { { 0.4333, "" } } },
+	LS_L3K = { Flourish = { { 0.8667, "" } }, Hit = { { 0.4333, "" } } },
+	LS_Oath = { EyeGlow = { { 0.3667, "" } }, Hit = { { 0.5, "" } } },
+	LS_Riposte = { Hit = { { 0.4667, "" } } },
+	LS_Run = { Footstep = { { 0.0, "R" }, { 0.3333, "L" } } },
+	MW_DodgeCut = { Hit = { { 0.3333, "" } } },
+	MW_Draw = { Grab = { { 0.2333, "" } } },
+	MW_FallStar = { Drop = { { 0.8667, "" } }, Glint = { { 0.6667, "" } }, Hit = { { 1.2, "" } } },
+	MW_Heavy = { ChargeLoopEnd = { { 0.5, "" } }, ChargeLoopStart = { { 0.4333, "" } }, Hit = { { 0.6, "" } } },
+	MW_L1 = { Hit = { { 0.3333, "" } } },
+	MW_L2 = { Hit = { { 0.3333, "" } } },
+	MW_L3 = { Hit = { { 0.4333, "" } } },
+	MW_L3K = { Flourish = { { 0.8667, "" } }, Hit = { { 0.4333, "" } } },
+	MW_Oath = { EyeGlow = { { 0.3667, "" } }, Hit = { { 0.5, "" } } },
+	MW_Riposte = { Hit = { { 0.4667, "" } } },
+	MW_Run = { Footstep = { { 0.0, "R" }, { 0.3333, "L" } } },
+	RB_Draw = { Grab = { { 0.2333, "" } }, Plant = { { 0.6667, "" } } },
+	RB_L3 = { Hit = { { 0.6, "" } } },
+	RB_L3K = { Flourish = { { 1.2, "" } }, Hit = { { 0.6, "" } } },
+	RF_DodgeCut = { Hit = { { 0.4667, "" } } },
+	RF_Draw = { Grab = { { 0.2333, "" } } },
+	RF_FallStar = { Drop = { { 0.8667, "" } }, Glint = { { 0.6667, "" } }, Hit = { { 1.2, "" } } },
+	RF_Heavy = { ChargeLoopEnd = { { 0.7667, "" } }, ChargeLoopStart = { { 0.7, "" } }, Hit = { { 0.9, "" } } },
+	RF_L1 = { Hit = { { 0.4667, "" } } },
+	RF_L2 = { Hit = { { 0.4667, "" } } },
+	RF_L3 = { Hit = { { 0.6, "" } } },
+	RF_L3K = { Flourish = { { 1.2, "" } }, Hit = { { 0.6, "" } } },
+	RF_Oath = { EyeGlow = { { 0.6, "" } }, Hit = { { 0.7333, "" } } },
+	RF_Riposte = { Hit = { { 0.5333, "" } } },
+	RF_Run = { Footstep = { { 0.0, "R" }, { 0.3333, "L" } } },
+	SR_Counter = { Hit = { { 0.1667, "" } } },
+	SR_DodgeCut = { Hit = { { 0.2667, "" } } },
+	SR_Draw = { Grab = { { 0.2333, "" } } },
+	SR_FallStar = { Drop = { { 0.8667, "" } }, Glint = { { 0.6667, "" } }, Hit = { { 1.2, "" } } },
+	SR_L1 = { Hit = { { 0.2667, "" } } },
+	SR_L2 = { Hit = { { 0.2333, "" } } },
+	SR_L3 = { Hit = { { 0.3333, "" } } },
+	SR_L3K = { Flourish = { { 0.7333, "" } }, Hit = { { 0.3333, "" } } },
+	SR_Lunge = { ChargeLoopEnd = { { 0.4333, "" } }, ChargeLoopStart = { { 0.3667, "" } }, Hit = { { 0.5, "" } } },
+	SR_Oath = { EyeGlow = { { 0.3, "" } }, Hit = { { 0.4333, "" } } },
+	SR_Riposte = { Hit = { { 0.4667, "" } } },
+	SR_Run = { Footstep = { { 0.0, "R" }, { 0.3333, "L" } } },
+	SS_Bash = { Hit = { { 0.4667, "" } } },
+	SS_DodgeCut = { Hit = { { 0.3333, "" } } },
+	SS_Draw = { Grab = { { 0.2333, "" } } },
+	SS_FallStar = { Drop = { { 0.8667, "" } }, Glint = { { 0.6667, "" } }, Hit = { { 1.2, "" } } },
+	SS_L1 = { Hit = { { 0.3333, "" } } },
+	SS_L2 = { Hit = { { 0.3333, "" } } },
+	SS_L3 = { Hit = { { 0.4333, "" } } },
+	SS_L3K = { Flourish = { { 0.8667, "" } }, Hit = { { 0.4333, "" } } },
+	SS_Oath = { EyeGlow = { { 0.3667, "" } }, Hit = { { 0.5, "" } } },
+	SS_Riposte = { Hit = { { 0.4667, "" } } },
+	SS_Run = { Footstep = { { 0.0, "R" }, { 0.3333, "L" } } },
+	SW_CourtRaise = { Plant = { { 0.8, "" } } },
+	TW_Draw = { Grab = { { 0.2333, "" } } },
+	TW_L3 = { Hit = { { 0.4333, "" } } },
+	TW_L3K = { Flourish = { { 0.8667, "" } }, Hit = { { 0.4333, "" } } },
+}
+local MARKS_BY_ID: { [string]: any } = {}
+for key, id in SwordSets.IDS do
+	local m = MARKS_AT[key]
+	if m then
+		MARKS_BY_ID[id] = m
+	end
+end
+-- calls fn(value) once each time the track passes one of its `mark` keyframes (loops and replays included; a track
+-- played backwards, the sheathe, fires as its time comes down past the mark). `strict`: never the fallback (the caller
+-- has its own timer). Returns a handle whose Disconnect drops both connections.
+local function onMark(track: AnimationTrack, mark: string, fn: (string?) -> (), strict: boolean?)
+	local id = track.Animation and track.Animation.AnimationId:match("%d+") or ""
+	local prev = -1
+	local stopped = track.Stopped:Connect(function() -- (a cut-short swing replayed is a fresh pass, not a loop)
+		prev = -1
+	end)
+	local reached = track:GetMarkerReachedSignal(mark):Connect(function(value)
+		local at = track.TimePosition
+		local fixed = MARKS_BY_ID[id]
+		if fixed and not fixed[mark] then
+			return -- (this anim has no such mark)
+		end
+		local list = if fixed then fixed[mark] else (timesOf(id) or {})[mark]
+		if not list then -- shortcut: sequence not loaded yet (or unreadable): once per play; fine once the cache warms
+			if not strict and (at < prev or prev < 0) then
+				fn(value)
+			end
+		elseif track.Speed < 0 then
+			for _, tv in list do
+				if prev >= 0 and at < prev and at <= tv[1] + 0.02 and tv[1] + 0.02 < prev then
+					fn(if tv[2] ~= "" then tv[2] else value)
+				end
+			end
+		else
+			for _, tv in list do
+				local t = tv[1] - 0.02 -- (a fixed engine firing on the frame itself still lands)
+				if (prev < t and t <= at) or (at < prev and (t > prev or t <= at)) then
+					fn(if tv[2] ~= "" then tv[2] else value)
+				end
+			end
+		end
+		prev = at
+	end)
+	return {
+		Disconnect = function()
+			stopped:Disconnect()
+			reached:Disconnect()
+		end,
+	}
+end
+SwordMoves.onMark = onMark
 -- (sword final pass) a track's markers on its body's effects; AnimMirror calls this for every other body's sword
--- track too, so the one being struck sees the Oathcut's eyes, the Star's glint, the plant and the flourish
+-- track too, so the one being struck sees the Oathcut's tell, the Star's glint, the plant and the flourish
 function SwordMoves.mark(track: AnimationTrack, character: Model)
 	if hooked[track] then
 		return
 	end
 	hooked[track] = true
+	local key = keyOf(track)
+	local name = track.Animation and track.Animation.Name
 	for mark, fn in MARKS do
-		track:GetMarkerReachedSignal(mark):Connect(function(value)
+		onMark(track, mark, function(value)
 			if character.Parent then
-				fn(character, value)
+				fn(character, value, if name == "SW_CourtRaise" or (key and key:find("CourtRaise")) then "SW_CourtRaise" else key)
 			end
 		end)
 	end
-	-- (and the blade's trail lights round the contact: the owner's Controller lights it for the whole swing)
-	if character ~= player.Character then
-		track:GetMarkerReachedSignal("Hit"):Connect(function()
-			local fx = script.Parent:FindFirstChild("SwordFx")
-			if fx and character.Parent then
-				(require(fx) :: any).flick(character)
+	-- the techniques' contacts, on every body: the Kindled finisher (Star 3+), the Oathcut, the Falling Star
+	local blow = if key == nil then nil
+		elseif key:match("_L3K$") then "kindled"
+		elseif key:match("_Oath$") then "oathHit"
+		elseif key:match("_FallStar$") then "starHit"
+		else nil
+	local other = character ~= player.Character
+	if blow or other then
+		onMark(track, "Hit", function()
+			if not character.Parent then
+				return
+			end
+			local owner = Players:GetPlayerFromCharacter(character)
+			if blow and not (blow == "kindled" and (not owner or SwordPath.realm(owner) < 3)) then
+				fx()[blow](character)
+			end
+			if other then -- (the blade's trail lights round the contact, the swing sounds: its owner's Controller does both for the whole swing)
+				fx().flick(character, blow ~= nil or (key ~= nil and key:match("Heavy") ~= nil));
+				(require(script.Parent.SwordSfx) :: any).others(character, if blow then "swing_finisher" elseif key and key:match("Heavy") then "swing_heavy" else "swing_light", part(character, "HumanoidRootPart"), 0.8)
 			end
 		end)
 	end

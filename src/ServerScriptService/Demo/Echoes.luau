@@ -281,6 +281,7 @@ function CAST.ione(player, character, root, e)
 	part(model, Vector3.new(1.6, 0.25, 0.25), CFrame.new(at + Vector3.new(0.6, 4.2, 0)), wood, Enum.Material.Wood)
 	model.PrimaryPart = part(model, Vector3.new(1, 1.1, 1), CFrame.new(at + Vector3.new(1.1, 3.4, 0)), bronze, Enum.Material.Metal)
 	part(model, Vector3.new(1.3, 0.25, 1.3), CFrame.new(at + Vector3.new(1.1, 2.8, 0)), bronze, Enum.Material.Metal)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model.Parent = workspace
 	Debris:AddItem(model, n.lasts)
 	bells[player] = { model = model, at = at, hits = 0, untilT = e.untilT, tollT = 0 }

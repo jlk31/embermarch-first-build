@@ -503,7 +503,7 @@ local function slide()
 	CameraRig.crouch = -1.6
 	CameraRig.shake(0.15)
 	Kit.sound("slide", root, 0.7)
-	Kit.sound("grind", root, 0.25, 1.4)
+	;(require(script.Parent.SwordSfx) :: any).skill("slide", root, 0.6) -- (polish 12-08: its own scrape, not the grinding stone)
 	comboIndex = 0
 end
 
@@ -1014,7 +1014,7 @@ function Controller.impact(model: Model, at: Vector3, heavy: boolean, crit: bool
 		if made == "flesh" then
 			Kit.blood(at, nil, 6)
 		end
-		Kit.others(if made == "flesh" then "slice" elseif made == "bone" then "bone" elseif made == "plate" then "clash" else "thud", part, 0.3, 1.1)
+		Kit.others(if made == "flesh" then "slice" elseif made == "bone" then "bone" elseif made == "plate" then "clash" else "slice", part, 0.3, 1.1)
 		return
 	end
 	local loud = 1
@@ -1022,26 +1022,30 @@ function Controller.impact(model: Model, at: Vector3, heavy: boolean, crit: bool
 	local away = if from.Magnitude > 0.1 then from.Unit else Vector3.yAxis
 	if made == "straw" then
 		Kit.puff(at, Color3.fromRGB(196, 164, 104), 10, 0.6)
-		Kit.sound("thud", part, 0.7 * loud)
+		if not (require(script.Parent.SwordSfx) :: any).play(character, "hit_flesh", part, 0.6) then
+			Kit.sound("slice", part, 0.6 * loud, 1.1)
+		end
 	elseif made == "bone" then
 		Kit.spark(at, C.BONE, if heavy then 18 else 10, 24, 0.3)
 		Kit.puff(at, C.BONE, 4, 0.4)
-		Kit.sound(if heavy or crit then "boneBig" else "bone", part, 0.75 * loud)
-		Kit.sound("thud", part, 0.35 * loud, 1.2)
+		if (require(script.Parent.SwordSfx) :: any).pfx(character) then -- (polish 2: a kit sword's own bone crack)
+			Kit.sound("SK_hit_bone", part, if heavy or crit then 0.9 else 0.7)
+		else
+			Kit.sound(if heavy or crit then "boneBig" else "bone", part, 0.75 * loud)
+		end
 	elseif made == "plate" then
 		Kit.steel(at, if heavy then 26 else 14, 44)
-		Kit.sound("clash", part, 0.75 * loud, if heavy then 0.8 else 0.95)
-		Kit.sound("thud", part, 0.5 * loud, 0.75)
-		Kit.sound("weight", part, if heavy then 0.7 else 0.45, 0.45)
+		if not (require(script.Parent.SwordSfx) :: any).play(character, "hit_block", part, if heavy then 1 else 0.8) then
+			Kit.sound("clash", part, 0.75 * loud, if heavy then 0.8 else 0.95)
+			Kit.sound("weight", part, if heavy then 0.7 else 0.45, 0.45)
+		end
 	else
 		-- a man: the blade's bite, the weight of it going in, and what comes out
-		Kit.blood(at, (away + Vector3.new(0, 0.5, 0)).Unit, if crit then 26 elseif heavy then 20 else 12)
-		Kit.sound("slice", part, 0.6 * loud, if heavy then 0.8 else 1)
-		Kit.sound("thud", part, (if heavy then 0.8 else 0.6) * loud, if heavy then 0.7 else 0.85)
-		Kit.sound("weight", part, if heavy then 0.8 else 0.5, if heavy then 0.42 else 0.5)
-		Kit.sound("gore", part, 0.35 * loud, 1.1)
-		if heavy or crit then
-			Kit.sound("bone", part, 0.3 * loud, 0.9)
+		-- (polish 12-08: each sword's own bite, one sound, not a pile of thuds)
+		Kit.blood(at, (away + Vector3.new(0, 0.5, 0)).Unit, if crit or heavy then 12 else 8)
+		if not (require(script.Parent.SwordSfx) :: any).play(character, "hit_flesh", part, if heavy or crit then 1 else 0.8) then
+			Kit.sound("slice", part, 0.6 * loud, if heavy then 0.8 else 1)
+			Kit.sound("gore", part, 0.35 * loud, 1.1)
 		end
 	end
 	if light then
@@ -1049,12 +1053,13 @@ function Controller.impact(model: Model, at: Vector3, heavy: boolean, crit: bool
 	end
 	-- your blade's own light flies off it too
 	local style = character and DemoConfig.STYLES[DemoConfig.styleOf(character)]
-	if style and made ~= "straw" then
+	if style and made ~= "straw" and made ~= "flesh" then -- (polish 12-08: no sparks off flesh; SwordFx draws the cut)
 		Kit.spark(at, style.spark, if heavy or crit then 10 else 5, 26, 0.2)
 	end
-	flash(model, if crit then C.GOLD else Color3.new(1, 1, 1))
+	flash(model, Color3.new(1, 1, 1))
 	-- (a heavy blow on a body near the ground breaks some of it up)
-	if (heavy or crit) and part and worldRay(part.Position, Vector3.new(0, -7, 0)) then
+	-- (polish 2: a kit sword throws no cube rubble; SwordFx draws its sparks, the arc and the dust)
+	if (heavy or crit) and part and not (require(script.Parent.SwordSfx) :: any).pfx(character) and worldRay(part.Position, Vector3.new(0, -7, 0)) then
 		Debris.burst(at, { count = 5 })
 	end
 	-- (sword final pass) the kick in the view goes by the blade's weight (GS/RF most, FW least), and only a big blow
@@ -1261,7 +1266,9 @@ local function toggleSheathe()
 		end
 	end
 	local id = begin(if putAway then "sheathe" else "draw", draw.time, draw.time * 0.75, track)
-	Kit.sound("cloth", root, 0.4, if putAway then 0.9 else 1.2)
+	if not (require(script.Parent.SwordSfx) :: any).pfx(character) then -- (a kit sword: its own draw / sheathe at the grab)
+		Kit.sound("cloth", root, 0.4, if putAway then 0.9 else 1.2)
+	end
 	local done = false
 	local function grab()
 		if done or not current(id) then
@@ -1272,7 +1279,9 @@ local function toggleSheathe()
 		-- (the weld moves here on the frame the hand meets the hilt; the server's lands on the same result)
 		pcall(require(Demo.Outfit).sheathe, character, putAway)
 		task.spawn(State.request, "Sheathe", putAway)
-		Kit.sound(if putAway then "click" else "swing", root, 0.35, if putAway then 0.7 else 1.4)
+		if not (require(script.Parent.SwordSfx) :: any).play(character, if putAway then "sheathe" else "draw", root, 0.8) then
+			Kit.sound(if putAway then "click" else "swing", root, 0.35, if putAway then 0.7 else 1.4)
+		end
 		applyStance()
 		local follow = afterDraw
 		afterDraw = nil
@@ -1287,7 +1296,8 @@ local function toggleSheathe()
 	end
 	-- (the track's Grab marker lands it on the frame the hand meets the hilt; the timer covers a published
 	-- track that lacks the marker, whichever folder copy is in Studio)
-	local c = track and track:GetMarkerReachedSignal("Grab"):Connect(grab)
+	-- (polish 2: through SwordMoves.onMark, as the published signal fires on every frame from 0; strict: the timer is the fallback)
+	local c = track and (require(script.Parent.SwordMoves) :: any).onMark(track, "Grab", grab, true)
 	task.delay((if putAway then draw.time - draw.grab else draw.grab) + 0.05, function()
 		if c then
 			c:Disconnect()
@@ -1340,11 +1350,15 @@ local function strike(def, id: number, heavy: boolean, charged: boolean?)
 	CameraRig.faceOverride = nil
 	CameraRig.turnFreeze = true
 	if trail then
+		trail:SetAttribute("Big", heavy or charged == true or (def.oath and true or false) or def.anim == "FallStar" or def.anim == weapon.lights[#weapon.lights].anim) -- (polish 2: SwordFx lifts the core edge and glints the apex)
 		trail.Enabled = true
 	end
-	Kit.sound(if heavy then "swingHeavy" else "swing", root, if heavy then 0.6 else 0.45, if heavy then 0.85 else 1.1)
-	if heavy then
-		Kit.sound("whoosh", root, 0.3, 0.75) -- (the weight of it through the air)
+	-- (polish 12-08: each sword its own swings, no take twice running; the finisher and the Oathcut their own)
+	if not (require(script.Parent.SwordSfx) :: any).play(character, if heavy then "swing_heavy" elseif def.oath or def.anim == weapon.lights[#weapon.lights].anim then "swing_finisher" else "swing_light", root, 0.9) then
+		Kit.sound(if heavy then "swingHeavy" else "swing", root, if heavy then 0.6 else 0.45, if heavy then 0.85 else 1.1)
+		if heavy then
+			Kit.sound("whoosh", root, 0.3, 0.75) -- (the weight of it through the air)
+		end
 	end
 	if def.lunge then
 		action.push = push(if def.side then root.CFrame.RightVector * def.side else root.CFrame.LookVector, def.lunge, def.active + 0.06, "lunge") -- (Tempered's step-cut goes to its side)
@@ -1370,7 +1384,9 @@ local function strike(def, id: number, heavy: boolean, charged: boolean?)
 				Controller.recentHits[model] = now()
 				State.combat("Hit", swingId, model)
 				local at = er.Position + Vector3.new(0, 0.6, 0) - offset.Unit * 0.8
-				Kit.spark(at, C.GOLD, 4, 22, 0.15)
+				if madeOf(model) ~= "flesh" then -- (polish 12-08: no gold sparks off a body)
+					Kit.spark(at, C.GOLD, 4, 22, 0.15)
+				end
 				local p = { swing = swingId, id = id, t0 = now(), at = at, heavy = heavy, react = def.react, stop = if charged then HITSTOP.charged elseif heavy then HITSTOP.heavy elseif def.anim == weapon.lights[#weapon.lights].anim then HITSTOP.ender else HITSTOP.light }
 				-- (sword final pass) a big blow (heavy, finisher, Oathcut, Falling Star) holds 2-4 frames by the blade's weight
 				p.big = heavy or charged or def.oath or def.anim == "FallStar" or def.anim == weapon.lights[#weapon.lights].anim
@@ -1398,7 +1414,7 @@ local function strike(def, id: number, heavy: boolean, charged: boolean?)
 	end
 	if current(id) then
 		CameraRig.turnFreeze = false
-		if next(hits) == nil then
+		if next(hits) == nil and not (require(script.Parent.SwordSfx) :: any).pfx(character) then
 			Kit.sound(if heavy then "swingHeavy" else "swing", root, 0.3, 0.8) -- (the whiff's low tail)
 		end
 	end
@@ -1524,6 +1540,7 @@ local function heavyPress()
 			glow.Range = 6
 			glow.Brightness = 0
 			glow.Parent = blade
+			local hum = (require(script.Parent.SwordSfx) :: any).loop(character, "charge_loop", blade, 0.6)
 			local maxCharge = (def.charged - 1) * 1.2
 			local t0 = now()
 			-- (The Two-Handed Widow: held a little longer, and a fresh guard press lets go of it unswung)
@@ -1534,15 +1551,17 @@ local function heavyPress()
 				guarding = guarding and blockWanted
 				if widow and blockWanted and not guarding then
 					glow:Destroy()
+					;(require(script.Parent.SwordSfx) :: any).stop(hum)
 					State.combat("Echo", "cancel")
 					begin("swing", 0.15, 0.1)
 					return
 				end
-				glow.Brightness = charge * 4
+				glow.Brightness = charge * 1.5 -- (polish 12-08: a warmth on the steel, not a lamp)
 				CameraRig.shake(0.01)
 				task.wait()
 			end
 			glow:Destroy()
+			;(require(script.Parent.SwordSfx) :: any).stop(hum)
 			if not current(id) then
 				return
 			end
@@ -1587,7 +1606,9 @@ function Controller.riposte(model: Model)
 	local id = begin("riposte", def.time, def.time, track)
 	CameraRig.faceOverride = flat(er.Position - root.Position)
 	State.combat("Riposte", model)
-	Kit.sound("swingHeavy", root, 0.6, 0.8)
+	if not (require(script.Parent.SwordSfx) :: any).play(character, "swing_finisher", root, 1) then
+		Kit.sound("swingHeavy", root, 0.6, 0.8)
+	end
 	local graft = Controller.ROLLS.graftOn(player, "riposte")
 	task.delay(def.time * 0.42 + (graft and graft.cost.windup or 0), function()
 		if not current(id) then
@@ -1914,11 +1935,14 @@ function Controller.hurt(amount: number)
 	end
 	CameraRig.shake(if heavy then 0.55 else 0.35)
 	CameraRig.punch(0.4 + math.clamp(amount / 50, 0, 1) * 0.3)
-	Kit.sound("slice", root, 0.5, 0.9)
-	Kit.sound("thud", root, 0.8, if heavy then 0.65 else 0.85)
-	Kit.sound("weight", root, if heavy then 0.8 else 0.5, 0.45)
-	if heavy then
-		Kit.sound("bone", root, 0.3, 0.8)
+	local by = Controller.hurtBy -- (Fx.Hurt: the blade that struck you, heard as its own)
+	if not (by and os.clock() - by[2] < 0.3 and (require(script.Parent.SwordSfx) :: any).play(by[1], "hit_flesh", root, if heavy then 1 else 0.85)) then
+		Kit.sound("slice", root, 0.5, 0.9)
+		Kit.sound("thud", root, 0.8, if heavy then 0.65 else 0.85)
+		Kit.sound("weight", root, if heavy then 0.8 else 0.5, 0.45)
+		if heavy then
+			Kit.sound("bone", root, 0.3, 0.8)
+		end
 	end
 end
 
@@ -1932,10 +1956,12 @@ function Controller.blocked(taken: number, breaks: boolean?)
 			Kit.parryFx(blade.Position, true)
 		end
 	end
-	if now() > brokenUntil - TIMING.guardBroken + 0.1 then -- (the blow that snapped it rang in guardBroken)
-		Kit.sound("clash", root, 0.7, 0.9)
+	if not (require(script.Parent.SwordSfx) :: any).play(character, "hit_block", root, 0.85) then -- (polish 12-08: your blade's own ring under the blow)
+		if now() > brokenUntil - TIMING.guardBroken + 0.1 then -- (the blow that snapped it rang in guardBroken)
+			Kit.sound("clash", root, 0.7, 0.9)
+		end
+		Kit.sound("guard", root, 0.45, 0.9)
 	end
-	Kit.sound("guard", root, 0.45, 0.9)
 	CameraRig.shake(0.2)
 	if breaks and Kit.guardBreak then
 		Kit.guardBreak(if blade then blade.Position elseif root then root.Position else Vector3.zero)
@@ -1951,8 +1977,7 @@ local function guardBroken()
 	local track = Anim.play(animator, "Stagger", 0.12, 1, 1.4)
 	brokenUntil = now() + TIMING.guardBroken
 	begin("broken", TIMING.guardBroken, TIMING.guardBroken, track)
-	Kit.sound("clangBig", root, 0.8, 0.8)
-	Kit.sound("clash", root, 0.8, 0.7)
+	;(require(script.Parent.SwordSfx) :: any).skill("guard_break", root, 0.95) -- (polish 2: was clangBig 9119072674 + SwordClash 4953120611)
 	CameraRig.shake(0.45)
 	if blade then
 		Kit.parryFx(blade.Position, true)
@@ -2002,10 +2027,12 @@ function Controller.parried()
 	-- the turn of the blade: steel, sharp; the blade left ringing; the weight of what you stopped
 	Kit.clashBurst(at)
 	Kit.parryFx(at)
-	Kit.sound("parry", root, 0.7)
-	Kit.sound("clash", root, 0.8, 1.3)
-	Kit.tail(Kit.sound("ring", root, 0.8, 1.05), 0.5, 0.7)
-	Kit.sound("weight", root, 0.8, 0.42)
+	if not (require(script.Parent.SwordSfx) :: any).play(character, "parry", root, 0.9) then -- (polish 12-08: each sword's own parry ring)
+		Kit.sound("parry", root, 0.7)
+		Kit.sound("clash", root, 0.8, 1.3)
+		Kit.tail(Kit.sound("ring", root, 0.8, 1.05), 0.5, 0.7)
+		Kit.sound("weight", root, 0.8, 0.42)
+	end
 	hitstop(track, PARRY_STOP)
 	CameraRig.shake(0.3)
 	CameraRig.punch(1)
@@ -2332,6 +2359,9 @@ local function stepsOf(name: string): { { any } }
 				end
 			end
 		end
+	elseif Demo:FindFirstChild("Footsteps") then -- (the clips stay on the server: DemoServer baked their footstep times)
+		local ok, baked = pcall(game:GetService("HttpService").JSONDecode, game:GetService("HttpService"), (Demo.Footsteps :: StringValue).Value)
+		list = if ok and type(baked) == "table" and baked[name] then baked[name] else list
 	end
 	stepTimes[name] = list
 	return list

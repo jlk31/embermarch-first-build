@@ -37,7 +37,7 @@ function Anim.id(name: string): string?
 		ids[name] = if string.find(published, "rbxassetid://") then published else "rbxassetid://" .. published
 		return ids[name]
 	end
-	local folder = script.Parent:FindFirstChild("Animations")
+	local folder = script.Parent:FindFirstChild("Animations") or (RunService:IsServer() and game:GetService("ServerStorage"):FindFirstChild("DemoAnimations") or nil)
 	local seq = folder and folder:FindFirstChild(name)
 	if seq and seq:IsA("KeyframeSequence") and RunService:IsStudio() then
 		local ok, temp = pcall(function()

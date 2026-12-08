@@ -75,10 +75,10 @@ local WAY_ANIM = {
 	CastNova = { palm = "CastStompPalm" },
 	CastWall = { kick = "CastSlamKick", blade = "CastSlamBlade" },
 }
-local animFolder = Demo:WaitForChild("Animations")
+local animFolder = Demo:FindFirstChild("Animations") -- (nil unless Studio AnimLocal: the clips stay on the server)
 local function trackOf(animator: Animator, name: string): AnimationTrack?
 	for _, n in { name, FALLBACK[name] } do
-		if n and (DemoConfig.ANIM_IDS[n] or animFolder:FindFirstChild(n)) then
+		if n and (DemoConfig.ANIM_IDS[n] or (animFolder and animFolder:FindFirstChild(n))) then
 			return Anim.track(animator, n)
 		end
 	end
