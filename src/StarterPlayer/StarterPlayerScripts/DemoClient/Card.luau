@@ -745,11 +745,12 @@ local function thornKey(id, raw)
 	for _, bank in Thorn.BANKS do
 		for k = 1, #Thorn.KEYS do
 			if me and me:GetAttribute(Thorn.slotAttr(bank, k)) == id then
-				return if bank == "support" then `Tab, then {Thorn.KEYS[k]}` else Thorn.KEYS[k]
+				local Keybinds = require(ReplicatedStorage:WaitForChild("Demo"):WaitForChild("Keybinds"))
+				return if bank == "support" then `{Keybinds.label("Bank")}, then {Keybinds.label("Slot" .. k)}` else Keybinds.label("Slot" .. k)
 			end
 		end
 	end
-	return table.concat(Thorn.KEYS, " ")
+	return "Your slot keys"
 end
 
 function Card.fromThorn(id, o)
@@ -932,7 +933,7 @@ function Card.fromSpell(id, o)
 	end
 	local key = nil
 	for i, slotted in Weave.slotsOf(Players.LocalPlayer) do
-		key = if slotted == id then `Tab Weave, then {({ "Z", "X", "C", "V" })[i]}` else key
+		key = if slotted == id then `{require(ReplicatedStorage.Demo.Keybinds).label("Bank")} Weave, then {require(ReplicatedStorage.Demo.Keybinds).label("Slot" .. i)}` else key
 	end
 	return { id = "spell_" .. id, path = "magic", kicker = "Lantern \u{00B7} Spell", name = row.name, labels = { "Root", "Type" },
 		attribute = if open then table.concat(roots, " + ") else "?", type = if open then table.concat(kinds, " \u{00B7} ") else "?",

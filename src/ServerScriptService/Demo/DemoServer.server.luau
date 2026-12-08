@@ -237,7 +237,7 @@ local function remember(player: Player)
 		changed = true
 	end
 	for _, bank in Thorn.BANKS do
-		for k = 1, 4 do
+		for k = 1, #Thorn.KEYS do
 			local attr = Thorn.slotAttr(bank, k)
 			local id = player:GetAttribute(attr)
 			id = if typeof(id) == "string" then id else nil
@@ -258,7 +258,7 @@ local function savedLoadout(player: Player, data: any)
 		player:SetAttribute("Art1", data.arts[1])
 	end
 	for attr, id in data.slots do
-		if typeof(attr) == "string" and typeof(id) == "string" and string.match(attr, "^Thorn_[OS][1-4]$") then
+		if typeof(attr) == "string" and typeof(id) == "string" and string.match(attr, "^Thorn_[OS][1-9]$") then
 			player:SetAttribute(attr, id)
 		end
 	end
@@ -282,7 +282,7 @@ local function readyThorn(player: Player, fresh: boolean?)
 		local power = if race == Thorn.WALL then Thorn.WALL_POWER else Rolls.BY.race[race].power
 		local first = Thorn.slotAttr(Thorn.ABILITIES[power].kind, 1)
 		for _, bank in Thorn.BANKS do
-			for k = 1, 4 do
+			for k = 1, #Thorn.KEYS do
 				local attr = Thorn.slotAttr(bank, k)
 				player:SetAttribute(attr, if attr == first then power else nil)
 			end
@@ -291,7 +291,7 @@ local function readyThorn(player: Player, fresh: boolean?)
 	end
 	local set = Thorn.SET[origin] or Thorn.SET.default
 	for _, bank in Thorn.BANKS do
-		for k = 1, 4 do
+		for k = 1, #Thorn.KEYS do
 			local attr = Thorn.slotAttr(bank, k)
 			local id = player:GetAttribute(attr)
 			if fresh or typeof(id) ~= "string" or not Thorn.known(id, origin) then
@@ -307,7 +307,7 @@ local function setThorn(player: Player, payload: any): boolean
 		return false
 	end
 	local bank, slot, id = payload.bank, payload.slot, payload.id
-	if not table.find(Thorn.BANKS, bank) or typeof(slot) ~= "number" or slot < 1 or slot > 4 or slot ~= math.floor(slot) then
+	if not table.find(Thorn.BANKS, bank) or typeof(slot) ~= "number" or slot < 1 or slot > #Thorn.KEYS or slot ~= math.floor(slot) then
 		return false
 	end
 	local def = if typeof(id) == "string" then Thorn.ABILITIES[id] else nil
@@ -315,7 +315,7 @@ local function setThorn(player: Player, payload: any): boolean
 		return false
 	end
 	local here = Thorn.slotAttr(bank, slot)
-	for k = 1, 4 do
+	for k = 1, #Thorn.KEYS do
 		local attr = Thorn.slotAttr(bank, k)
 		if attr ~= here and player:GetAttribute(attr) == id then
 			player:SetAttribute(attr, player:GetAttribute(here))
@@ -374,7 +374,7 @@ local function clearLoadout(player: Player)
 	end
 	player:SetAttribute("Art1", nil)
 	for _, bank in Thorn.BANKS do
-		for k = 1, 4 do
+		for k = 1, #Thorn.KEYS do
 			player:SetAttribute(Thorn.slotAttr(bank, k), nil)
 		end
 	end
@@ -703,7 +703,7 @@ local function hallSet(player: Player, draft: any): boolean
 	end
 	if typeof(draft.slots) == "table" then
 		for _, bank in Thorn.BANKS do
-			for k = 1, 4 do
+			for k = 1, #Thorn.KEYS do
 				local id = draft.slots[Thorn.slotAttr(bank, k)]
 				if id ~= nil then
 					setThorn(player, { bank = bank, slot = k, id = id })
@@ -786,6 +786,7 @@ local function sanitizeSettings(raw: any, current: any): any
 		bookZoom = raw.bookZoom ~= false,
 		bookBlur = raw.bookBlur ~= false,
 		banner = current.banner,
+		binds = current.binds, -- (its own request: Binds)
 	}
 end
 
@@ -1744,6 +1745,20 @@ request.OnServerInvoke = function(player: Player, action: any, payload: any): an
 		task.wait(0.2)
 		Downed.down(body, 180)
 		return true
+	elseif action == "Binds" then
+		-- rebound keys (Keybinds.clean: known actions, allowed keys, no two on one key, size cap), one write per 2 s
+		local t = os.clock()
+		if t - (player:GetAttribute("BindsAt") or -math.huge) < 2 then
+			return nil
+		end
+		player:SetAttribute("BindsAt", t)
+		local binds = require(Demo:WaitForChild("Keybinds")).clean(payload)
+		if not binds then
+			return nil
+		end
+		data.settings.binds = if next(binds) then binds else nil
+		Profile.save(player)
+		return binds
 	elseif action == "Settings" then
 		data.settings = sanitizeSettings(payload, data.settings)
 		player:SetAttribute("ShoulderSide", data.settings.side)

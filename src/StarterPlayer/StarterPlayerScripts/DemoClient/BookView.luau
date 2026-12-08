@@ -2,9 +2,9 @@
 -- BookView (progression/build/grimoire_3d_redesign.md, over grimoire_3d_view_design.md 2, 3): reading the grimoire (L)
 -- in 3D. The camera eases in to the book; the 7 live spells peel off the book as its own floating leaves (the same mesh
 -- and look as Leaf_1..8) and float on an arch over it, Ember left, the mixed spell on top, Sun right, each spell inked on
--- its page. Four bookmarks Z X C V (leaf strips with a wax-red ribbon) hang at the left; the held page at the right
+-- its page. Nine bookmarks, one per slot key (leaf strips with a wax-red ribbon), hang under it; the held page at the right
 -- carries the picked spell (side A) or Study and the Codex (side B), and the server's word as a margin note. Click a page
--- to pick it, then a bookmark (or press Z X C V) to mark it; right-click a bookmark to clear it. Every slot goes through
+-- to pick it, then a bookmark (or press its slot key, Demo.Keybinds) to mark it; right-click a bookmark to clear it. Every slot goes through
 -- Weave.setSlot (the server's SetWeave, as checked as ever), Study through Weave.studyNow. Nothing here is seen by anyone
 -- else: the parts live under this client's camera and the body's see-through is LocalTransparencyModifier. Menu opens
 -- and closes it.
@@ -13,6 +13,9 @@
 -- a curve, 0.04 s after the one before, to a hand-placed slot (no even rainbow); L folds them back the same way. The
 -- bookmarks are silk ribbons out of the top of the spine, each ending in a small leaf tab with its key. Every page has
 -- the same small lantern in front of it, so a known spell reads as parchment at any tier.
+-- (12-07 keybinds) every page and bookmark leaves the book straight out of its face and crosses in front of it, and
+-- each ribbon bends out of the spine clear of it (DemoClient.BookPath): 0 box overlaps with the book's parts over a whole
+-- open and fold, measured in Edit at 16:9, 16:10, 21:9 and a square window.
 -- Clearance (owner 12-07): nothing ever cuts into the book. Every frame each page, bookmark and the held page is held
 -- outside the book's sphere (the centre and farthest corner of every book part's box, leaves included) by its own
 -- half-diagonal + MARGIN; the self-check at the end projects all 12 at 16:9, 16:10 and 21:9: none overlap.
@@ -44,6 +47,8 @@ local Grimoire = require(modules.Grimoire)
 local Perf = require(modules.Perf)
 local Hud = require(modules.Hud)
 local CameraRig = require(modules.CameraRig)
+local BookPath = require(modules.BookPath)
+local Keybinds = require(Demo:WaitForChild("Keybinds"))
 
 local BookView = {}
 local player = Players.LocalPlayer
@@ -67,11 +72,12 @@ local SIGIL_CELL = { ember = 1, sun = 2, mixed = 3, thorn = 3 }
 BookView.PALETTE = { PARCH_LIGHT = PARCH_LIGHT, PARCH_MID = PARCH_MID, PARCH_EDGE = PARCH_EDGE, INK_IRON = INK_IRON, INK_FADED = INK_FADED,
 	GOLD_LEAF = GOLD_LEAF, WAX = WAX, BONE_INK = BONE_INK, LANTERN = LANTERN }
 
-local KEYS = { "Z", "X", "C", "V" }
-local KEY_OF = { [Enum.KeyCode.Z] = 1, [Enum.KeyCode.X] = 2, [Enum.KeyCode.C] = 3, [Enum.KeyCode.V] = 4 }
+local function keyOf(i: number): string -- (slot i's key as bound now)
+	return Keybinds.label("Slot" .. i)
+end
 local CARD, CARD_PX = Vector3.new(1.2, 1.6, 0.06), Vector2.new(240, 320) -- (the leaf's 0.75 aspect: its torn edge does not stretch)
 local PAGE = Vector3.new(0.88, 1.17, 0.04) -- (one page of the block: the two Flip halves; every spell page starts as one)
-local TAG, TAG_PX = Vector3.new(0.62, 1.0, 0.05), Vector2.new(112, 180)
+local TAG, TAG_PX = Vector3.new(0.5, 0.8, 0.05), Vector2.new(120, 192) -- (keybinds final 12-08: two rows of 0.5 x 0.8; was 0.38 x 0.62 in one row)
 local HELD, HELD_PX = Vector3.new(1.8, 2.4, 0.06), Vector2.new(360, 480)
 local MARGIN = 0.15 -- studs between a page's sphere and the book's
 local EASE, DELAY = 0.5, 0.04 -- (each page peels off the block DELAY after the one before)
@@ -91,9 +97,20 @@ local SLOTS = {
 	{ 3.9, 1.2, 0.3, 3, 1.0, 0.16, 5.2 },
 	{ 4.05, -1.2, -0.5, -6, 0.93, 0.2, 0.7 },
 }
--- the bookmarks: hung under the book on their ribbons (studs right / up of its centre, roll), a little toward you so
--- the silk falls over the pages, never through them
-local TABS = { { -1.7, -2.0, -4 }, { -0.57, -2.15, 2 }, { 0.57, -2.05, -1 }, { 1.7, -2.2, 5 } }
+-- the bookmarks, one per slot: hung under the book on their ribbons (studs right / up of its centre, roll), held in
+-- front of the book's front (BookPath.outFront) so the silk falls over the pages, never through them. Nine in a row
+-- (keybinds 12-07; searched in Edit: the self-check below passes, and in 3D they sit inside the frame at every aspect)
+-- (keybinds final 12-08: two staggered rows, odd keys up, even keys down a row; searched in scratchpad bv4/tabs.py, the
+-- self-check below's own math: 0 overlaps at 16:9, 16:10, 21:9 and 545x561)
+local TABS = { { -2.24, -1.3, -3 }, { -1.68, -2.35, 2 }, { -1.12, -1.3, -1 }, { -0.56, -2.35, 3 }, { 0, -1.3, -2 }, { 0.56, -2.35, 2 }, { 1.12, -1.3, -1 }, { 1.68, -2.35, 3 }, { 2.24, -1.3, -3 } }
+local RIB_W, RIB_UP = 0.16, 0.25 -- (a ribbon's width at the spine; how much it rises as it leaves the spine)
+local FLAT = CFrame.Angles(math.rad(90), 0, 0)
+local RIB_SAG = 1.35 -- (the silk's slack: its curve sizes past the straight bends)
+local RIB_SPREAD = 0.07 -- studs down the spine between one ribbon's start and the next
+local RIB_TEX = "rbxassetid://122562755144540" -- (emb_assets/textures/ribbon_silk.png: woven silk, hemmed edges)
+-- one dye a ribbon (slot 1..9): wax red, woad, moss, ochre, murex, verdigris, madder, indigo, saffron
+local DYES = { Color3.fromRGB(150, 38, 34), Color3.fromRGB(46, 70, 128), Color3.fromRGB(70, 104, 52), Color3.fromRGB(176, 128, 46), Color3.fromRGB(104, 46, 110),
+	Color3.fromRGB(48, 120, 112), Color3.fromRGB(170, 72, 52), Color3.fromRGB(40, 40, 92), Color3.fromRGB(206, 156, 40) }
 local TAB_OUT = 0.5
 local HELD_DEPTH, HELD_X, HELD_Y, HELD_YAW, HELD_ROLL = 5.5, 0.6, 0.06, -5, -2 -- (yawed toward the book)
 local BOB, BOB_HZ = 0.18, 0.9
@@ -344,7 +361,7 @@ local function drawCard(c)
 	c.form.Text = if on then formLine(c.id) else lockedLine(row)
 	c.form.TextColor3, c.form.TextTransparency = INK_IRON, if on then 0 else 0.25 -- (critic: "? · ?" in iron ink, not faded)
 	c.seal.Visible = on and slot ~= nil -- (not on a key: nothing; absence is the state)
-	c.sealKey.Text = if slot then KEYS[slot] else ""
+	c.sealKey.Text = if slot then keyOf(slot) else ""
 	local sheet = G.VFX[G.VFX_NAME[c.id]]
 	c.flip.Image = if sheet then "rbxassetid://" .. sheet[t] else ""
 	-- the spell at work behind its page (its own flipbook): T3+, never under ReducedMotion or a full particle budget
@@ -370,26 +387,41 @@ local function drawCard(c)
 	end
 end
 
------ a bookmark: Z X C V -----
+----- a bookmark: one per slot key -----
 local function makeTag(i: number): any
-	local p = leafPart("Tag_" .. KEYS[i], TAG)
+	local p = leafPart("Tag_" .. i, TAG)
 	local g = ink(p, TAG_PX)
 	local s = { i = i, part = p, gui = g }
-	s.key = text(g, { FontFace = TITLE, TextSize = 64, TextColor3 = INK_IRON, Text = KEYS[i], AnchorPoint = MID, Position = UDim2.fromScale(0.55, 0.28), Size = UDim2.new(1, 0, 0, 72) })
+	s.key = text(g, { FontFace = TITLE, TextSize = 84, TextColor3 = INK_IRON, Text = keyOf(i), AnchorPoint = MID, Position = UDim2.fromScale(0.55, 0.27), Size = UDim2.new(1, 0, 0, 90) })
+	-- (a wax seal on a filled tab, under its sigil, in the ribbon's dye)
+	s.seal = Instance.new("Frame")
+	s.seal.Name, s.seal.AnchorPoint, s.seal.Position, s.seal.Size = "Seal", MID, UDim2.fromScale(0.55, 0.84), UDim2.fromOffset(52, 52)
+	s.seal.BackgroundColor3, s.seal.BorderSizePixel, s.seal.ZIndex = DYES[i] or WAX, 0, 0
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = s.seal
+	local rim = Instance.new("UIStroke")
+	rim.Color, rim.Thickness, rim.Transparency = Color3.new(0, 0, 0), 2, 0.55
+	rim.Parent = s.seal
+	s.seal.Parent = g
 	s.name = text(g, { FontFace = TITLE, TextSize = 22, TextColor3 = INK_IRON, AnchorPoint = MID, Position = UDim2.fromScale(0.55, 0.62), Size = UDim2.new(0.84, 0, 0, 54) })
 	s.sigil = image(g, { Image = SIGILS, ImageRectSize = Vector2.new(256, 256), AnchorPoint = MID, Position = UDim2.fromScale(0.55, 0.84), Size = UDim2.fromOffset(40, 40) })
 	-- the ribbon (critic 12-07): thin wax-red silk from the top of the book's spine down over the pages to this tab's head
-	-- (Attachment0 is set to the book's GrimSpineHead each frame: the book is rebuilt with each body)
+	-- (both ends are placed each frame from the book's GrimSpineHead, BookPath.ribbon: the book is rebuilt with each body)
+	local a0 = Instance.new("Attachment")
+	a0.Parent = p
 	local a1 = Instance.new("Attachment")
 	a1.Position = Vector3.new(0, TAG.Y / 2 - 0.04, 0)
 	a1.Parent = p
 	local b = Instance.new("Beam")
-	b.Attachment1 = a1
-	b.Width0, b.Width1, b.Segments, b.FaceCamera = 0.05, 0.06, 12, true
+	b.Attachment0, b.Attachment1 = a0, a1
+	-- (keybinds final 12-08: flat silk, not a camera-facing line; its own dye; woven texture down its length)
+	b.Width0, b.Width1, b.Segments, b.FaceCamera = 0.16, 0.12, 16, false
 	b.CurveSize0, b.CurveSize1 = 0, 0
-	b.Color, b.LightInfluence, b.LightEmission = ColorSequence.new(WAX), 0.6, 0
+	b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = RIB_TEX, Enum.TextureMode.Wrap, 0.6, 0
+	b.Color, b.LightInfluence, b.LightEmission = ColorSequence.new(DYES[i] or WAX), 0.8, 0
 	b.Parent = p
-	s.a1, s.ribbon = a1, b
+	s.a0, s.a1, s.ribbon = a0, a1, b
 	local e = Instance.new("ParticleEmitter") -- (one burst when a spell lands on it)
 	e.Name = "Pop"
 	e.FlipbookLayout, e.FlipbookMode, e.FlipbookFramerate = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot, NumberRange.new(30)
@@ -408,16 +440,24 @@ local function drawTag(s)
 	local id = Shared.slotsOf(player)[s.i]
 	local row = id and id ~= "" and Shared.BY[id] -- ("" is an empty slot)
 	look(s.part, tier(), false)
+	s.key.Text = keyOf(s.i)
 	s.key.TextColor3, s.key.TextTransparency = if row then INK_IRON else INK_FADED, if row then 0 else 0.4
-	s.name.Text = if row then row.name else "empty"
+	-- (a slot past the realm's cap: greyed, and the server refuses a spell on it, Weave.slotCap)
+	local locked = not row and not player:GetAttribute("InTrial") and s.i > Shared.slotCap(Shared.realm(player))
+	if locked then
+		s.key.TextTransparency = 0.7
+	end
+	s.name.Text = if row then row.name elseif locked then `realm {s.i}` else "empty"
 	s.name.FontFace, s.name.TextSize = if row then TITLE else ITALIC, if row then 22 else 18
 	s.name.TextColor3 = if row then INK_IRON else INK_FADED
+	s.name.TextTransparency = if locked then 0.5 else 0
 	s.sigil.Visible = row and true or false
+	s.seal.Visible = row and true or false
 	if row then
 		s.sigil.ImageRectOffset = cellOf(if star8() then 4 else SIGIL_CELL[rootOf(id)] or 1)
 		s.sigil.ImageColor3 = (inkOf(id))
 	end
-	s.ribbon.Transparency = NumberSequence.new(if row then 0 else 0.35)
+	s.ribbon.Transparency = NumberSequence.new(if row then 0 elseif locked then 0.7 else 0.35)
 end
 ----- the held page: the spell (side A), Study and the Codex (side B), the server's word -----
 local drawHeld: () -> ()
@@ -578,7 +618,7 @@ drawHeld = function()
 		held.sigil.ImageRectOffset = cellOf(if s8 then 4 else SIGIL_CELL[rootOf(picked)] or 1)
 		held.sigil.ImageColor3 = ink1
 		local slot = table.find(Shared.slotsOf(player), picked)
-		held.slotLine.Text = if slot then `Marked on <font color="#{WAX:ToHex()}">{KEYS[slot]}</font>` else "Not marked \u{00B7} Z X C V, or click a ribbon"
+		held.slotLine.Text = if slot then `Marked on <font color="#{WAX:ToHex()}">{keyOf(slot)}</font>` else "Not marked \u{00B7} a slot key, or click a ribbon"
 	end
 	local st = Weave.study
 	for _, w in held.words do
@@ -672,7 +712,7 @@ function BookView.onView(v: any)
 			makeCard(row.id)
 		end
 	end
-	for i = 1, 4 do
+	for i = 1, #TABS do
 		if not tags[i] then
 			makeTag(i)
 		end
@@ -691,6 +731,11 @@ function BookView.onView(v: any)
 end
 Weave.onView = BookView.onView
 player:GetAttributeChangedSignal("Weave"):Connect(function() -- (the mirror the server sets: pages and bookmarks follow it)
+	if reading then
+		drawAll()
+	end
+end)
+Keybinds.changed.Event:Connect(function() -- (the keys inked on the bookmarks and seals follow the binds)
 	if reading then
 		drawAll()
 	end
@@ -863,6 +908,16 @@ local function step()
 		end
 	end
 	local c, rb = bookSphere(entry.book)
+	-- the book's front: how far its shown parts reach the way its pages face (BookPath: a peel crosses in front of it)
+	local bn = bookPart.CFrame.ZVector
+	local shown = {}
+	for _, bp in entry.book:GetChildren() do
+		if bp:IsA("BasePart") and bp.LocalTransparencyModifier < 1 and bp.Transparency < 1 then
+			table.insert(shown, bp)
+		end
+	end
+	local front = BookPath.front(shown, bn)
+	BookView.front = front
 	BookView.sphere.c, BookView.sphere.r = c, rb
 	-- the camera: out along the way the open pages face (Grimoire.READ holds them toward the right shoulder), smoothed
 	local n = bookPart.CFrame.ZVector
@@ -946,18 +1001,12 @@ local function step()
 				card.part.Size = CARD * scale
 				card.part.CFrame = CFrame.lookAt(at, at - look) * CFrame.Angles(0, 0, roll) -- (square to the camera's plane: no stretch at the frame's edge)
 					* CFrame.new(0, top, 0) * CFrame.Angles(flutter, 0, 0) * CFrame.new(0, -top, 0)
-			else -- (off the block: out of the page's face first, then over to the slot, turning and growing as it goes)
-				local e = inOut(ak)
-				local p0 = block.Position
-				local p1 = p0 + block.LookVector * 1.2 + up * 0.7
-				local pos = (1 - e) * (1 - e) * p0 + 2 * (1 - e) * e * p1 + e * e * at
+			else -- (off the block: straight out of the book's face, over in front of it turning and growing, then to its slot)
+				at = clear(at, c, rb, CARD.Magnitude / 2 * scale)
 				local goal = CFrame.lookAt(at, at - look) * CFrame.Angles(0, 0, roll)
-				local rot = block:Lerp(goal, e)
-				if not still and ak > 0 then
-					rot *= CFrame.Angles(math.rad(10) * math.sin(ak * math.pi * 2) * (1 - ak), 0, 0) -- (a flutter as it peels free)
-				end
-				card.part.Size = PAGE:Lerp(CARD * scale, e)
-				card.part.CFrame = rot - rot.Position + pos
+				local cf, size = BookPath.peel(block, goal, PAGE, CARD * scale, ak, bn, front, up * 0.35)
+				card.part.Size = size
+				card.part.CFrame = cf
 			end
 			card.part.LocalTransparencyModifier = if ak <= 0 then 1 else 0 -- (in the block: only the book's own page shows)
 			card.gui.Enabled = ak > 0
@@ -982,12 +1031,15 @@ local function step()
 	if foldT then
 		out = math.min(out, 1 - quadOut(math.clamp((now - foldT) / FOLD_ALL, 0, 1)))
 	end
+	-- (each ribbon starts where the spine's box meets the gutter and leaves it up and toward you)
+	local root0 = spine and spine.WorldPosition
+	if root0 then
+		root0 += bn * math.max(0, BookPath.front({ bookPart }, bn) - root0:Dot(bn) + 0.04)
+	end
+	local outDir = (bn + bookPart.CFrame.UpVector * RIB_UP).Unit
 	for i, tag in tags do
 		local spec = TABS[i]
-		local at = c + s * spec[1] + up * spec[2] + f * TAB_OUT
-		if spine and out < 1 then
-			at = spine.WorldPosition:Lerp(at, out) -- (they slide out of the spine with the ribbons)
-		end
+		local at = BookPath.outFront(c + s * spec[1] + up * spec[2] + f * TAB_OUT, bn, front, TAG.Magnitude / 2)
 		local roll = math.rad(spec[3])
 		if not still then
 			roll += math.rad(2) * math.sin(2 * math.pi * BOB_HZ * 1.3 * now + i * 1.3) -- (a little sway on its silk)
@@ -1006,17 +1058,25 @@ local function step()
 				end
 			end
 		end
-		if out >= 1 then
-			at = clear(at, c, rb, TAG.Magnitude / 2)
-		end
 		local hang = TAG.Y / 2
-		tag.part.CFrame = CFrame.lookAt(at, at - look) * CFrame.new(0, hang, 0) * CFrame.Angles(0, 0, roll) * CFrame.new(0, -hang, 0) -- (swung about its head, where the silk holds it)
+		local rest = CFrame.lookAt(at, at - look) * CFrame.new(0, hang, 0) * CFrame.Angles(0, 0, roll) * CFrame.new(0, -hang, 0) -- (swung about its head, where the silk holds it)
+		local cf, size = rest, TAG
+		local head = root0 and root0 - bookPart.CFrame.UpVector * (RIB_SPREAD * (i - 1)) -- (each ribbon its own place down the spine)
+		if head and out < 1 then -- (it comes out where its ribbon bends clear of the spine, small, and crosses in front)
+			local _, _, _, _, bend = BookPath.ribbon(head, outDir, rest * Vector3.new(0, hang - 0.04, 0), up, bn, front, RIB_W)
+			cf, size = BookPath.peel(rest - rest.Position + bend, rest, TAG * 0.2, TAG, out, bn, front, Vector3.zero)
+		end
+		tag.part.Size = size
+		tag.part.CFrame = cf
 		tag.part.LocalTransparencyModifier = if out <= 0.02 then 1 else 0
 		tag.gui.Enabled = out > 0.02
-		if tag.ribbon.Attachment0 ~= spine then
-			tag.ribbon.Attachment0 = spine
+		tag.ribbon.Enabled = root0 ~= nil and out > 0.02
+		if head then
+			local A0, c0, A1, c1 = BookPath.ribbon(head, outDir, cf * Vector3.new(0, size.Y / 2 - 0.04, 0), up, bn, front, RIB_W)
+			-- (a flat Beam spreads along its attachments' Y: turned a quarter about the curve, so the silk shows its face)
+			tag.a0.WorldCFrame, tag.a1.WorldCFrame = A0 * FLAT, A1 * FLAT
+			tag.ribbon.CurveSize0, tag.ribbon.CurveSize1 = c0 * RIB_SAG, c1 * RIB_SAG
 		end
-		tag.ribbon.CurveSize0 = 0.25 * (i - 2.5) -- (the silks fan a little as they fall)
 	end
 	-- the held page: right of the book, risen from the book's pages, turning over when it changes side
 	if held then
@@ -1193,7 +1253,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if not reading or processed or UserInputService:GetFocusedTextBox() then
 		return
 	end
-	local k = KEY_OF[input.KeyCode]
+	local k = Keybinds.slotOf(input.KeyCode)
 	if k then
 		BookView.slotKey(k)
 	elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -1228,7 +1288,7 @@ function BookView.open(): boolean
 	reading = true
 	foldT, foldDone = nil, nil
 	local list = table.clone(BookView.chrome)
-	table.insert(list, Hud.gui:FindFirstChild("Rood")) -- (the key bar: the bookmarks say what is on Z X C V)
+	table.insert(list, Hud.gui:FindFirstChild("Rood")) -- (the key bar: the bookmarks say what is on each slot key)
 	local dev = player:FindFirstChildOfClass("PlayerGui") and player.PlayerGui:FindFirstChild("DemoDev")
 	for _, b in if dev then dev:GetChildren() else {} do
 		if b:IsA("TextButton") and string.sub(b.Text, 1, 3) == "DEV" then
@@ -1372,7 +1432,7 @@ end
 function BookView.isOpen(): boolean
 	return reading
 end
--- (tests) the parts out now: 7 pages, 4 bookmarks, the held page
+-- (tests) the parts out now: 7 pages, 9 bookmarks, the held page
 function BookView.parts(): { BasePart }
 	local out = {}
 	for _, c in cards do

@@ -141,7 +141,7 @@ local function targetOf(def, root: BasePart, aim: Vector3, dir: Vector3): Vector
 	return groundBelow(root.Position + off + Vector3.new(0, aim.Y - root.Position.Y, 0))
 end
 
-Thornwork.weaveCast = nil :: ((number) -> ())? -- (set by DemoClient.Weave: Z X C V while the Weave bank is up)
+Thornwork.weaveCast = nil :: ((number) -> ())? -- (set by DemoClient.Weave: the slot keys while the Weave bank is up)
 
 function Thornwork.cast(k: number)
 	if Rood.bank == "weave" then
@@ -234,10 +234,11 @@ function Thornwork.cast(k: number)
 	ThornFx.cast(character, id, from, dir, targetOf(def, root, aim, dir), chain, true, way)
 end
 
-local KEYS = { [Enum.KeyCode.Z] = 1, [Enum.KeyCode.X] = 2, [Enum.KeyCode.C] = 3, [Enum.KeyCode.V] = 4 }
+-- the 9 slots on their binds (DemoClient-wide: ReplicatedStorage.Demo.Keybinds); with the sign key held a number is Folk's
+local Keybinds = require(ReplicatedStorage:WaitForChild("Demo"):WaitForChild("Keybinds"))
 UserInputService.InputBegan:Connect(function(input, processed)
-	local k = KEYS[input.KeyCode]
-	if k and not processed and not UserInputService:GetFocusedTextBox() and Controller.free() then
+	local k = Keybinds.slotOf(input.KeyCode)
+	if k and not processed and not UserInputService:GetFocusedTextBox() and not Keybinds.down("Signs") and Controller.free() then
 		Thornwork.cast(k)
 	end
 end)

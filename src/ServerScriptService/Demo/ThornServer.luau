@@ -47,7 +47,7 @@ end
 
 local function slotted(player: Player, id: string): boolean
 	for _, bank in Thorn.BANKS do
-		for k = 1, 4 do
+		for k = 1, #Thorn.KEYS do
 			if player:GetAttribute(Thorn.slotAttr(bank, k)) == id then
 				return true
 			end

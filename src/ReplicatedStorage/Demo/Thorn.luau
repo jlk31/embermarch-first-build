@@ -21,7 +21,7 @@ Thorn.PALETTE = {
 	bloom = Color3.fromRGB(196, 24, 40),
 }
 
-Thorn.KEYS = { "Z", "X", "C", "V" }
+Thorn.KEYS = { "1", "2", "3", "4", "5", "Z", "X", "C", "V" } -- (the 9 slots' default keys, and their count: the live binds are Demo.Keybinds)
 Thorn.BANKS = { "offense", "support" }
 Thorn.BANK_NAME = { offense = "THORN", support = "BLOOM", weave = "WEAVE" } -- (weave: the magic path's bar, p5_spec 3.1; not a Thorn.BANKS bank)
 

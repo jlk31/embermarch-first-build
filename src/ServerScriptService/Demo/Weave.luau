@@ -610,8 +610,8 @@ function Weave.cast(player: Player, s, character: Model, root: BasePart, id: any
 		if typeof(kit) ~= "string" or not table.find(string.split(kit, " "), id) then
 			return
 		end
-	elseif not (w and table.find(w.slots, id) and Shared.known(Profile.prog(player))[id]) then
-		return
+	elseif not (w and table.find(w.slots, id) and Shared.known(Profile.prog(player))[id]) or table.find(w.slots, id) > Shared.slotCap((Profile.prog(player) :: any).realm) then
+		return -- (a slot past the realm's cap: closed)
 	end
 	local t0 = clock()
 	local sent = workspace:GetServerTimeNow() -- (a Wall judges the request's time, as Walls.breath)
@@ -896,7 +896,7 @@ local function gate(player: Player): (any, string?)
 	return prog
 end
 
--- Request SetWeave {slot = 1..4, id}: id nil empties the slot. { ok } or { ok = false, why }
+-- Request SetWeave {slot = 1..9, id}: id nil empties the slot. { ok } or { ok = false, why }
 function Weave.setWeave(player: Player, payload: any): any
 	local prog, why = gate(player)
 	if not prog then
@@ -904,8 +904,10 @@ function Weave.setWeave(player: Player, payload: any): any
 	end
 	local slot = typeof(payload) == "table" and payload.slot
 	local id = typeof(payload) == "table" and payload.id
-	if typeof(slot) ~= "number" or slot ~= math.floor(slot) or slot < 1 or slot > 4 then
-		return { ok = false, why = "Z, X, C or V." }
+	if typeof(slot) ~= "number" or slot ~= math.floor(slot) or slot < 1 or slot > 9 then
+		return { ok = false, why = "No such slot." }
+	elseif id ~= nil and slot > Shared.slotCap(prog.realm) then
+		return { ok = false, why = "That slot is not open yet." }
 	end
 	if id ~= nil and not (typeof(id) == "string" and Shared.known(prog)[id]) then
 		return { ok = false, why = "You do not know that spell yet." }

@@ -240,7 +240,8 @@ function Progress.mirror(player: Player)
 	local w = prog.weave
 	local slots = {}
 	for i, id in if w then w.slots else {} do
-		slots[i] = if id == "" then "-" else id
+		-- (each spell as its row number in Weave.SPELLS: 9 ids by name pass the 50-character attribute cap; Weave.slotsOf reads it)
+		slots[i] = if id == "" then "-" else tostring(table.find(Weave.SPELLS, Weave.BY[id]) or "-")
 	end
 	player:SetAttribute("Weave", if w then table.concat(slots, " ") else nil)
 	player:SetAttribute("Roots", if w then table.concat(w.roots, " ") else nil)
@@ -585,7 +586,7 @@ function Progress.pass(player: Player, key: string, tier: number): (number?, str
 				table.insert(prog.weave.roots, r)
 				for _, id in Weave.base(r) do
 					local i = table.find(prog.weave.slots, "")
-					if i and not table.find(prog.weave.slots, id) then
+					if i and i <= Weave.slotCap(prog.realm) and not table.find(prog.weave.slots, id) then
 						prog.weave.slots[i] = id
 					end
 				end

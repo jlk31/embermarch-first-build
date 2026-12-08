@@ -623,7 +623,7 @@ local function offerPrompts(model: Model)
 	end
 	local rite = DemoConfig.GRIPS[DemoConfig.styleOf(player.Character)]
 	local list = {}
-	local specs = { { "Grip  ·  " .. rite.name, Enum.KeyCode.G, 0.7 } }
+	local specs = { { "Grip  ·  " .. rite.name, require(game:GetService("ReplicatedStorage").Demo.Keybinds).key("Finish"), 0.7 } }
 	for _, spec in specs do
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = spec[1]

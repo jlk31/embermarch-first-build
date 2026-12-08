@@ -604,7 +604,9 @@ function Rolls.graftsAwake(grafts, slots)
 end
 -- the graft at work on this player's host move (the server's Graft_<host> mirror), never inside a Wall
 function Rolls.graftOn(player, host)
-	return if player:GetAttribute("InTrial") then nil else Rolls.BY.graft[player:GetAttribute("Graft_" .. host)]
+	-- (sword rework: a magician's sword earns no progress, so no sword-host graft rides it; the spell hosts still do)
+	local swordHost = host == "light" or host == "finisher" or host == "heavy" or host == "riposte"
+	return if player:GetAttribute("InTrial") or (swordHost and player:GetAttribute("Path") == "magic") then nil else Rolls.BY.graft[player:GetAttribute("Graft_" .. host)]
 end
 -- the host move with its graft's cost in it (windup, reach, damage). Client and server both swing this one
 function Rolls.grafted(def, row)

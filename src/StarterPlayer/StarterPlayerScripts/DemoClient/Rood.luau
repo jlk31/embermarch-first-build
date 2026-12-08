@@ -1,7 +1,7 @@
 --!nonstrict
 -- Rood (the hotbar): one flat row at the foot of the screen.
---   [bank, Tab] [Z X C V] | [1 2] | [R flasks] [blood]
--- Z X C V are the four of the bank in hand, THORN or BLOOM (Tab turns it); 1 your Art, 2 your ancestor Echo; R a flask.
+--   [bank, Tab] [1 2 3 4 5 Z X C V] | [6 7] | [R flasks] [blood]   (default keys: each label follows Demo.Keybinds)
+-- the nine slots are the bank in hand, THORN or BLOOM (Tab turns it); 1 your Art, 2 your ancestor Echo; R a flask.
 -- A slot recovering darkens from the top with its seconds on it; not enough blood tints it dull red.
 -- Thornwork fills Hud.thorn and reads Rood.bank.
 
@@ -13,6 +13,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DemoConfig = require(ReplicatedStorage:WaitForChild("Demo"):WaitForChild("DemoConfig"))
 local Thorn = require(ReplicatedStorage.Demo:WaitForChild("Thorn"))
 local Rolls = require(ReplicatedStorage.Demo:WaitForChild("Rolls"))
+local Keybinds = require(ReplicatedStorage.Demo:WaitForChild("Keybinds"))
+local WeaveShared = require(ReplicatedStorage.Demo:WaitForChild("Weave"))
 local Kit = require(script.Parent.Kit)
 local Hud = require(script.Parent.Hud)
 local State = require(script.Parent.State)
@@ -44,6 +46,8 @@ local STARVED = Color3.fromRGB(130, 84, 84)
 local BANK_TINT = { offense = Color3.fromRGB(200, 120, 120), support = Color3.fromRGB(120, 160, 110), weave = Color3.fromRGB(214, 196, 140) }
 -- (set by DemoClient.Weave: slot k of the Weave bar -> name, icon, seconds left, Ember, cost; nil: empty. Rood can't require it)
 Rood.weaveSlot = nil :: ((number) -> (string?, string?, number, number, number))?
+-- (set by DemoClient.SwordMoves: slot k -> "Cinder Court" / "Falling Star" and its seconds left, nil if not there)
+Rood.swordArt = nil :: ((number) -> (string?, number))?
 
 -- (a property is written only when it changes: most frames nothing on the bar does)
 local function put(o: Instance, prop: string, v: any)
@@ -56,11 +60,22 @@ local bar = Ui.make("Frame", { Name = "Rood", Size = UDim2.fromOffset(0, 58), Au
 Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Top, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = bar })
 do
 	local scale = Ui.make("UIScale", { Parent = bar })
+	-- (keybinds final pass: nine slots made the bar wider than a narrow window, and its ends went off the screen,
+	-- "THORN" read "HORN" at 545 px: the bar now also shrinks to the window's width)
 	local function refit()
-		scale.Scale = math.clamp(workspace.CurrentCamera.ViewportSize.Y / 820, 0.85, 1.2)
+		local vp = workspace.CurrentCamera.ViewportSize
+		local wide = if scale.Scale > 0 then bar.AbsoluteSize.X / scale.Scale else 0
+		local s = math.clamp(vp.Y / 820, 0.85, 1.2)
+		scale.Scale = if wide > 0 then math.min(s, (vp.X - 16) / wide) else s
 	end
 	refit()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(refit)
+	bar:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local wide = bar.AbsoluteSize.X / math.max(scale.Scale, 0.01)
+		if bar.AbsoluteSize.X > workspace.CurrentCamera.ViewportSize.X - 16 or (scale.Scale < 0.85 and wide * 0.85 < workspace.CurrentCamera.ViewportSize.X - 16) then
+			refit()
+		end
+	end)
 end
 local order = 0
 local function place(f: GuiObject): GuiObject
@@ -85,8 +100,7 @@ local function slot(key: string): any
 	local icon = Ui.make("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Crop, ImageColor3 = GLASS_MUTE, Parent = box })
 	local darkClip = Ui.make("Frame", { Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 2, Parent = box })
 	local timer = Ui.text({ Size = UDim2.fromScale(1, 1), Font = Ui.TITLE, TextSize = 20, TextColor3 = C.BONE, TextStrokeTransparency = 0.3, Text = "", TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 3, Parent = box })
-	keyLabel(f, key)
-	return { frame = f, stroke = stroke, icon = icon, darkClip = darkClip, timer = timer, most = 0, ready = true, starved = false }
+	return { key = keyLabel(f, key), frame = f, stroke = stroke, icon = icon, darkClip = darkClip, timer = timer, most = 0, ready = true, starved = false }
 end
 
 -- the slot's hairline lights up for a moment, then settles
@@ -108,10 +122,11 @@ end
 
 ----- the bank (Tab) -----
 local bankTag = place(Ui.make("Frame", { Size = UDim2.fromOffset(52, 58), BackgroundTransparency = 1 }))
-local bankName = Ui.text({ Size = UDim2.fromOffset(52, 44), Font = Ui.TITLE, TextSize = 15, TextColor3 = BANK_TINT.offense, TextStrokeColor3 = C.VOID, TextStrokeTransparency = 0.2, Text = Thorn.BANK_NAME.offense or "THORN", TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, Parent = bankTag })
-keyLabel(bankTag, "Tab")
+local bankName = Ui.text({ Size = UDim2.fromOffset(52, 44), Font = Ui.TITLE, TextSize = 15, TextScaled = true, TextColor3 = BANK_TINT.offense, TextStrokeColor3 = C.VOID, TextStrokeTransparency = 0.2, Text = Thorn.BANK_NAME.offense or "THORN", TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, Parent = bankTag })
+Ui.make("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 8, Parent = bankName }) -- (the whole word always: never clipped)
+local bankKey = keyLabel(bankTag, "Tab")
 
------ the four of the bank -----
+----- the nine of the bank -----
 local slots = {}
 for k, key in Thorn.KEYS do
 	slots[k] = slot(key)
@@ -134,6 +149,17 @@ divider()
 
 ----- the flasks (R) and the blood you carry -----
 local flask = slot("R")
+-- every key under the bar names its bind
+local function relabel()
+	bankKey.Text = Keybinds.label("Bank")
+	for k, ui in slots do
+		ui.key.Text = Keybinds.label("Slot" .. k)
+	end
+	arts[1].key.Text, arts[2].key.Text = Keybinds.label("Art"), Keybinds.label("Echo")
+	flask.key.Text = Keybinds.label("Flask")
+end
+relabel()
+Keybinds.changed.Event:Connect(relabel)
 local ember = place(Ui.make("Frame", { Size = UDim2.fromOffset(40, 58), BackgroundTransparency = 1 }))
 local emberText = Ui.text({ Size = UDim2.fromOffset(40, 44), Font = Ui.TITLE, TextSize = 20, TextColor3 = C.EMBER, TextStrokeTransparency = 0.4, Text = "", TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, Parent = ember })
 keyLabel(ember, "blood")
@@ -162,7 +188,7 @@ end
 local function filled(bank: string): boolean
 	if bank == "weave" then
 		local kit = player:GetAttribute("InTrial") and player:GetAttribute("WallKit") -- (a magic Wall's kit: p5_spec 3.1)
-		return typeof(kit) == "string" or player:GetAttribute("Path") == "magic" and string.find(player:GetAttribute("Weave") or "", "[%w_][%w_]") ~= nil
+		return typeof(kit) == "string" or player:GetAttribute("Path") == "magic" and string.find(player:GetAttribute("Weave") or "", "[%w_]") ~= nil
 	end
 	for k in Thorn.KEYS do
 		if player:GetAttribute(Thorn.slotAttr(bank, k)) then
@@ -254,7 +280,11 @@ RunService.RenderStepped:Connect(function()
 			if Rood.weaveSlot then
 				name, image, left, have, cost = Rood.weaveSlot(k)
 			end
-			put(ui.frame, "Visible", name ~= nil)
+			-- (keybinds final pass: an empty slot stays on the bar, dim, with its key, in every bank)
+			put(ui.frame, "Visible", true)
+			local locked = not player:GetAttribute("InTrial") and k > WeaveShared.slotCap(WeaveShared.realm(player)) -- (a slot the realm has not opened: greyed)
+			put(ui.key, "TextTransparency", if locked then 0.6 else 0)
+			put(ui.icon, "ImageTransparency", if name then 0 elseif locked then 0.88 else 0.65)
 			if name then
 				put(ui.icon, "Image", image or GLASS.empty_support)
 				cool(ui, left)
@@ -262,14 +292,37 @@ RunService.RenderStepped:Connect(function()
 				put(ui.name, "Visible", ui.timer.Text == "")
 				ui.starved = have < cost
 				put(ui.icon, "ImageColor3", if ui.starved then STARVED else BANK_TINT.weave)
+			else
+				put(ui.icon, "Image", GLASS.empty_support)
+				put(ui.icon, "ImageColor3", GLASS_MUTE)
+				put(ui.name, "Visible", false)
+				cool(ui, 0)
 			end
 			continue
 		end
 		put(ui.name, "Visible", false)
+		put(ui.key, "TextTransparency", 0)
 		local id, left, have, cost = Hud.thorn(Rood.bank, k)
 		local def = id and Thorn.ABILITIES[id]
-		put(ui.frame, "Visible", def ~= nil)
+		put(ui.frame, "Visible", true)
+		put(ui.icon, "ImageTransparency", if def then 0 else 0.65)
 		if not def then
+			put(ui.icon, "Image", GLASS["empty_" .. Rood.bank] or GLASS.empty_offense)
+			put(ui.icon, "ImageColor3", GLASS_MUTE)
+			-- (sword final pass: a swordsman's Cinder Court / Falling Star on the first two free slots, SwordMoves)
+			local art, artLeft = nil, 0
+			if Rood.swordArt and Rood.bank == "offense" then
+				art, artLeft = Rood.swordArt(k)
+			end
+			if art then
+				put(ui.icon, "ImageTransparency", 0)
+				put(ui.icon, "ImageColor3", if art == "Falling Star" then C.GOLD else C.EMBER)
+				put(ui.name, "Text", art)
+				cool(ui, artLeft)
+				put(ui.name, "Visible", ui.timer.Text == "")
+			else
+				cool(ui, 0)
+			end
 			continue
 		end
 		put(ui.icon, "Image", GLASS[def.glass] or GLASS["empty_" .. Rood.bank])
@@ -298,7 +351,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if processed or UserInputService:GetFocusedTextBox() then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.Tab or input.KeyCode == Enum.KeyCode.ButtonL3 then
+	if Keybinds.is(input.KeyCode, "Bank") or input.KeyCode == Enum.KeyCode.ButtonL3 then
 		if State.inControl and not State.screenOpen() then
 			Rood.toggleBank()
 		end

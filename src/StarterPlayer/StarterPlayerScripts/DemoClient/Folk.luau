@@ -192,12 +192,13 @@ local function closeWheel(giveIt: boolean)
 	end
 end
 
+local Keybinds = require(game:GetService("ReplicatedStorage"):WaitForChild("Demo"):WaitForChild("Keybinds"))
 local NUMBER = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4, [Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6 }
 UserInputService.InputBegan:Connect(function(input, processed)
 	if UserInputService:GetFocusedTextBox() then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.N then
+	if Keybinds.is(input.KeyCode, "Signs") then
 		openWheel()
 	elseif wheelOpen and NUMBER[input.KeyCode] then
 		picked = NUMBER[input.KeyCode]
@@ -205,7 +206,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
-	if input.KeyCode == Enum.KeyCode.N then
+	if Keybinds.is(input.KeyCode, "Signs") then
 		closeWheel(true)
 	end
 end)

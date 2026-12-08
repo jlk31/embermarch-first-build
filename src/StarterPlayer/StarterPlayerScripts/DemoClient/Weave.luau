@@ -212,7 +212,7 @@ Thornwork.weaveCast = function(k: number)
 	end
 	if not Grimoire.equipped() then -- (the server refuses it too: Weave.cast)
 		Kit.sound("u_click", nil, 0.6, 1)
-		Hud.note("Your grimoire is put away. J to take it out.")
+		Hud.note(`Your grimoire is put away. {require(Demo:WaitForChild("Keybinds")).label("Grimoire")} to take it out.`)
 		return
 	end
 	if not Controller.canAct() or os.clock() < (ready[row.id] or 0) then
@@ -314,12 +314,16 @@ function Weave.grimoirePage(parent: GuiObject)
 	local view: any = nil
 	local showPicked: (() -> ())? = nil
 
-	-- Z X C V: put a spell there (nil: empty it). The one way to the server's SetWeave (the 3D book, BookView, too)
-	local KEYS = { "Z", "X", "C", "V" }
+	-- the 9 slots: put a spell there (nil: empty it). The one way to the server's SetWeave (the 3D book, BookView, too)
+	local Keybinds = require(Demo:WaitForChild("Keybinds"))
+	local KEYS = {}
+	for i = 1, Keybinds.SLOTS do
+		KEYS[i] = Keybinds.label("Slot" .. i)
+	end
 	local keyButtons = {}
 	Weave.setSlot = function(i: number, id: string?): boolean
 		local r = State.request("SetWeave", { slot = i, id = id })
-		local key = KEYS[i] or "?"
+		local key = Keybinds.label("Slot" .. i)
 		local ok = r ~= nil and r.ok == true
 		say(if ok then (if id and Shared.BY[id] then `{Shared.BY[id].name} on {key}.` else `{key} is empty.`) else (r and r.why or "Not now."), not ok)
 		return ok
@@ -331,12 +335,17 @@ function Weave.grimoirePage(parent: GuiObject)
 		end
 	end
 	for i, key in KEYS do
-		local b = inked(side, key, { Name = "Slot_" .. key, Size = UDim2.fromOffset(54, 30), Position = UDim2.fromOffset((i - 1) * 60, 20), TextSize = 20, ZIndex = 7 })
+		local b = inked(side, key, { Name = "Slot_" .. i, Size = UDim2.fromOffset(24, 30), Position = UDim2.fromOffset((i - 1) * 26 + 3, 20), TextSize = 17, ZIndex = 7 })
 		keyButtons[i] = b
 		b.Activated:Connect(function()
 			Weave.setSlot(i, picked)
 		end)
 	end
+	Keybinds.changed.Event:Connect(function()
+		for i, b in keyButtons do
+			b.Text = Keybinds.label("Slot" .. i)
+		end
+	end)
 	-- Study: a root, a form, up to two truths
 	local study = { roots = {}, form = nil :: string?, truths = {} }
 	local choice = {}
@@ -501,7 +510,7 @@ function Weave.grimoirePage(parent: GuiObject)
 		end
 		Weave.codexRows = rows
 		if status.Text == "" and realm > 0 then -- (a reply to Study or a slot stays up; this is only the first word)
-			say("Out of a fight, set a spell on Z X C V.")
+			say("Out of a fight, set a spell on a slot key.")
 		end
 		redrawStudy()
 		if Weave.onView then -- (the 3D book: BookView, after the Codex so its held page has it)

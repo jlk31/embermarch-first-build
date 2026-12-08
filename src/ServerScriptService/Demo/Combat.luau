@@ -21,6 +21,7 @@ local Rolls = require(Demo:WaitForChild("Rolls"))
 local Line = require(script.Parent:WaitForChild("Line"))
 local SwordPath = require(Demo:WaitForChild("SwordPath")) -- (the move and numbers, shared with the client)
 local Sword = require(script.Parent:WaitForChild("SwordPath")) -- (Breath, the crescent, the barbs, the Ledger)
+local SwordRules = require(script.Parent:WaitForChild("SwordRules")) -- (sword rework: a magician's self-defence, the Star moves)
 local Weave = require(script.Parent:WaitForChild("Weave")) -- (the magic path's spells, p5_spec 5)
 local WeaveShared = require(Demo:WaitForChild("Weave")) -- (SA6: a Cmd spell's row by number)
 local STUDIO = game:GetService("RunService"):IsStudio()
@@ -699,7 +700,12 @@ local function onSwing(player: Player, s: State, character: Model, kind: any, in
 	if not weapon then
 		return
 	end
-	local def = if kind == "heavy" then weapon.heavy
+	-- (sword rework: a magician's blade is self-defence only; the Star moves ride on light indices past the chain)
+	local ruled, commit = SwordRules.swing(player, s, character, weapon, kind, index)
+	if ruled == false then
+		return
+	end
+	local def = if ruled then ruled elseif kind == "heavy" then weapon.heavy
 		elseif kind == "counter" then (if clock() - (s.parriedT or -math.huge) < 0.6 + LATENCY then weapon.counter else nil)
 		elseif kind == "light" and typeof(index) == "number" then weapon.lights[index]
 		else nil
@@ -707,7 +713,7 @@ local function onSwing(player: Player, s: State, character: Model, kind: any, in
 		return
 	end
 	-- the graft this host wears: its windup, reach or damage cost is in the move, as on the client
-	local host = if kind == "heavy" then "heavy" elseif kind == "counter" then nil elseif index == #weapon.lights then "finisher" else "light"
+	local host = if ruled then nil elseif kind == "heavy" then "heavy" elseif kind == "counter" then nil elseif index == #weapon.lights then "finisher" else "light"
 	def = if host then Rolls.grafted(def, Rolls.graftOn(player, host)) else def
 	-- the sword path's form of it (Tempered's variant rides in the light's charge place: 1 step-cut, 2 check, last light only)
 	local variant = if host == "finisher" and SwordPath.realm(player) >= 2 and (charge == 1 or charge == 2) then charge else 0
@@ -719,7 +725,7 @@ local function onSwing(player: Player, s: State, character: Model, kind: any, in
 		return
 	end
 	-- a light string goes 1, 2, 3 in order: no picking the strongest link over and over
-	if kind == "light" and index ~= 1 and not (previous and previous.light and previous.index == index - 1) then
+	if kind == "light" and index ~= 1 and not (ruled and ruled.alone) and not (previous and previous.light and previous.index == index - 1) then
 		return
 	end
 	if kind == "counter" then
@@ -747,6 +753,9 @@ local function onSwing(player: Player, s: State, character: Model, kind: any, in
 		end
 	end
 	s.lastSwing = id
+	if commit then
+		commit() -- (the Star move is spent only once the swing is taken)
+	end
 	s.blocking = false -- (a blow lowers the guard: the referee doesn't take the client's word that it did)
 	s.swings[id] = { def = def, t0 = now, charge = held, hits = {}, host = host, light = kind == "light", index = if kind == "light" then index else nil, gap = gap,
 		-- (a heavy's t0 is its release: only the last of its windup and its blow are left after it)
@@ -838,7 +847,7 @@ local function onHit(player: Player, s: State, character: Model, root: BasePart,
 		rolled = math.min(rolled * (if heavyHost and swordRealm >= 3 and vs and vs.blocking then SwordPath.N.kindled.pvpGuard else 1), SwordPath.N.clamp)
 	end
 	local push = vit.postureDamage * rolled
-	local damage = def.damage * scale * (weapon.damageScale or 1) * might
+	local damage = def.damage * scale * (weapon.damageScale or 1) * might * (if victim and def.pvpScale then def.pvpScale else 1) -- (Falling Star: x1.0 of the heavy on a player)
 		* (if Combat.inFront(target, root.Position, 180) then 1 else Lineage.mod(player, "backstab")) -- (Backbiter: from behind)
 	local openKey = if victim then "GuardBroken" else "Broken"
 	local wasOpen = (enemy :: Model):GetAttribute(openKey) == true
@@ -916,7 +925,7 @@ local function onRiposte(player: Player, s: State, character: Model, root: BaseP
 	-- (a player's snapped guard by the referee's clock: in its last beat it's back up, as strikePlayer and Block count it)
 	local vs = if victim then states[victim] else nil
 	local open = if vs then now < vs.brokenT - TIMING.early else not victim and (enemy :: Model):GetAttribute("Broken")
-	if not target or not weapon or not open or now - s.riposteT < 1 then
+	if not target or not weapon or not open or now - s.riposteT < 1 or not SwordRules.riposte(player) then -- (a magician's parry opens a cast, not a riposte)
 		return
 	end
 	if (target.Position - root.Position).Magnitude > 9 or not clear(root.Position, enemy) then
@@ -1203,13 +1212,13 @@ function Combat.handleNow(player: Player, action: any, a: any, b: any, c: any, d
 		-- a fresh parry window only after a rest well past the window itself, so toggling guard doesn't parry
 		-- everything; a parry earns the next raise its window at once, but only inside the flurry (0.8 s)
 		local held = weaponOf(character)
-		local rest = if held then 2 * held.block.parryWindow + LATENCY else 0.45
+		local rest = SwordRules.rest(player, if held then 2 * held.block.parryWindow + LATENCY else 0.45) -- (a magician's: x1.5)
 		-- the rest counts from the last raise of any kind, so a toggling guard keeps putting its next window off
 		local lastRaise = s.raiseT or -math.huge
 		if raising then
 			s.raiseT = now
 		end
-		if raising and s.blocking and ((s.parryFree and now - s.parryFree < 0.8) or now - lastRaise > rest) then
+		if raising and s.blocking and ((s.parryFree and now - s.parryFree < 0.8 and SwordRules.flurry(player)) or now - lastRaise > rest) then
 			s.blockT = now
 			s.parryFree = nil
 		end
@@ -1670,7 +1679,7 @@ function Combat.strikePlayer(player: Player, attacker: Model, blow: Blow): strin
 	-- no blade in hand, no guard; a snapped guard, none till it's back
 	local weapon = weaponOf(character)
 	local guarded = weapon ~= nil and now >= s.brokenT - TIMING.early and not blow.unblockable and Combat.inFront(root, from.Position, 200)
-	local inWindow = weapon ~= nil and judge - s.blockT <= weapon.block.parryWindow + LATENCY
+	local inWindow = weapon ~= nil and judge - s.blockT <= weapon.block.parryWindow * SwordRules.window(s, root) + LATENCY -- (x2 in your Cinder Court)
 	if guarded and (s.blocking or inWindow) then
 		if inWindow then
 			if weapon.parryHeal then
@@ -1684,6 +1693,18 @@ function Combat.strikePlayer(player: Player, attacker: Model, blow: Blow): strin
 			strain(player, s, character, -PLAYER.parryEase)
 			Echoes.met(player, s, attacker, true)
 			Grafts.parried(player, s, attacker)
+			-- (Star 8: a perfect parry throws back a star-glint cut; unblockable, so it can't be parried back in turn)
+			local glint = SwordRules.glint(player, playerOf(attacker) ~= nil)
+			if glint then
+				task.defer(function()
+					local by = playerOf(attacker)
+					if by then
+						Combat.strikePlayer(by, character, { damage = glint, unblockable = true, label = "pvp", source = "sword" })
+					elseif CollectionService:HasTag(attacker, "DemoEnemy") and Combat.enemies then
+						Combat.enemies.damage(attacker, glint, 0, player, {})
+					end
+				end)
+			end
 			if Combat.onParried then
 				Combat.onParried(player, attacker)
 			end

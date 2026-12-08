@@ -59,7 +59,7 @@ local function begin()
 	end
 	local slots = {}
 	for _, bank in Thorn.BANKS do
-		for k = 1, 4 do
+		for k = 1, #Thorn.KEYS do
 			local attr = Thorn.slotAttr(bank, k)
 			slots[attr] = player:GetAttribute(attr)
 		end
@@ -188,7 +188,8 @@ local function showDraw()
 	if token ~= preview.token then
 		return
 	end
-	local draw = track(animator, drawn.draw, Enum.AnimationPriority.Action2)
+	local Sets = require(ReplicatedStorage.Demo.SwordSets) -- (sword rework: the sword's own draw and stance, as the fight plays them)
+	local draw = track(animator, Sets.move(draft.choice.weapon, "Draw") or drawn.draw, Enum.AnimationPriority.Action2)
 	if draw then
 		draw:Play(0.1)
 	end
@@ -201,7 +202,7 @@ local function showDraw()
 	if token ~= preview.token then
 		return
 	end
-	local stance = track(animator, if w.stance ~= "StanceL" then w.stance elseif DemoConfig.PLAYER.gait == "bruiser" then "BruiserStance" else s.stance, Enum.AnimationPriority.Action)
+	local stance = track(animator, Sets.move(draft.choice.weapon, "Stance") or (if w.stance ~= "StanceL" then w.stance elseif DemoConfig.PLAYER.gait == "bruiser" then "BruiserStance" else s.stance), Enum.AnimationPriority.Action)
 	if stance then
 		stance.Looped = true
 		stance:Play(0.25)
@@ -212,13 +213,23 @@ local function showDraw()
 end
 
 ----- The Powers tab's loadout and its cards -----
--- the nine slots: one Art (the Art 2 key is the ancestor Echo's, worn in the Basin), four thorn powers, four bloom powers. One is picked; a card tapped goes into it
+-- the slots: one Art (the Echo key is the ancestor Echo's, worn in the Basin), nine thorn powers, nine bloom powers. One is picked; a card tapped goes into it
+local Keybinds = require(ReplicatedStorage:WaitForChild("Demo"):WaitForChild("Keybinds"))
 local SLOTS = { { kind = "art", k = 1, label = "Art 1" } }
 for _, bank in Thorn.BANKS do
-	for k = 1, 4 do
-		table.insert(SLOTS, { kind = bank, k = k, attr = Thorn.slotAttr(bank, k), label = (if bank == "offense" then "Thorn " else "Bloom ") .. Thorn.KEYS[k] })
+	for k = 1, #Thorn.KEYS do
+		table.insert(SLOTS, { kind = bank, k = k, attr = Thorn.slotAttr(bank, k), label = "" })
 	end
 end
+local function slotLabels() -- (each slot named by its key: the binds may move it)
+	for _, s in SLOTS do
+		if s.attr then
+			s.label = (if s.kind == "offense" then "Thorn " else "Bloom ") .. Keybinds.label("Slot" .. s.k)
+		end
+	end
+end
+slotLabels()
+Keybinds.changed.Event:Connect(slotLabels)
 local pick = 1
 local CARD_SCALE = 1.1 -- (inside the panel's own UIScale: a phone's 0.7 still reads at 0.77, the card doc's floor is 0.75)
 
@@ -245,7 +256,7 @@ local function put(s, id: string)
 	if s.kind == "art" then
 		draft.arts[s.k] = id
 	else
-		for j = 1, 4 do
+		for j = 1, #Thorn.KEYS do
 			local there = Thorn.slotAttr(s.kind, j)
 			if there ~= s.attr and draft.slots[there] == id then
 				draft.slots[there] = draft.slots[s.attr]
@@ -476,10 +487,10 @@ BUILD[5] = function() -- Powers
 	end)
 	heading("Your loadout")
 	local echo = Rolls.BY.echo[player:GetAttribute("Echo") or ""]
-	local keys = if UserInputService.KeyboardEnabled then "Thorn powers on Z X C V, Bloom powers after Tab. " else ""
+	local keys = if UserInputService.KeyboardEnabled then `Thorn powers on your slot keys (Menu, Controls), Bloom powers after {Keybinds.label("Bank")}. ` else ""
 	local own = Rolls.BY.race[Thorn.raceOf(player) or ""]
 	local blood = if own then own.name .. " blood: one thorn power and one Art. " else ""
-	Cloth.body(list, { Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = blood .. keys .. "Choose a slot, then a card to put in it. Key 2 is your skill: " .. (echo and echo.name or "none yet. Get one in the Spins tab") .. ".", TextSize = 13, TextColor3 = Cloth.ASH, LayoutOrder = nextOrder() })
+	Cloth.body(list, { Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = blood .. keys .. `Choose a slot, then a card to put in it. Key {Keybinds.label("Echo")} is your skill: ` .. (echo and echo.name or "none yet. Get one in the Spins tab") .. ".", TextSize = 13, TextColor3 = Cloth.ASH, LayoutOrder = nextOrder() })
 	local grid = Ui.make("Frame", { Name = "Loadout", Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = nextOrder(), Parent = list })
 	Ui.make("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, 52), CellPadding = UDim2.fromOffset(8, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
 	if not shown(SLOTS[pick]) then

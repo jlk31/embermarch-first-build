@@ -473,7 +473,7 @@ DemoConfig.PLAYER = {
 	sneakSpeed = 6.5, -- crouched (C)
 	-- "bruiser": one heavy, low carriage for every origin at a walk, a run and standing (Bruiser*).
 	-- "new": each origin's own walk (Walk*). "old": the run's stride at every pace, as it first was
-	gait = "bruiser",
+	gait = "new", -- (was "bruiser": the backhand carriage is parked for a future dagger, owner 2026-12-07; each sword carries itself, Demo.SwordSets)
 	dodgeDistance = 15,
 	dodgeTime = 0.42,
 	iframes = 0.22, -- invulnerable for this long at the start of a dodge

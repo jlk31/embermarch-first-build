@@ -27,7 +27,7 @@ This repository is the exported game code (Rojo layout, `src/`). Every statement
 
 ## Controls
 
-Bindings live in `src/StarterPlayer/StarterPlayerScripts/DemoClient/Controller.luau` (`Controller.began` / `Controller.ended`, plus the `DemoDodge` / `DemoJump` actions); the in-game list is in `DemoClient/Menu.luau`. Keys typed into a text box are ignored.
+These are the **default** keys. Every rebindable key lives in `src/ReplicatedStorage/Demo/Keybinds.luau` (`Keybinds.DEFAULTS`); input is read in `DemoClient/Controller.luau` (`Controller.began` / `Controller.ended`, plus the `DemoDodge` / `DemoJump` actions) and the in-game list is the Controls page (`DemoClient/Menu.luau`, `DemoClient/KeysPage.luau`). Keys typed into a text box are ignored. See [Rebinding keys](#rebinding-keys).
 
 | Input | Action |
 |---|---|
@@ -38,10 +38,10 @@ Bindings live in `src/StarterPlayer/StarterPlayerScripts/DemoClient/Controller.l
 | **Space** | Jump, vault low walls, climb ledges. In the air it grabs a ledge, in water it swims up, from a slide it leaps out at slide speed. |
 | **Left Shift** (hold) or **W W** | Sprint |
 | **Left Ctrl** | Crouch / sneak. From a sprint it starts a slide; tapping it in a slide ends in a crouch; on a climb it lets go; in the air it is Rooted Drop, if your kit knows it. |
-| **Z X C V** | Thorn powers, or spells on the magic path |
-| **Tab** | Swap the Z X C V bank (THORN / BLOOM, or the Weave bank) |
-| **1** | Use your readied Art |
-| **2** | Use your ancestor Echo |
+| **1 2 3 4 5**, then **Z X C V** | The 9 ability slots: thorn powers on the sword path, or spells on the magic path (one path per life) |
+| **Tab** | Swap the 9-slot bank (THORN / BLOOM, or the Weave bank) |
+| **6** | Use your readied Art |
+| **7** | Use your ancestor Echo |
 | **R** | Drink a lantern draught (heal flask) |
 | **H** | Sheathe or draw the blade. Sheathed: no attacks, 12% faster movement. Attacking while sheathed draws first, then strikes. |
 | **T** or **Middle mouse** | Toggle lock-on |
@@ -50,11 +50,19 @@ Bindings live in `src/StarterPlayer/StarterPlayerScripts/DemoClient/Controller.l
 | **G** (hold 0.7 s) | Grip (finish) a downed body within 8 studs |
 | **E** | Use (pads, braziers). Hold E at a Slingpell to wind it. |
 | **K** (while crouched) | Thornsight |
-| **N** (hold) | Squad hand-sign wheel (while held, 1 and 2 become hand-sign keys) |
+| **N** (hold) | Squad hand-sign wheel (while held, 1-6 pick hand signs and cast nothing) |
 | **J** | Magic path: take out or put away the grimoire |
 | **L** | Magic path: open the grimoire's 3D reading view |
 | **Left Alt** (hold) | Show health and posture numbers |
 | **M** | Menu |
+
+### Rebinding keys
+
+- **Where:** Menu (**M**) > **Controls**. Click an action's key plate, then press the new key. Click away or press **Backspace** to cancel. **Reset to defaults** puts every key back.
+- **Can be rebound:** the 9 slots, Bank, Art, Echo, Heavy, Dodge, Ember Breath, Jump, Sprint, Crouch, Sheathe, Flask, Lock-on, Thornsight, Grimoire, Read (L), Finish, Sign wheel and Menu. Allowed keys: B C F G H J K L M N P Q R T U V X Y Z, 0-9, Tab, Left Shift, Left Ctrl, Space and `` ` - = [ ] ; ' , . \ ``.
+- **Cannot be rebound** (shown as "(fixed)"): LMB, RMB, W A S D, E, I / O (zoom), Esc, Backspace, Slash, Return, the F-keys, Left Alt and Middle mouse. Picking a refused key shows "can't be bound".
+- **Clashes swap:** choosing a key another action uses swaps the two, with a note. Moving Jump off Space also unbinds Roblox's own Space jump, so a slot on Space casts without a hop.
+- **Binds save** with your profile (`data.settings.binds`, only the keys that differ from the defaults) and come back on rejoin. The server checks every save (`Keybinds.clean`: known actions, allowed keys, no two actions on one key, at most 40 entries, one save per 2 s); a save refused for timing retries once 2.5 s later. A bad stored table falls back to the defaults.
 
 **Input buffer.** A light, heavy or roll pressed while you are still locked in another action fires on the first allowed frame, if that comes within `TIMING.buffer` (0.35 s). Taking a hit clears the buffer (`Controller.luau`, `begin`).
 
@@ -88,14 +96,62 @@ The Hall's weapon picker offers `DemoConfig.WEAPON_IDS`: Marchwarden, Fenwater S
 
 - **Light chain.** Windup, active frames, recovery. You sit out the full recovery (never under `OPENINGS.minOpen`, 0.3 s). Pressing within 0.4 s of the lock ending moves to the next link; otherwise the chain restarts. The server enforces 1 -> 2 -> 3 and refuses swings that start too soon (`Combat.luau`, `onSwing`).
 - **Heavy.** The press sends a "began charging" mark; the release must come at least `windup x 0.85` later, and the server caps the claimed charge to what the hold time could produce. A heavy commits you to its whole recovery.
-- **Hitstop** (`DemoConfig.FX.hitstop`): light 0.07 s, chain finisher 0.10, heavy 0.12, charged heavy 0.16, parry 0.14, riposte 0.20.
+- **Hitstop** (`DemoConfig.FX.hitstop`): light 0.07 s, chain finisher 0.10, heavy 0.12, charged heavy 0.16, parry 0.14, riposte 0.20. Big hits (heavy, charged heavy, chain finisher, Oathcut, Falling Star) scale it by blade weight, clamped to 0.067-0.16 s, and add a camera shake and punch; lights only get a light shake. Weight: Greatsword / Redfield / Rootbreaker 1.3, Sword and Rondel 0.85, Fenwater / Briar Fang 0.65, others 1 (`Controller.SWORD_WEIGHT`).
+
+### Sword movesets
+
+Every sword has its own animation set (`ReplicatedStorage/Demo/SwordSets.luau`, design in `emb_notes/progression/build/sword_moveset_bible.md`): Stance, Draw, three lights, a Kindled finisher (L3K), Heavy, Riposte, Parry, Block, Dodge-cut, Run, Oathcut and Falling Star. Each also has its own swing trail (`DemoClient/SwordFx.luau`). Sword marker effects (glint, eye glow, plant, flourish, trail flick on the hit) are mirrored to every client, so the person you hit sees them too.
+
+| Sword | Style | Moves | Trail |
+|---|---|---|---|
+| Longsword | "Oath of Steel": textbook two-hander | High guard; diagonal wrath-cut, horizontal, lunge thrust | White steel |
+| Marchwarden | "Warden's Wheel": each cut winds into the next | Mid guard; rising diagonal, wheel, 360 spin | Amber |
+| Thornwright (thorn Marchwarden) | Overgrown wheel | Marchwarden set; own stance, draw, ground-dragging "Briar Wheel" L3 and its own L3K | Thorn, with vein sparks |
+| Fenwater Shortsword | "Fen Hound": the fast sword, boxer footwork | Low crouch that breathes and bounces; jab-stab, hook, lunge | Thin teal flicks |
+| Briar Fang (thorn Fenwater) | Fen Hound with fangs | Fenwater set; own stance, draw, rising "Fang Rise" L3 and its own L3K | Thorn, with vein sparks |
+| Redfield Greatsword | "Forge-Chapel Zweihander": half-swording | Both hands on the grip; rotation cuts, ricasso thrust, ground-smash heavy | Heavy ember |
+| Rootbreaker (thorn Redfield) | Grave-knight zweihander | Redfield set; point-down stance, own draw, "Root Rend" L3 and its own L3K | Heavy ember, thorn sparks |
+| Greatsword | "Bonebreaker": all momentum | Blade on the shoulder; the swing pulls the body after it | Wide ash smear, dust on landing |
+| Sword and Shield | "Bulwark": the shield leads | Sword resting on the shield rim (shield on the left arm); over-shield chop, around-shield cut, "Hook and Hew", shield Bash | Short bronze arcs |
+| Sword and Rondel | "Twin Fang": reverse-grip rondel in the left hand | Swaying cross; diagonal, spin rake, "Twin Gale" 300 degree spin, counter after a parry | Twin thin red lines (sword and rondel) |
+
+**Dodge-cut:** LMB in the last 40% of a roll or within 0.25 s after it; the sword's first light with a short lunge, same numbers. Not for magicians.
+
+### Swordsman Star tiers
+
+Earned by Star only (spins and paid rolls never grant them) and checked on the server (`SwordPath.realm`).
+
+| Tier | Stars | What changes | Look |
+|---|---|---|---|
+| T1 Tempered | 0-2 | Base set; at II the step-cut / shoulder check and Ember Breath (see [Sword path](#sword-path)) | The sword's own trail |
+| T2 Kindled | 3-4 | The third light becomes the **Kindled finisher** (L3K), same timing with a bigger follow-through. Thorn forms use their own. IV: Flare Edge | Ember edge on the trail |
+| T3 Sworn | 5-6 | **Oathcut**: LMB again after the third light adds a 4th link with a long tell; once per posture cycle it ignores block (a parry still answers it); then an 8 s rest | Trail in your Nature colour; eyes glow on lock-on |
+| T4 Court / Starsworn | 7-8 | VII: **Cinder Court**: the blade driven into the ground raises a 10-stud ember ring for 6 s (60 s cooldown); inside it your parry window is doubled and a broken foe takes a sure riposte. VIII: **Falling Star**: a leap and meteor drop cut, unblockable (only a parry or a perfect roll answers it), once per fight. VIII: a perfect parry throws a gold star-glint crescent (6 damage, 4 on players, no posture) | Starlight trail |
+
+Cinder Court and Falling Star take the first free offense slots and show on the hotbar with their cooldowns.
+
+### Magician with a sword
+
+A magic-path life holding a sword gets a self-defence set only, enforced on the server by the `Path` attribute:
+
+- **Keeps:** that sword's basic three-light chain, Block and Parry, with the sword's own animations.
+- **Loses:** heavy and charged heavy, riposte, Dodge-cut, Oathcut, Cinder Court, Falling Star, the parry flurry (the free re-raise after a parry), every Sword path technique, Star unlocks, sword progress and counters, sword-host grafts, the sword clauses of race and Echo rolls, and tier trails.
+- **Longer parry rest:** x1.5 (see the table below). One well-timed parry still works, but a swordsman's sustained pressure wins the sword exchange.
 
 ### Guard, parry and posture
 
 - **Guard.** A blocked blow deals `damage x (1 - reduce)`. The guard covers a 200 degree arc and needs a drawn blade. Unblockable blows go through.
 - **Posture.** Each blocked blow adds `max(damage x 2.2, the blow's posture value)` strain toward 100. Recovery starts 1.4 s after the last strain at 16/s, faster at higher health, at 40% speed while guarding. Stored on the character as `Posture`, `PostureMax`, `GuardBroken` (`Combat.luau`, `strain` / `postureTick`).
 - **Guard break.** At 100 the guard snaps: for 1.4 s (`TIMING.guardBroken`) no attacks, guard or casts; roll and guard return 0.15 s early (`TIMING.early`). Posture resets to 35%. Guard-breaking blows snap it regardless of posture.
-- **Parry.** A guard raised within the weapon's parry window (plus a small latency allowance) before a blow turns it fully, removes 25 posture and plays a parry hitstop. After a parry, the next raise within 0.8 s gets a fresh window, so you can meet a flurry blow for blow. Otherwise a new window needs a rest of `2 x parryWindow` since the last raise, so guard-tapping does not give constant windows.
+- **Parry.** A guard raised within the weapon's parry window (plus a small latency allowance) before a blow turns it fully, removes 25 posture and plays a parry hitstop. After a parry, the next raise within 0.8 s gets a fresh window, so you can meet a flurry blow for blow. Otherwise a new window needs a rest of `2 x parryWindow` (plus latency) since the last raise, so guard-tapping does not give constant windows (server `Combat`, "Block").
+- **Parry rest (cooldown) by weapon:**
+
+  | Weapon class | Swordsman | Magician (x1.5, no flurry) |
+  |---|---|---|
+  | Longsword (Longsword, Marchwarden, Thornwright) | 0.48 s | 0.72 s |
+  | Shortsword (Fenwater, Briar Fang) | 0.64 s | 0.96 s |
+  | Greatsword (Greatsword, Redfield, Rootbreaker) | 0.42 s | 0.63 s |
+  | Sword and Shield, Sword and Rondel | 0.52 s | 0.78 s |
 - **Parried attacker (PvP).** A player parried by another player is staggered 0.9 s (`TIMING.parried`) and takes 30 posture.
 - **Late guard.** A guard raised within 0.45 s before the hit shows red "failed parry" sparks (`Controller.blocked`).
 
@@ -178,7 +234,7 @@ PvP is always on; another player's body is a target like any foe (`Combat.luau`,
 
 ## Thorn powers, Arts, Echoes and Grafts
 
-Thorn powers sit on **Z X C V** in two banks swapped with **Tab**: **THORN** (offense) and **BLOOM** (support). Agility powers are never slotted and cost no Ember. On top of that a player has one readied **Art** (1), one ancestor **Echo** (2), and **Grafts** riding sword moves.
+Thorn powers sit on the 9 slots (**1-5**, then **Z X C V**) in two banks swapped with **Tab**: **THORN** (offense) and **BLOOM** (support). A slot past what your kit knows stays empty. Agility powers are never slotted and cost no Ember. On top of that a player has one readied **Art** (6), one ancestor **Echo** (7), and **Grafts** riding sword moves.
 
 - Data: `src/ReplicatedStorage/Demo/Thorn.luau` (powers), `DemoConfig.luau` (`ARTS`, `EMBER`, `THORNSIGHT`), `Rolls.luau` (`ECHOES`, `GRAFTS`, `RACES`)
 - Server: `src/ServerScriptService/Demo/ThornServer.luau`, `Echoes.luau`, `Grafts.luau`, `Thornsight.luau`
@@ -290,7 +346,7 @@ Powers are not swapped as you climb; each Star changes the vine you already have
 | Heraldic Ward | 6: roots everyone inside |
 | Rootward / Anvil Root | 4: reaches everyone who can see you |
 
-### Arts (key 1)
+### Arts (key 6)
 
 One readied Art (`DemoConfig.ARTS`), run by the server from Combat, drawn by `DemoClient/ArtFx.luau`.
 
@@ -324,7 +380,7 @@ Race-kit players know only their race's thorn power and Art, plus the free agili
 
 Inside a Wall everyone has only Thornlash, cut to 8 studs, plus Grapple, Swing and Ledge Snatch (`Thorn.WALL_POWER`, `Thorn.rowOf`).
 
-### Ancestor Echoes (key 2)
+### Ancestor Echoes (key 7)
 
 Active abilities that grow with your Eyes: **Stir** from the start, **Wake** at Eye III, **Speak** at Eye VI (`Rolls.ECHOES`, `ServerScriptService/Demo/Echoes.luau`). Silent inside a Wall. Each has a visible tell (`DemoClient/EchoFx.luau`). "Twin" Echoes have a sword clause and a magic clause; only your path's clause runs. Effects that name allies currently reach only you.
 
@@ -463,7 +519,7 @@ PvP stacking of rolled, Kindled and lean bonuses is clamped at x1.12.
 
 `src/ReplicatedStorage/Demo/Weave.luau` (data), `ServerScriptService/Demo/Weave.luau` (casts and hit judging), `DemoClient/Weave.luau` and `WeaveFx.luau` (input and drawing).
 
-- Cast from **Z X C V**; Tab turns the bar to the Weave bank.
+- Cast from the 9 slots (**1-5**, then **Z X C V**); Tab turns the bar to the Weave bank. Slots open with your realm (`Weave.slotCap`: 4 slots, plus one per realm past IV, at most 9); the server refuses to slot or cast past the cap, and locked slots show greyed.
 - Spells need the grimoire out (**J**); otherwise the cast is refused with nothing paid.
 - Each spell costs Ember and has a rest. Being hurt in the windup loses the spell; the Ember stays spent.
 - Rays track your aim in the windup (up to 35 degrees off) and lock for the last 0.25 s.
@@ -503,7 +559,7 @@ Nine more rows have no `live` flag (for example Coal Bulwark and Noonburst); the
 
 - **J** takes the book out or away (magic path only, never mid-spell). It wakes on a cast or fight and sleeps after 10 s calm.
 - Its look tier follows your public Star: 2 = T1, 3-4 = T2, 5-6 = T3, 7-8 = T4.
-- **L** opens a 3D reading view: spell cards float above the book; click a card then a socket (or press Z X C V) to slot it; right-click a socket to empty it.
+- **L** opens a 3D reading view: spell cards float above the book; click a card then a socket (or press a slot key) to slot it. Nine dyed silk ribbons run from the spine to nine tabs in two rows; locked slots are faded; right-click a socket to empty it.
 - Slot changes go through the server's `SetWeave` check, refused in a Wall or a fight.
 - Cosmetic only: no timing or hitbox reads it.
 
@@ -669,7 +725,7 @@ Runtime cloth, faces and animation:
 
 - **Menu** (`DemoClient/Menu.luau`): **M** or the Menu button (top left); hidden in the Hall. Tabs: **Spins** (`DemoClient/Bloodline.luau`: Race, Skill, Perks, Color, every number from the server), **Ember Core** (your path and goals; the eyed-heart visual with sword, magic and thorn eye colours is `ReplicatedStorage/Demo/EmberCoreFx.luau`), **Cards** (a technique card for everything you can do now), **Controls**, and **Reset character** (confirmation required; server-checked and rate-limited; wipes the character and returns you to the Hall).
 - **Health and posture** (`DemoClient/Standard.luau`): health is a war banner (top right) that burns from the tails; posture is a rope across the bottom that frays under strain and snaps on a guard break. Hold **Alt** for numbers.
-- **Hotbar** (`DemoClient/Rood.luau`): `[bank, Tab] [Z X C V] | [1 2] | [R flasks] [blood]`. Slots on cooldown darken with the seconds left; slots you cannot afford are tinted red.
+- **Hotbar** (`DemoClient/Rood.luau`): `[bank, Tab] [1-5 Z X C V] | [6 7] | [R flasks] [blood]` (keys follow your binds). Empty slots show dim with their key. Slots on cooldown darken with the seconds left; slots you cannot afford are tinted red.
 - **Combat HUD** (`DemoClient/Hud.luau`): hotbar, hit-direction marks around the crosshair (red for a hit, guard colour for a block), floating damage numbers (gold for crits), low-health vignette, lock-on diamond, riposte cue, styled interaction prompts, downed countdown (replaced by who is finishing you when gripped), death screen.
 - **UI kit**: `DemoClient/Cloth.luau` (dark panels, brass hairlines, bone-white serif text: panel, plate, rule, bar, button, note) and `DemoClient/Ui.luau` (palette, fonts, sounds, instance builder).
 

@@ -97,14 +97,14 @@ CardText.COUNTER = {
 	["magic.t4"] = "Your four slots, in order. At half, hit the pane that glows.",
 }
 
--- id -> the keyboard key a card names (PC only). Thorn slots use Thorn.KEYS, an agility power its own `key`, an Art "1"
+-- id -> the keyboard key a card names (PC only). Thorn slots use Thorn.KEYS, an agility power its own `key`, an Art "6" (defaults: DemoClient.Card shows the live binds for thorn slots)
 CardText.KEY = {
 	tempered = "A or D or W, held on the 3rd LMB", breath = "B", kindled = "F", flare = "Hold F", barbs = "F into a guard",
 	link_cut = "LMB", link_finish = "3rd LMB", link_step = "A or D + 3rd LMB", link_check = "W + 3rd LMB", link_heavy = "F", link_guard = "RMB on the blow",
 	host_light = "LMB", host_finisher = "3rd LMB", host_heavy = "F", host_riposte = "LMB after a parry",
-	echo = "2", art = "1", path = "Hold E at the altar",
-	weave = "Tab Weave, Z X C V cast", host_mote = "A Mote spell", host_ray = "A Ray spell",
-	["magic.t3"] = "Z X C: strike a foe as the bell rings", ["magic.t4"] = "Z X C V cast, LMB strike",
+	echo = "7", art = "6", path = "Hold E at the altar",
+	weave = "Tab Weave, 1-5 Z X C V cast", host_mote = "A Mote spell", host_ray = "A Ray spell",
+	["magic.t3"] = "Slot keys: strike a foe as the bell rings", ["magic.t4"] = "Slot keys cast, LMB strike",
 	["thorn.t1"] = "Q roll, Space jump", ["thorn.t2"] = "RMB guard and parry", ["sword.t3"] = "RMB parry, B breathe", ["sword.t4"] = "RMB parry, LMB at the glowing pane",
 }
 
