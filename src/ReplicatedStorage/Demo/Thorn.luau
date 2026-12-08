@@ -510,6 +510,12 @@ end
 function Thorn.slotAttr(bank: string, k: number): string
 	return `Thorn_{if bank == "support" then "S" else "O"}{k}`
 end
+-- (owner 12-08) are the Thorn and Bloom banks this player's? Not on the magic path: there the thorn merges into the Weave.
+-- The Rootfather's Line keeps them (the only sword-mage), the unchosen keep them till they choose, and inside a Wall its
+-- kit is everyone's. Read from the server's mirrors (Path, Line, InTrial), which clients can't write
+function Thorn.banksOpen(player: Instance): boolean
+	return player:GetAttribute("Path") ~= "magic" or player:GetAttribute("Line") == true or player:GetAttribute("InTrial") ~= nil
+end
 
 -- what a cast costs this player now: its blood, by the Nature's cost, the Mod_emberCost on them and a Blood
 -- Tether's share (the server charges this; the rood screen shows it)

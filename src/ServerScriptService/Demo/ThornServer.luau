@@ -697,6 +697,9 @@ function ThornServer.cast(player: Player, s, character: Model, root: BasePart, i
 	if not def or not SHAPES[def.shape] or typeof(aim) ~= "Vector3" or aim ~= aim or not slotted(player, id) then
 		return
 	end
+	if table.find(Thorn.BANKS, def.kind) and not Thorn.banksOpen(player) then
+		return -- (owner 12-08: no Thorn or Bloom cast on the magic path)
+	end
 	local star = player:GetAttribute("Star") or 0
 	local race = Line.gate(player) -- (nil: the Rootfather's Line, every power on the full curve)
 	if not Thorn.known(id, originOf(character, player), race) then

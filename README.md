@@ -39,7 +39,7 @@ These are the **default** keys. Every rebindable key lives in `src/ReplicatedSto
 | **Left Shift** (hold) or **W W** | Sprint |
 | **Left Ctrl** | Crouch / sneak. From a sprint it starts a slide; tapping it in a slide ends in a crouch; on a climb it lets go; in the air it is Rooted Drop, if your kit knows it. |
 | **1 2 3 4 5**, then **Z X C V** | The 9 ability slots: thorn powers on the sword path, or spells on the magic path (one path per life) |
-| **Tab** | Swap the 9-slot bank (THORN / BLOOM, or the Weave bank) |
+| **Tab** | Swap the 9-slot bank: THORN / BLOOM before the choice and on the sword path; the magic path has only the Weave bank (the Rootfather's Line keeps all three) |
 | **6** | Use your readied Art |
 | **7** | Use your ancestor Echo |
 | **R** | Drink a lantern draught (heal flask) |
@@ -236,6 +236,18 @@ PvP is always on; another player's body is a target like any foe (`Combat.luau`,
 
 Thorn powers sit on the 9 slots (**1-5**, then **Z X C V**) in two banks swapped with **Tab**: **THORN** (offense) and **BLOOM** (support). A slot past what your kit knows stays empty. Agility powers are never slotted and cost no Ember. On top of that a player has one readied **Art** (6), one ancestor **Echo** (7), and **Grafts** riding sword moves.
 
+**Who has the THORN and BLOOM banks** (owner, 2026-12-08; `Thorn.banksOpen`):
+
+| Player | Banks |
+|---|---|
+| Not chosen yet (realms I-II) | Yes |
+| Sword path | Yes |
+| Magic path | **No.** Tab shows only the Weave; the race's thorn power sleeps |
+| Magic path, Rootfather's Line | Yes (the only sword-mage) |
+| Inside a Wall | Only the Wall's one kit power, never saved |
+
+The server enforces it: `ThornServer.cast` and `setThorn` (SetThorn, Hall draft) refuse a magician's thorn slots, and `readyThorn` empties `Thorn_O1..O4` / `Thorn_S1..S4`. `remember` then clears just those slot values in the save (on choosing magic, on every spawn, and on leaving a Wall or the Crossing); nothing else in the save changes. A permadeath that frees the path brings the banks back. What still merges into magic: the race's Art (6), the Echo (7), the free agility powers, race stat modifiers, and grafts on the Mote and Ray spell hosts.
+
 - Data: `src/ReplicatedStorage/Demo/Thorn.luau` (powers), `DemoConfig.luau` (`ARTS`, `EMBER`, `THORNSIGHT`), `Rolls.luau` (`ECHOES`, `GRAFTS`, `RACES`)
 - Server: `src/ServerScriptService/Demo/ThornServer.luau`, `Echoes.luau`, `Grafts.luau`, `Thornsight.luau`
 - Client: `DemoClient/ThornFx`, `Vines`, `ArtFx`, `EchoFx`, `Thornwork`, `Thornsight`, `Card`
@@ -364,7 +376,7 @@ One readied Art (`DemoConfig.ARTS`), run by the server from Combat, drawn by `De
 
 ### Races: which power and Art a kit gets
 
-Race-kit players know only their race's thorn power and Art, plus the free agility powers Grapple, Swing, Ledge Snatch and Petalstep (`Thorn.known`, `DemoConfig.knownArts`, `Rolls.RACES`). No race attribute defaults to Ashgraft. NPCs know everything. In PvP a race kit's thorn power or Art deals 25% of its damage to players (`Lineage.PVP_THORN`).
+Race-kit players know only their race's thorn power and Art, plus the free agility powers Grapple, Swing, Ledge Snatch and Petalstep (`Thorn.known`, `DemoConfig.knownArts`, `Rolls.RACES`). No race attribute defaults to Ashgraft. NPCs know everything. In PvP a race kit's thorn power or Art deals 25% of its damage to players (`Lineage.PVP_THORN`). On the magic path the race's thorn power sleeps (it lives in a bank slot) and only the Art carries over; the Split Root trait (2 charges on that power) sleeps with it.
 
 | Race | Thorn power | Art |
 |---|---|---|
@@ -519,7 +531,7 @@ PvP stacking of rolled, Kindled and lean bonuses is clamped at x1.12.
 
 `src/ReplicatedStorage/Demo/Weave.luau` (data), `ServerScriptService/Demo/Weave.luau` (casts and hit judging), `DemoClient/Weave.luau` and `WeaveFx.luau` (input and drawing).
 
-- Cast from the 9 slots (**1-5**, then **Z X C V**); Tab turns the bar to the Weave bank. Slots open with your realm (`Weave.slotCap`: 4 slots, plus one per realm past IV, at most 9); the server refuses to slot or cast past the cap, and locked slots show greyed.
+- Cast from the 9 slots (**1-5**, then **Z X C V**). A magician has no THORN or BLOOM bank, so the bar is always the Weave (only the Rootfather's Line still turns between all three with Tab). Slots open with your realm (`Weave.slotCap`: 4 slots, plus one per realm past IV, at most 9); the server refuses to slot or cast past the cap, and locked slots show greyed.
 - Spells need the grimoire out (**J**); otherwise the cast is refused with nothing paid.
 - Each spell costs Ember and has a rest. Being hurt in the windup loses the spell; the Ember stays spent.
 - Rays track your aim in the windup (up to 35 degrees off) and lock for the last 0.25 s.

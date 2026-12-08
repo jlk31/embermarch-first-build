@@ -13,7 +13,7 @@ Keybinds.SLOTS = 9 -- thorn and spell slots, both paths (one path per life): 1-5
 Keybinds.ORDER = {
 	{ "Slot1", "Slot 1: a thorn power, or a spell" }, { "Slot2", "Slot 2" }, { "Slot3", "Slot 3" }, { "Slot4", "Slot 4" }, { "Slot5", "Slot 5" },
 	{ "Slot6", "Slot 6" }, { "Slot7", "Slot 7" }, { "Slot8", "Slot 8" }, { "Slot9", "Slot 9" },
-	{ "Bank", "Turn the bank (Thorn, Bloom, Weave)" },
+	{ "Bank", "Turn the bank (Thorn, Bloom). Magic: the Weave alone" },
 	{ "Art", "Your Art" }, { "Echo", "Your Skill, the ancestor Echo" },
 	{ "Heavy", "Heavy blow. Hold it to charge." }, { "Dodge", "Roll" }, { "Breath", "Sword, Eye II: Ember Breath" },
 	{ "Jump", "Jump, vault, climb" }, { "Sprint", "Sprint (or W twice)" }, { "Crouch", "Crouch. In a sprint: slide." },

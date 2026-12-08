@@ -190,6 +190,9 @@ local function filled(bank: string): boolean
 		local kit = player:GetAttribute("InTrial") and player:GetAttribute("WallKit") -- (a magic Wall's kit: p5_spec 3.1)
 		return typeof(kit) == "string" or player:GetAttribute("Path") == "magic" and string.find(player:GetAttribute("Weave") or "", "[%w_]") ~= nil
 	end
+	if not Thorn.banksOpen(player) then
+		return false -- (owner 12-08: the magic path has the Weave alone)
+	end
 	for k in Thorn.KEYS do
 		if player:GetAttribute(Thorn.slotAttr(bank, k)) then
 			return true
@@ -210,12 +213,17 @@ function Rood.toggleBank()
 		end
 	end
 	-- (nothing filled: the old flip, so the bar still answers Tab)
-	if Rood.bank ~= "weave" then
+	if Rood.bank ~= "weave" and Thorn.banksOpen(player) then
 		Rood.setBank(if Rood.bank == "offense" then "support" else "offense")
 	end
 end
 
 local function turnToPower()
+	bankKey.Visible = Thorn.banksOpen(player) -- (owner 12-08: no Tab hint where Tab turns nothing)
+	if not Thorn.banksOpen(player) then
+		Rood.setBank("weave") -- (owner 12-08: a magician's bar is the Weave, with nothing to turn to)
+		return
+	end
 	if Rood.bank == "weave" then
 		if not filled("weave") then
 			Rood.setBank(if filled("support") and not filled("offense") then "support" else "offense")
@@ -244,7 +252,7 @@ end
 player.AttributeChanged:Connect(function(name: string)
 	if name == "InTrial" or name == "WallKit" then
 		wallKit()
-	elseif string.sub(name, 1, 6) == "Thorn_" or name == "Weave" or name == "Path" then
+	elseif string.sub(name, 1, 6) == "Thorn_" or name == "Weave" or name == "Path" or name == "Line" then
 		turnToPower()
 	end
 end)
