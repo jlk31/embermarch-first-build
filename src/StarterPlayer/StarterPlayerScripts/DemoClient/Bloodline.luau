@@ -77,7 +77,7 @@ local PERK = {
 	mirrorthorn = "A perfect parry throws a small barb back: 4 damage (2 to a player)",
 	thornmemory = "Perfect parry: your next graft works twice, at 50% power and time (40% on players)",
 	emberdebt = "Cast down to -15 Ember. Debt costs 1 health a second, never below 1 health",
-	splitroot = "Your race's thorn power has 2 charges. Its cooldown is 60% longer",
+	splitroot = "Your race's thorn power has 2 charges. Its cooldown is 60% longer (sleeps on the magic path)",
 }
 -- a Mod_ key in words: the sentence (number, word), the word when it is more, the word when it is less
 local MOD_WORDS = {

@@ -196,7 +196,7 @@ Rolls.TRAITS = {
 	{ key = "mirrorthorn", name = "Mirror Thorn", tier = "bloom", family = "thorn", pts = 3, live = true, desc = "A perfect parry throws a small barb back, 4 damage", mods = { parryBarb = 4 }, pvp = { parryBarb = 2 } },
 	{ key = "thornmemory", name = "Thorn Memory", tier = "heart", family = "rule", pts = 3, live = true, desc = "After a perfect parry, your next graft fires twice at 50% each (a root or slow graft splits its time, never doubles it)", mods = { graftTwice = 0.5 }, pvp = { graftTwice = 0.4 } },
 	{ key = "emberdebt", name = "Ember Debt", tier = "heart", family = "rule", pts = 3, live = true, desc = "Cast down to -15 Ember. Debt drains 1 health a second until paid, never below 1 health", mods = { emberDebt = 15 } },
-	{ key = "splitroot", name = "Split Root", tier = "heart", family = "rule", pts = 3, live = true, desc = "Your race thorn power has 2 charges. Its cooldown is 60% longer", mods = { thornCharges = 2, thornCool = 1.6 } },
+	{ key = "splitroot", name = "Split Root", tier = "heart", family = "rule", pts = 3, live = true, desc = "Your race thorn power has 2 charges. Its cooldown is 60% longer (sleeps on the magic path)", mods = { thornCharges = 2, thornCool = 1.6 } },
 }
 -- the PvP value of a key whose trait has one (the Mod_ attributes hold the PvE value; the hit reads this on a player)
 Rolls.PVP_MODS = {}

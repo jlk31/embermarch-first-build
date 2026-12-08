@@ -933,7 +933,7 @@ function Card.fromSpell(id, o)
 	end
 	local key = nil
 	for i, slotted in Weave.slotsOf(Players.LocalPlayer) do
-		key = if slotted == id then `{require(ReplicatedStorage.Demo.Keybinds).label("Bank")} Weave, then {require(ReplicatedStorage.Demo.Keybinds).label("Slot" .. i)}` else key
+		key = if slotted ~= id then key elseif Thorn.banksOpen(Players.LocalPlayer) then `{require(ReplicatedStorage.Demo.Keybinds).label("Bank")} Weave, then {require(ReplicatedStorage.Demo.Keybinds).label("Slot" .. i)}` else require(ReplicatedStorage.Demo.Keybinds).label("Slot" .. i) -- (owner 12-08: the Weave is a magician's only bank)
 	end
 	return { id = "spell_" .. id, path = "magic", kicker = "Lantern \u{00B7} Spell", name = row.name, labels = { "Root", "Type" },
 		attribute = if open then table.concat(roots, " + ") else "?", type = if open then table.concat(kinds, " \u{00B7} ") else "?",

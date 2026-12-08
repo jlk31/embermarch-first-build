@@ -41,6 +41,7 @@ local Missiles = require(modules.Missiles) -- (the Grey Lampbearer's Ash Arc)
 local Walls = {}
 Walls.fx = nil :: RemoteEvent?
 Walls.rekit = nil :: ((Player) -> ())? -- the Wall's kit on, or your own back (DemoServer)
+Walls.remember = nil :: ((Player) -> ())? -- the loadout as it stands into the save (DemoServer)
 
 local EMBER = 60 -- everyone's Ember on the way in
 local WARN = 20 -- s before a Wall's limit, its player is told
@@ -1488,6 +1489,9 @@ local function finish(t)
 		player:SetAttribute("WallKit", nil)
 		if t.slept then -- (everything wakes: your race, rolls, Nature, loadout, flasks and Ember)
 			Walls.rekit(player)
+			if Walls.remember then -- (owner 12-08: a magician's emptied thorn slots reach the save on the way out, not at the next spawn)
+				Walls.remember(player)
+			end
 			Combat.wake(player, t.slept)
 		end
 		task.wait(0.6)

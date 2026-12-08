@@ -276,6 +276,14 @@ end
 -- was set there (`fresh`: back to the origin's four). A race (race_lineage_plan 4.1): its one power, in the first
 -- slot of its bank, and nothing else (inside a Wall the kit's one power, the same way)
 local function readyThorn(player: Player, fresh: boolean?)
+	if not Thorn.banksOpen(player) then -- (owner 12-08: no Thorn or Bloom bank on the magic path; remember() then empties the save's slots)
+		for _, bank in Thorn.BANKS do
+			for k = 1, #Thorn.KEYS do
+				player:SetAttribute(Thorn.slotAttr(bank, k), nil)
+			end
+		end
+		return
+	end
 	local origin = originOf(player)
 	local race = Line.gate(player)
 	if race then
@@ -303,7 +311,7 @@ end
 
 -- a power into a slot: it swaps with whatever held it before
 local function setThorn(player: Player, payload: any): boolean
-	if typeof(payload) ~= "table" then
+	if typeof(payload) ~= "table" or not Thorn.banksOpen(player) then -- (owner 12-08: a magician has no thorn slot to fill)
 		return false
 	end
 	local bank, slot, id = payload.bank, payload.slot, payload.id
@@ -473,6 +481,7 @@ Walls.rekit = function(player: Player)
 	readyArts(player)
 	readyThorn(player)
 end
+Walls.remember = remember -- (Walls' leave writes the loadout it woke to)
 
 -- the second death: the save to zero (written before the respawn), the player's mirrors with it
 local function lineEnds(player: Player)
@@ -1817,6 +1826,10 @@ local function onPlayer(player: Player)
 	Progress.mirror(player) -- (realm, eyes and counters from the save, never from the attribute)
 	player:GetAttributeChangedSignal("Star"):Connect(function()
 		applyVitals(player) -- (a Wall's break is felt at once)
+	end)
+	player:GetAttributeChangedSignal("Path"):Connect(function() -- (owner 12-08: choosing magic empties the thorn banks; a freed path fills them again)
+		readyThorn(player)
+		remember(player)
 	end)
 	-- the saved look keeps its origin (spawnBody redresses a choice of another), and the saved loadout comes back
 	local saved = data.choice and data.choice.origin

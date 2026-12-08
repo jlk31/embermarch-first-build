@@ -103,7 +103,7 @@ CardText.KEY = {
 	link_cut = "LMB", link_finish = "3rd LMB", link_step = "A or D + 3rd LMB", link_check = "W + 3rd LMB", link_heavy = "F", link_guard = "RMB on the blow",
 	host_light = "LMB", host_finisher = "3rd LMB", host_heavy = "F", host_riposte = "LMB after a parry",
 	echo = "7", art = "6", path = "Hold E at the altar",
-	weave = "Tab Weave, 1-5 Z X C V cast", host_mote = "A Mote spell", host_ray = "A Ray spell",
+	weave = "1-5 Z X C V cast", host_mote = "A Mote spell", host_ray = "A Ray spell",
 	["magic.t3"] = "Slot keys: strike a foe as the bell rings", ["magic.t4"] = "Slot keys cast, LMB strike",
 	["thorn.t1"] = "Q roll, Space jump", ["thorn.t2"] = "RMB guard and parry", ["sword.t3"] = "RMB parry, B breathe", ["sword.t4"] = "RMB parry, LMB at the glowing pane",
 }

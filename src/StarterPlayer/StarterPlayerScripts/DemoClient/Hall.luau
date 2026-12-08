@@ -239,6 +239,9 @@ end
 -- the slots this body may fill: all nine for the Rootfather's Line, else Art 1 and the first slot of the race power's
 -- bank (race_lineage_plan 4.1: the race's whole thorn bank)
 local function shown(s): boolean
+	if s.kind ~= "art" and not Thorn.banksOpen(player) then
+		return false -- (owner 12-08: no thorn slots on the magic path)
+	end
 	local race = Thorn.raceOf(player)
 	if not race then
 		return true
@@ -487,9 +490,9 @@ BUILD[5] = function() -- Powers
 	end)
 	heading("Your loadout")
 	local echo = Rolls.BY.echo[player:GetAttribute("Echo") or ""]
-	local keys = if UserInputService.KeyboardEnabled then `Thorn powers on your slot keys (Menu, Controls), Bloom powers after {Keybinds.label("Bank")}. ` else ""
+	local keys = if not Thorn.banksOpen(player) then "" elseif UserInputService.KeyboardEnabled then `Thorn powers on your slot keys (Menu, Controls), Bloom powers after {Keybinds.label("Bank")}. ` else ""
 	local own = Rolls.BY.race[Thorn.raceOf(player) or ""]
-	local blood = if own then own.name .. " blood: one thorn power and one Art. " else ""
+	local blood = if own and not Thorn.banksOpen(player) then own.name .. " blood: one Art (the thorn power sleeps on the magic path). " elseif own then own.name .. " blood: one thorn power and one Art. " else "" -- (owner 12-08)
 	Cloth.body(list, { Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = blood .. keys .. `Choose a slot, then a card to put in it. Key {Keybinds.label("Echo")} is your skill: ` .. (echo and echo.name or "none yet. Get one in the Spins tab") .. ".", TextSize = 13, TextColor3 = Cloth.ASH, LayoutOrder = nextOrder() })
 	local grid = Ui.make("Frame", { Name = "Loadout", Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = nextOrder(), Parent = list })
 	Ui.make("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, 52), CellPadding = UDim2.fromOffset(8, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
