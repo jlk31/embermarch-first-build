@@ -50,22 +50,22 @@ local function text(parent: Instance, props): TextLabel
 	props.Parent = parent
 	return Ui.make("TextLabel", props)
 end
-Ui.make("Frame", { Name = "Dim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = INK, BackgroundTransparency = 0.38, BorderSizePixel = 0, Active = true, Parent = gui })
+Ui.make("Frame", { Name = "Dim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = INK, BackgroundTransparency = 0.5, BorderSizePixel = 0, Active = true, Parent = gui }) -- (critic r5 3: the blurred world shows, not a black void)
 image(gui, { Name = "Lamp", Image = PageInk.WASH, ImageColor3 = LAMP, ImageTransparency = 0.2, AnchorPoint = MID, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1700 / 1920, 1100 / 1080) })
 local canvas = Ui.make("Frame", { Name = "Canvas", Size = UDim2.fromOffset(1920, 1080), AnchorPoint = MID, Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Parent = gui })
 local scale = Ui.make("UIScale", { Parent = canvas })
 
 -- the nav: bare words, the active one bone with a brass underline
-local nav = Ui.make("Frame", { Name = "Nav", Position = UDim2.fromOffset(0, 22), Size = UDim2.fromOffset(1920, 48), BackgroundTransparency = 1, Parent = canvas })
+local nav = Ui.make("Frame", { Name = "Nav", Position = UDim2.fromOffset(0, 6), Size = UDim2.fromOffset(1920, 48), BackgroundTransparency = 1, Parent = canvas })
 Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center,
 	Padding = UDim.new(0, 18), SortOrder = Enum.SortOrder.LayoutOrder, Parent = nav })
 local NAV = { { "Ember Core", "core" }, { "Grimoire", nil }, { "Cards", "cards" }, { "Controls", "controls" } }
 for k, item in NAV do
 	if k > 1 then
-		text(nav, { LayoutOrder = k * 2 - 1, Size = UDim2.fromOffset(16, 48), FontFace = TITLE, TextSize = 30, TextColor3 = ASH, TextTransparency = 0.4, Text = "\u{00B7}" })
+		text(nav, { LayoutOrder = k * 2 - 1, Size = UDim2.fromOffset(16, 48), FontFace = TITLE, TextSize = 34, TextColor3 = ASH, TextTransparency = 0.4, Text = "\u{00B7}" })
 	end
 	local b = Ui.make("TextButton", { Name = "Nav_" .. item[1], LayoutOrder = k * 2, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 48), BackgroundTransparency = 1,
-		AutoButtonColor = false, FontFace = TITLE, TextSize = 30, TextColor3 = if item[2] then ASH else BONE, Text = item[1], Parent = nav })
+		AutoButtonColor = false, FontFace = TITLE, TextSize = 34, TextColor3 = if item[2] then ASH else BONE, Text = item[1], Parent = nav })
 	if not item[2] then
 		Ui.make("Frame", { Name = "Under", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = BRASS, BorderSizePixel = 0, Parent = b })
 	else
@@ -84,12 +84,16 @@ for k, item in NAV do
 		end)
 	end
 end
-local sub = text(canvas, { Name = "Sub", Position = UDim2.fromOffset(0, 78), Size = UDim2.fromOffset(1920, 28), FontFace = ITALIC, TextSize = 22, TextColor3 = P.GOLD_LEAF })
+local sub = text(canvas, { Name = "Sub", Position = UDim2.fromOffset(0, 58), Size = UDim2.fromOffset(1920, 32), FontFace = ITALIC, TextSize = 28, TextColor3 = P.GOLD_LEAF })
 
 -- the book, flat (critic r2 8, as cinematic_codex.png): one oak cover with its gold filigree under both leaves, a drop
 -- shadow, leaves of the glyph-scattered leaf map dimmed to 0.86 with a vellum wash that leaves the edges burnt, and a
 -- dark gutter down the spine
-local book = Ui.make("Frame", { Name = "Book", Position = UDim2.fromOffset(260, 112), Size = UDim2.fromOffset(1400, 760), BackgroundTransparency = 1, Parent = canvas })
+-- (critic r5 3) 1460 x 793 on the canvas: 76% of a 16:9 screen's width (the design is 1400 x 760, scaled from its top centre)
+local BOOK_K = 1460 / 1400
+local book = Ui.make("Frame", { Name = "Book", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(960, 94), Size = UDim2.fromOffset(1400, 760), BackgroundTransparency = 1, Parent = canvas })
+Ui.make("UIScale", { Scale = BOOK_K, Parent = book })
+local FOOT_Y = math.floor(94 + 754 * BOOK_K) -- (the gutter's foot: the design's 866 - 112)
 image(book, { Name = "Shadow", Image = PageInk.WASH, ImageColor3 = Color3.new(), ImageTransparency = 0.2, AnchorPoint = MID, Position = UDim2.new(0.5, 14, 0.5, 26), Size = UDim2.new(1, 120, 1, 120) })
 -- (critic r3 8) the crop starts at the gold border (atlas 16..369 x 16..497): no flat brown slab round the book
 image(book, { Name = "Cover", Image = PageInk.ATLAS, ImageRectOffset = Vector2.new(15, 15), ImageRectSize = Vector2.new(356, 484), ScaleType = Enum.ScaleType.Stretch, Size = UDim2.fromOffset(1400, 760) })
@@ -112,27 +116,29 @@ local function soft(c: Color3): Color3 -- (critic r2 6: the silks at 0.8 of the 
 	local h, sat, v = c:ToHSV()
 	return Color3.fromHSV(h, sat * 0.8, v)
 end
+-- (r5) a laid silk is clamped like the 3D one: from 8 px under the leaves' top (y 142) down to the gutter foot (866)
+local LAID_TOP = math.floor(94 + 38 * BOOK_K)
 local laidL = {}
 for k = 1, 2 do
 	laidL[k] = image(canvas, { Name = "Laid" .. k, Image = RIB_TEX, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(10, 60), AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromOffset(960, 130), Size = UDim2.fromOffset(10, 726), Visible = false })
+		Position = UDim2.fromOffset(960, LAID_TOP), Size = UDim2.fromOffset(10, FOOT_Y - LAID_TOP), Visible = false })
 end
 -- the rail: nine key tabs, each on its own silk from the gutter's foot
 local tabs = {}
 for i = 1, 9 do
 	local x = 490 + (i - 1) * 106
 	local b = Ui.make("ImageButton", { Name = "Tab" .. i, Image = PageInk.LEAF, ImageRectOffset = Vector2.new(286, 2), ImageRectSize = Vector2.new(196, 252), BackgroundTransparency = 1,
-		AutoButtonColor = false, Position = UDim2.fromOffset(x, 916), Size = UDim2.fromOffset(92, 108), ZIndex = 3, Parent = canvas })
+		AutoButtonColor = false, Position = UDim2.fromOffset(x, FOOT_Y + 36), Size = UDim2.fromOffset(92, 128), ZIndex = 3, Parent = canvas })
 	local holder = Ui.make("Frame", { Name = "Holder", AnchorPoint = MID, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(134, 192), BackgroundTransparency = 1, Parent = b })
-	Ui.make("UIScale", { Scale = 108 / 192, Parent = holder })
-	local foot = Vector2.new(960 + (i - 5) * 2, 866) -- (close at the foot: the silks overlap there)
-	local top = Vector2.new(x + 46, 916)
+	Ui.make("UIScale", { Scale = 128 / 192, Parent = holder })
+	local foot = Vector2.new(960 + (i - 5) * 2, FOOT_Y) -- (close at the foot: the silks overlap there)
+	local top = Vector2.new(x + 46, FOOT_Y + 36)
 	local d = top - foot
 	local rib = image(canvas, { Name = "Ribbon" .. i, Image = RIB_TEX, ImageColor3 = soft(P.DYES[i]), ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(10, 60), AnchorPoint = MID,
 		Position = UDim2.fromOffset((foot.X + top.X) / 2, (foot.Y + top.Y) / 2), Size = UDim2.fromOffset(10, d.Magnitude), Rotation = -math.deg(math.atan2(d.X, d.Y)), ZIndex = 2 })
 	tabs[i] = { b = b, holder = holder, rib = rib }
 end
-local hint = text(canvas, { Name = "Hint", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(960, 1036), Size = UDim2.fromOffset(1200, 26), FontFace = ITALIC, TextSize = 20,
+local hint = text(canvas, { Name = "Hint", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(960, FOOT_Y + 166), Size = UDim2.fromOffset(1400, 30), FontFace = ITALIC, TextSize = 24,
 	TextColor3 = P.BONE_INK, Text = "" })
 
 ----- state and drawing -----
@@ -215,7 +221,7 @@ draw = function()
 		l.Visible = i ~= nil
 		if i then
 			l.ImageColor3 = soft(P.DYES[i])
-			l.Position = UDim2.fromOffset(960 + (if #keys >= 2 then (k == 1 and -6 or 6) else 0), 130)
+			l.Position = UDim2.fromOffset(960 + (if #keys >= 2 then (k == 1 and -6 or 6) else 0), LAID_TOP)
 		end
 	end
 	local star = player:GetAttribute("Star") or 0
@@ -346,7 +352,7 @@ function Codex.open()
 	fit()
 	gui.DisplayOrder = 21
 	gui.Enabled = true
-	BookView.hideChrome(true) -- (critic r2 8: the DEV badge, Menu M and the Weave bar step aside)
+	BookView.hideChrome(true, "codex") -- (critic r2 8: the DEV badge, Menu M and the Weave bar step aside)
 	blur = Instance.new("BlurEffect")
 	blur.Name, blur.Size = "CodexBlur", 12
 	blur.Parent = workspace.CurrentCamera
@@ -363,7 +369,7 @@ function Codex.close()
 	open = false
 	Weave.codexOpen = false
 	gui.Enabled = false
-	BookView.hideChrome(false)
+	BookView.hideChrome(false, "codex")
 	if blur then
 		blur:Destroy()
 		blur = nil

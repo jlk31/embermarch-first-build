@@ -21,9 +21,10 @@ This repository is the exported game code (Rojo layout, `src/`). Every statement
 13. [Menu, HUD and UI](#menu-hud-and-ui)
 14. [Developer panel](#developer-panel)
 15. [Performance](#performance)
-16. [Edit-time developer tools](#edit-time-developer-tools)
-17. [Code layout](#code-layout)
-18. [Not included](#not-included)
+16. [Performance and streaming](#performance-and-streaming)
+17. [Edit-time developer tools](#edit-time-developer-tools)
+18. [Code layout](#code-layout)
+19. [Not included](#not-included)
 
 ## Controls
 
@@ -578,7 +579,7 @@ Nine more rows have no `live` flag (for example Coal Bulwark and Noonburst); the
 
 #### Grimoire: reading view and codex
 
-`ReplicatedStorage/Demo/Grimoire.luau`, `DemoClient/Grimoire.luau`, `DemoClient/BookView.luau`, `ReaderRig.luau`, `PageInk.luau`, `Codex.luau` and `Menu.luau`.
+`ReplicatedStorage/Demo/Grimoire.luau`, `DemoClient/Grimoire.luau` (readDress: the body book), `DemoClient/BookView.luau`, `ReaderRig.luau`, `PageInk.luau`, `Codex.luau` and `Menu.luau`.
 
 Magicians carry a grimoire. Press **J** to take it out and **L** to read it; open the **Menu (M) > Grimoire** for the codex. Slots are bound through the existing validated server remote (`SetWeave`), so nothing about the server changed: 9 slots, the slot cap is set by realm, and slots can't be set in a Wall or a fight.
 
@@ -588,7 +589,9 @@ Magicians carry a grimoire. Press **J** to take it out and **L** to read it; ope
 
 **Reading view (L)**
 
-- **The shot:** a front three-quarter two-shot. Your character stays whole and fully opaque on the left of the frame. The old see-through body code is deleted. A real book floats beside you, held up by a thin gold stem of light. Your hand is out, palm up, with a gold thread running to the book's near corner.
+- **The shot:** a front three-quarter two-shot. Your character stays whole and fully opaque on the left of the frame. The book stands open on a small lectern in front of you, about 2.6 studs from your chest, and turns its pages toward you and the camera. The spread fills at least 45% of the screen width. At 1080p the titles are about 54 to 65 px and the body text at least 22 px.
+- **Floor rune.** A lantern-gold rune about 4 studs wide sits on the ground at the foot of the lectern. It is dim, with gold lettering.
+- **One layout per open.** The view never flips mid-read. A mirrored shot is only chosen when the book opens.
 - **One spread per spell.** The spread you are on is your pick.
   - The left page (verso) shows a live flipbook miniature of the spell and its epigraph.
   - The right page (recto) shows the title with its drop cap, the form line (only once you know it), the effect, the tie line ("Tied to ribbon Z"), a red wax seal for each key it sits on, and a margin note for the server's replies.
@@ -601,11 +604,11 @@ Magicians carry a grimoire. Press **J** to take it out and **L** to read it; ope
   - A slot key, a click on a tab, or a right-click on a tab ties or unties a spell.
   - The fore-edge tabs (Index, Ember, Sun, Woven) jump between chapters.
   - One hint line under the tabs says what the next click does.
-- **Closing.** The book closes on L, a hit (a hard 0.15 s cut), M, unequipping, Downed, a Wall trial, or death.
-- **Fallbacks.** If a wall, or another player, blocks the shot, the view mirrors. If the mirror is blocked too, it refuses with "Find open ground to read."
-- **What other players see:** only the small book and the reading pose, never your view.
-- **Star 8:** a slow gold halo with the spells' constellation appears behind the book only.
-- **Checks:** a layout check every 0.5 s keeps the reader, book, tabs, ribbons, stem, laid ribbons and hint from overlapping. The same maths is checked at load at 16:9, 16:10, 21:9 and 4:3, both normal and mirrored.
+- **Closing.** The book closes on L, **J** (the grimoire goes away on the spot), a hit (a hard 0.15 s cut), M, unequipping, Downed, a Wall trial, or death.
+- **Fallbacks.** If a wall, or another player, blocks the shot when you open the book, the view mirrors. If the mirror is blocked too, it refuses with "Find open ground to read."
+- **What other players see:** your reading pose, with the body book shrunk to 0.7 and held open in front of you. It shows parchment pages with ink: your first spell and the list of tied slots. They never see your view. Everything is restored when you close the book. (Animations: GrimRead 84091590544530 and GrimRead_M 134147855862762.)
+- **Star 8:** clearly a higher tier. The lectern board is gilt in gold leaf, the rune is brighter and its ring turns, and a larger, slow gold halo with the spells' constellation shows behind the book.
+- **Checks:** a layout check every 0.5 s keeps the reader, book, tabs, ribbons, stem, laid ribbons and hint from overlapping. The same maths is checked at load at 16:9, 16:10, 21:9, 4:3 and the 545×561 test window, both normal and mirrored. It asserts that no ink is hidden, the spread is at least 45% of the width at 16:9, and the body and book stay apart.
 
 **Codex (Menu > Grimoire)**
 
@@ -815,6 +818,13 @@ The footer shows the server pulse, your FPS and the `Perf` report.
 - At tier 1 the client turns off sun shadows (at most once per session, never in Studio).
 - Per-frame work connects through `Perf.hook`, which records each hook's cost in ms (`Perf.cost`).
 - Also: `Wind` updates 10 times a second; `FaceRig` animates on an overlay part; `Boot` preloads in chunks; `AI` sleeps agents with no player within 260 studs; enemy models stream atomically (`ModelStreamingMode.Atomic`).
+
+## Performance and streaming
+
+- **Animations stay off clients.** `ReplicatedStorage.Demo.Animations` held about 274k KeyframeSequence instances (about 1 GB on every client). `DemoServer` moves it off clients at server start: in Studio it goes to `ServerStorage.DemoAnimations` for the dev tools, and live servers delete it. Clips play from their published ids (all 389 are in `ANIM_IDS`).
+- **StreamingEnabled** is on (min radius 128, target 384, opportunistic stream-out). Player bodies and Wall and Crossing rooms stream atomically; the Gallery and the Hall are persistent. The server calls `RequestStreamAroundAsync` before moves (spawn, Walls, GoServer) and re-checks the player and body after the wait.
+- **Streaming fixes:** `AnimMirror` stops and destroys a mirrored body's tracks when it streams out (the engine reuses the same Animator); a sword court that streams in late draws only its remaining time; HUD prompts that stream out are cleaned up.
+- **Result:** about 1.1 GB less private memory per client (about 29%) in a 2-player test. Join time is unchanged.
 
 ## Edit-time developer tools
 

@@ -190,7 +190,11 @@ end)
 
 RunService.Heartbeat:Connect(function()
 	for character, m in mirrors do
-		if not character.Parent then
+		if not character.Parent then -- (streamed out or gone: its tracks go too, or a stream-in loads a second set on the same Animator)
+			for _, t in m.tracks do
+				t:Stop(0)
+				t:Destroy()
+			end
 			mirrors[character] = nil
 			continue
 		end

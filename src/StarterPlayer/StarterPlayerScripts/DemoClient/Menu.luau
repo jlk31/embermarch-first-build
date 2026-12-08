@@ -274,6 +274,60 @@ end)
 local grimoirePage, grimoireRefresh = Weave.grimoirePage(page)
 local grimoireButton = Cloth.button(page, "Grimoire", { Name = "Grimoire", Size = UDim2.fromOffset(130, 32), Position = UDim2.new(1, -146, 0, 14), ZIndex = 7, Visible = false })
 local reading = false -- (the book is open: L, below; grimoirePage stays hidden as the data's owner)
+-- (critic r5 4) the grimoire's way in has no black panel and no boxed buttons: on the lantern path the Ember Core page is
+-- bare Fondamento on the dimmed, blurred world, and Grimoire and Back are bare words (the sword path keeps its panel)
+-- (critic r6 4) the world dimmed to 0.2 and blurred to 20 behind it: no sign or banner reads through the Core
+local coreDim = Ui.make("Frame", { Name = "CoreDim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = INK, BackgroundTransparency = 0.2, BorderSizePixel = 0, Visible = false, ZIndex = 0, Parent = gui })
+local coreBlur: BlurEffect? = nil
+-- (critic r6 4) an ink wash under the Core's words, its edges burnt away into the dim, a faint leaf in it
+local coreWash = Ui.make("ImageLabel", { Name = "CoreWash", BackgroundTransparency = 1, Image = "rbxassetid://109937142716352", ImageColor3 = Color3.fromRGB(34, 24, 16),
+	ImageTransparency = 0.05, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 220, 1, 180), ZIndex = 0, Visible = false, Parent = page })
+Ui.make("ImageLabel", { Name = "Leaf", BackgroundTransparency = 1, Image = "rbxassetid://76583995047883", ImageRectOffset = Vector2.new(286, 2), ImageRectSize = Vector2.new(196, 252),
+	ScaleType = Enum.ScaleType.Stretch, ImageColor3 = Color3.fromRGB(120, 86, 52), ImageTransparency = 0.88, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.7, 0.72), ZIndex = 0, Parent = coreWash })
+local coreHidden = false
+local function bareCore()
+	local magic = player:GetAttribute("Path") == "magic"
+	local on = magic and page.Visible
+	page.BackgroundTransparency = if magic then 1 else 0
+	local stroke = page:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Enabled = not magic
+	end
+	title.TextSize = if magic then 44 else 32
+	for _, b in { grimoireButton, pageBack } do
+		local plate = b:FindFirstChildOfClass("ImageLabel")
+		if plate then
+			plate.Visible = not magic
+		end
+		local l = b:FindFirstChildOfClass("TextLabel")
+		if l then
+			if magic then
+				l.FontFace, l.TextSize = TITLE_FONT, 26
+			else
+				l.Font, l.TextSize = Ui.SERIF_BOLD, 15
+			end
+		end
+	end
+	coreDim.Visible = on
+	coreWash.Visible = on
+	if on ~= coreHidden then -- (the key bar, the standard and the world's signs step aside while it is up)
+		coreHidden = on
+		require(modules.BookView).hideChrome(on, "core")
+	end
+	if on and not coreBlur then
+		local bl = Instance.new("BlurEffect")
+		bl.Name, bl.Size = "CoreBlur", 20
+		bl.Parent = workspace.CurrentCamera
+		coreBlur = bl
+	elseif not on and coreBlur then
+		coreBlur:Destroy()
+		coreBlur = nil
+	end
+end
+page:GetPropertyChangedSignal("Visible"):Connect(bareCore)
+player:GetAttributeChangedSignal("Path"):Connect(bareCore)
+bareCore()
 -- (grimoire_hybrid_spec 12) the Grimoire is the codex: the book drawn flat over the dimmed world (DemoClient.Codex)
 local Codex = require(modules.Codex)
 Codex.refresh = grimoireRefresh
@@ -583,6 +637,8 @@ end)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and Keybinds.is(input.KeyCode, "Menu") and not UserInputService:GetFocusedTextBox() then
 		toggle()
+	elseif reading and Keybinds.is(input.KeyCode, "Grimoire") and not UserInputService:GetFocusedTextBox() then
+		closeBook() -- (critic r7 6: J puts the grimoire away mid-read: the hard cut, as a hit; the reader is gone this frame)
 	elseif Keybinds.is(input.KeyCode, "Read") and not processed and not UserInputService:GetFocusedTextBox() then
 		if reading then
 			BookView.fold(closeBook) -- (the pages fold back into the block, then it shuts; any other close is at once)

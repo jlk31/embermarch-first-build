@@ -1548,6 +1548,11 @@ local function cross(t)
 	room:PivotTo(slotCFrame(t.slot))
 	room.Parent = workspace
 	pcall(player.RequestStreamAroundAsync, player, room.Entry.Position, 5)
+	if not player.Parent or player.Character ~= body or hum.Health <= 0 then -- (gone, dead or moved on in that wait: the Hedge's links are already cut)
+		room:Destroy()
+		finish(t)
+		return
+	end
 	local c = { player = player, key = "choice", row = WALLS.choice, room = room, slot = t.slot, body = body, home = t.home,
 		foes = {}, links = {}, scars = 0, t0 = clock(), slept = t.slept, passed = t.passed } -- (passed: the Hedge's "seen" on the way home)
 	trials[player] = c
@@ -1923,9 +1928,11 @@ function Walls.devLeave(player: Player): (boolean, string)
 	end
 	if root and v.body == player.Character and player.Parent then
 		pcall(player.RequestStreamAroundAsync, player, v.home.Position, 5)
-		v.body:PivotTo(v.home)
-		root.Anchored = false
-		root.AssemblyLinearVelocity = Vector3.zero
+		if v.body == player.Character and player.Parent then -- (still here after that wait)
+			v.body:PivotTo(v.home)
+			root.Anchored = false
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
 	end
 	if player.Parent then
 		player:SetAttribute("DevAway", nil)

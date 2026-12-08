@@ -77,16 +77,27 @@ local function image(parent: Instance, props): ImageLabel
 	props.Parent = parent
 	return Ui.make("ImageLabel", props)
 end
+-- (critic r6 6) the largest size from hi down to lo at which s wraps into w x h
+local function fit(s: string, hi: number, lo: number, font: Enum.Font, w: number, h: number): number
+	local size = hi
+	while size > lo and TextService:GetTextSize(s, size, font, Vector2.new(w, 1e4)).Y > h do
+		size -= 2
+	end
+	return size
+end
+PageInk.fit = fit
 local function rule(parent: Instance, color: Color3, transparency: number, props): ImageLabel
 	props.Image, props.ScaleType, props.SliceCenter = Cloth.ART.rule, Enum.ScaleType.Slice, RULE_SLICE
 	props.ImageColor3, props.ImageTransparency = color, transparency
 	return image(parent, props)
 end
 PageInk.rule = rule
--- (critic r3 1) clean vellum under a block of ink: the soft wash 9-sliced, so its core is flat and only the rim fades
+-- (critic r3 1) clean vellum under a block of ink: the soft wash 9-sliced, so its core is flat and only the rim fades.
+-- (r5) softer: @0.2 with a wider fading rim (SliceScale 1.3), so it reads as vellum, not a light bar
+PageInk.WASH_T = 0.2
 local function wash(parent: Instance, x: number, y: number, w: number, h: number, name: string?): ImageLabel
-	return image(parent, { Name = name or "Under", Image = PageInk.WASH, ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(30, 30, 34, 34), SliceScale = 0.8,
-		ImageColor3 = P.PARCH_LIGHT, ImageTransparency = 0.08, Position = UDim2.fromOffset(x - 24, y - 20), Size = UDim2.fromOffset(w + 48, h + 40), ZIndex = 0 })
+	return image(parent, { Name = name or "Under", Image = PageInk.WASH, ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(30, 30, 34, 34), SliceScale = 1.3,
+		ImageColor3 = P.PARCH_LIGHT, ImageTransparency = PageInk.WASH_T, Position = UDim2.fromOffset(x - 24, y - 20), Size = UDim2.fromOffset(w + 48, h + 40), ZIndex = 0 })
 end
 PageInk.wash = wash
 local function inkW(s: string, size: number, font: Enum.Font): number
@@ -145,9 +156,14 @@ end
 local function seal(parent: Instance, i: number, size: number, at: UDim2, letter: number): ImageLabel
 	local s = image(parent, { Name = "Seal" .. i, Image = Cloth.ART.seal, AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(size, size) })
 	Ui.make("UIScale", { Parent = s })
-	wax(s, P.DYES[i]:Lerp(P.SEAL_TINT, 0.45))
+	-- (r5) the wax keeps its ribbon's hue (lerping green or yellow toward red made olive and brown): only saturation and
+	-- value are pulled into a wax range; a light (gold) wax takes iron letters
+	local hh, ss, vv = P.DYES[i]:ToHSV()
+	local col = Color3.fromHSV(hh, math.clamp(ss * 1.1, 0.55, 0.85), math.clamp(vv, 0.5, 0.78))
+	wax(s, col)
+	local light = vv > 0.7
 	-- (Merriweather bold: Fondamento's 1 read as an L at 1080p, and L is the read key)
-	text(s, { Size = UDim2.fromScale(1, 1), FontFace = Font.new(SERIF.Family, Enum.FontWeight.Bold), TextSize = letter, TextColor3 = P.BONE_INK, TextStrokeColor3 = P.INK_IRON, TextStrokeTransparency = 0.4, ZIndex = 2, Text = Keybinds.label("Slot" .. i) })
+	text(s, { Size = UDim2.fromScale(1, 1), FontFace = Font.new(SERIF.Family, Enum.FontWeight.Bold), TextSize = letter, TextColor3 = if light then P.INK_IRON else P.BONE_INK, TextStrokeColor3 = if light then P.BONE_INK else P.INK_IRON, TextStrokeTransparency = 0.4, ZIndex = 2, Text = Keybinds.label("Slot" .. i) })
 	return s
 end
 PageInk.seal = seal
@@ -167,10 +183,11 @@ function PageInk.spellVerso(id: string, ctx, n: number)
 	local on = PageInk.known(ctx, id)
 	local t, s8 = ctx.tier, ctx.s8
 	local root = PageInk.rootOf(id)
-	text(f, { Name = "Head", Position = UDim2.fromOffset(56, 40), Size = UDim2.fromOffset(480, 32), FontFace = TITLE, TextSize = 24, TextColor3 = P.INK_FADED,
+	text(f, { Name = "Head", Position = UDim2.fromOffset(56, 36), Size = UDim2.fromOffset(488, 48), FontFace = TITLE, TextSize = 40, TextColor3 = P.INK_FADED,
 		Text = `{string.upper(if root == "woven" then "Woven" else Shared.ROOT_NAME[root] or root)} \u{2009}\u{00B7}\u{2009} {ROMAN[n] or n}` })
-	wash(f, 300 - inkW(string.upper(Shared.ROOT_NAME[root] or root) .. " . iii", 24, Enum.Font.Fondamento) / 2, 40, inkW(string.upper(Shared.ROOT_NAME[root] or root) .. " . iii", 24, Enum.Font.Fondamento), 32)
-	local mini = Ui.make("Frame", { Name = "Mini", Position = UDim2.fromOffset(100, 110), Size = UDim2.fromOffset(400, 400), BackgroundTransparency = 1, ClipsDescendants = true, Parent = f })
+	local headW = inkW(string.upper(Shared.ROOT_NAME[root] or root) .. " . iii", 40, Enum.Font.Fondamento)
+	wash(f, 300 - headW / 2, 36, headW, 48)
+	local mini = Ui.make("Frame", { Name = "Mini", Position = UDim2.fromOffset(100, 104), Size = UDim2.fromOffset(400, 400), BackgroundTransparency = 1, ClipsDescendants = true, Parent = f })
 	-- (critic r2 2) a warm ground under the flipbook: the leaf at PARCH_EDGE's value (the cover crop at 90,70,50 was near black)
 	image(mini, { Name = "Ground", Image = PageInk.LEAF, ImageRectOffset = PageInk.LEAF_RECT[1], ImageRectSize = PageInk.LEAF_RECT[2], ImageColor3 = rgb(190, 172, 158),
 		ScaleType = Enum.ScaleType.Stretch, Size = UDim2.fromScale(1, 1), ImageTransparency = if on then 0 else 0.3 })
@@ -191,10 +208,11 @@ function PageInk.spellVerso(id: string, ctx, n: number)
 	for _, r in { { 0.5, 0, 1, 0 }, { 0.5, 1, 1, 0 }, { 0, 0.5, 1, 90 }, { 1, 0.5, 1, 90 } } do
 		rule(mini, frameInk, if on then 0 else 0.4, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(r[1], r[2]), Size = UDim2.fromOffset(400, 6), Rotation = r[4] })
 	end
-	wash(f, 56, 548, 480, 64)
-	text(f, { Name = "Epigraph", Position = UDim2.fromOffset(56, 540), Size = UDim2.fromOffset(480, 80), FontFace = ITALIC, TextSize = 26, TextColor3 = P.INK_FADED,
-		Text = if on then `\u{201C}{PageInk.EPIGRAPH[id] or ""}\u{201D}` else `Opens at Star {row.opens}`, TextTransparency = if on then 0 else 0.3 })
-	text(f, { Name = "Folio", Position = UDim2.fromOffset(56, 680), Size = UDim2.fromOffset(120, 28), FontFace = SERIF, TextSize = 22, TextColor3 = P.INK_FADED, Text = ROMAN[n] or tostring(n), TextXAlignment = Enum.TextXAlignment.Left })
+	local epi = if on then `\u{201C}{PageInk.EPIGRAPH[id] or ""}\u{201D}` else `Opens at Star {row.opens}`
+	wash(f, 56, 530, 488, 124)
+	text(f, { Name = "Epigraph", Position = UDim2.fromOffset(56, 522), Size = UDim2.fromOffset(488, 136), FontFace = ITALIC, TextSize = fit(epi, 40, 30, Enum.Font.Merriweather, 488, 130), TextColor3 = P.INK_FADED,
+		Text = epi, TextTransparency = if on then 0 else 0.3 })
+	text(f, { Name = "Folio", Position = UDim2.fromOffset(56, 676), Size = UDim2.fromOffset(120, 34), FontFace = SERIF, TextSize = 28, TextColor3 = P.INK_FADED, Text = ROMAN[n] or tostring(n), TextXAlignment = Enum.TextXAlignment.Left })
 	return f, h
 end
 
@@ -209,28 +227,34 @@ function PageInk.spellRecto(id: string, ctx, n: number)
 	local root = PageInk.rootOf(id)
 	-- the drop cap is one label with its word: it can never come loose of it
 	local first, rest = string.sub(row.name, 1, 1), string.sub(row.name, 2)
-	wash(f, 56, 70, math.min(488, inkW(row.name, 72, Enum.Font.Fondamento)), 90)
-	text(f, { Name = "Title", RichText = true, Position = UDim2.fromOffset(56, 40), Size = UDim2.fromOffset(480, 120), FontFace = TITLE, TextSize = 64, TextColor3 = P.INK_IRON,
+	-- (critic r6 6) in the held book the title is as large as the line allows (to 110), its cap 1.45 of it
+	local ts = if sg then 64 else math.min(110, math.floor(64 * 488 / math.max(1, inkW(row.name, 64, Enum.Font.Fondamento) * 1.12)))
+	local ty = if sg then 40 else 28
+	wash(f, 56, ty + 30, math.min(488, inkW(row.name, ts * 1.12, Enum.Font.Fondamento)), if sg then 90 else 120)
+	text(f, { Name = "Title", RichText = true, Position = UDim2.fromOffset(56, ty), Size = UDim2.fromOffset(488, if sg then 120 else 150), FontFace = TITLE, TextSize = ts, TextColor3 = P.INK_IRON,
 		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom, TextWrapped = false, TextTransparency = fade,
-		Text = `<font size="96" color="{hex(PageInk.capInk(id))}">{first}</font>{rest}` })
+		Text = `<font size="{math.floor(ts * (if sg then 1.5 else 1.45))}" color="{hex(PageInk.capInk(id))}">{first}</font>{rest}` })
 	if t >= 3 or s8 then
-		rule(f, P.GOLD_LEAF, 0.2, { Position = UDim2.fromOffset(56, 162), Size = UDim2.fromOffset(288, 3) })
+		rule(f, P.GOLD_LEAF, 0.2, { Position = UDim2.fromOffset(56, ty + 122 + (if sg then 0 else 30)), Size = UDim2.fromOffset(288, 3) })
 	end
+	local FY, FS, RY = if sg then 172 else 186, if sg then 30 else 42, if sg then 218 else 240 -- (the form line, its size, the gold rule under it)
 	local def = Card.fromSpell(id, Weave.stateOf(id)) or { attribute = "?", type = "?", effect = "" }
 	-- (critic r3 5) the form line only when it is known: never a "?" on the page
 	local form = if on and def.attribute ~= "?" and def.type ~= "?" then `{def.attribute} \u{00B7} {def.type}` else ""
 	if form ~= "" then
-		wash(f, 56, 172, math.min(480, inkW(form, 30, Enum.Font.Merriweather)), 34)
+		wash(f, 56, FY, math.min(488, inkW(form, FS, Enum.Font.Merriweather)), FS + 6)
 	end
 	local eff = if on then def.effect or "" else ""
+	local EY, EH = if sg then 396 else 254, if sg then 132 else 290
+	local ES = if sg then 28 else fit(eff, 64, 40, Enum.Font.Merriweather, 488, math.floor(EH / 1.15))
 	if eff ~= "" then
-		local fx = TextService:GetTextSize(eff, if sg then 28 else 34, Enum.Font.Merriweather, Vector2.new(488, 1000))
-		wash(f, 56, if sg then 396 else 250, fx.X, math.min(fx.Y * 1.15, if sg then 132 else 230))
+		local fx = TextService:GetTextSize(eff, ES, Enum.Font.Merriweather, Vector2.new(488, 1000))
+		wash(f, 56, EY, fx.X, math.min(fx.Y * 1.15, EH))
 	end
 	-- (Card hides the root and form until Studied or Grasped: the page is no answer sheet)
-	text(f, { Name = "Form", Position = UDim2.fromOffset(56, 172), Size = UDim2.fromOffset(480, 34), FontFace = ITALIC, TextSize = 30, TextColor3 = P.INK_FADED,
+	text(f, { Name = "Form", Position = UDim2.fromOffset(56, FY), Size = UDim2.fromOffset(488, FS + 6), FontFace = ITALIC, TextSize = FS, TextColor3 = P.INK_FADED,
 		TextXAlignment = Enum.TextXAlignment.Left, Text = form, TextTransparency = fade })
-	rule(f, P.GOLD_LEAF, 0.4, { Position = UDim2.fromOffset(56, 218), Size = UDim2.fromOffset(336, 8) })
+	rule(f, P.GOLD_LEAF, 0.4, { Position = UDim2.fromOffset(56, RY), Size = UDim2.fromOffset(336, 8) })
 	if sg then
 		local cell = if root == "sun" then 2 elseif root == "woven" then 3 else 1
 		image(f, { Name = "SigilRing", Image = PageInk.RUNE, ImageRectSize = Vector2.new(512, 512), ImageRectOffset = Vector2.new(512, 512), ImageColor3 = P.GOLD_LEAF,
@@ -238,24 +262,28 @@ function PageInk.spellRecto(id: string, ctx, n: number)
 		image(f, { Name = "Sigil", Image = PageInk.RUNE, ImageRectSize = Vector2.new(512, 512), ImageRectOffset = Vector2.new((cell - 1) % 2 * 512, (cell - 1) // 2 * 512),
 			ImageColor3 = PageInk.capInk(id), ImageTransparency = if on then 0.05 else 0.6, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(300, 308), Size = UDim2.fromOffset(112, 112) })
 	end
-	text(f, { Name = "Effect", Position = UDim2.fromOffset(56, if sg then 396 else 250), Size = UDim2.fromOffset(488, if sg then 132 else 230), FontFace = SERIF, TextSize = if sg then 28 else 34, LineHeight = 1.15, TextColor3 = P.INK_IRON,
+	text(f, { Name = "Effect", Position = UDim2.fromOffset(56, EY), Size = UDim2.fromOffset(488, EH), FontFace = SERIF, TextSize = ES, LineHeight = 1.15, TextColor3 = P.INK_IRON,
 		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = if on then def.effect or "" else "", TextTransparency = fade })
 	local keys = PageInk.keysOf(ctx, id)
-	wash(f, 56, if sg then 538 else 520, 420, 36)
-	text(f, { Name = "Tie", RichText = true, Position = UDim2.fromOffset(56, if sg then 538 else 520), Size = UDim2.fromOffset(488, 36), FontFace = ITALIC, TextSize = 30, TextColor3 = P.INK_FADED,
+	local tieText = if not on then `Opens at Star {row.opens}` elseif #keys > 0 then `Tied to ribbon {keyWords(keys)}` else "Not tied \u{00B7} press a slot key"
+	-- (r5) the tie's wash fits its words (a fixed 420 px read as a light bar)
+	local TS = if sg then 30 else math.min(38, math.floor(38 * 480 / math.max(1, inkW((string.gsub(tieText, "<[^>]+>", "")), 38, Enum.Font.Merriweather) + 8)))
+	local TY = if sg then 538 else 552
+	wash(f, 56, TY, math.min(488, inkW((string.gsub(tieText, "<[^>]+>", "")), TS, Enum.Font.Merriweather) + 8), TS + 6)
+	text(f, { Name = "Tie", RichText = true, Position = UDim2.fromOffset(56, TY), Size = UDim2.fromOffset(488, TS + 6), FontFace = ITALIC, TextSize = TS, TextColor3 = P.INK_FADED,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = if not on then `Opens at Star {row.opens}` elseif #keys > 0 then `Tied to ribbon {keyWords(keys)}` else "Not tied \u{00B7} press a slot key" })
+		Text = tieText })
 	local h = { seals = {} }
 	for k, i in keys do
 		h.seals[i] = seal(f, i, 96, UDim2.fromOffset(470 - (#keys - k) * 60, 630), 44)
 	end
 	h.burst = image(f, { Name = "Burst", Image = PageInk.RUNE, ImageRectSize = Vector2.new(512, 512), ImageColor3 = P.GOLD_LEAF, ImageTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromOffset(470, 630), Size = UDim2.fromOffset(96, 96), ZIndex = 0 })
-	h.noteWash = wash(f, 64, 600, 336, 60, "NoteWash")
+	h.noteWash = wash(f, 64, 604, 336, 64, "NoteWash")
 	h.noteWash.ImageTransparency = 1
-	h.note = text(f, { Name = "Note", Position = UDim2.fromOffset(64, 600), Size = UDim2.fromOffset(336, 60), FontFace = ITALIC, TextSize = 24, TextColor3 = P.INK_FADED,
+	h.note = text(f, { Name = "Note", Position = UDim2.fromOffset(64, 604), Size = UDim2.fromOffset(336, 64), FontFace = ITALIC, TextSize = if sg then 24 else 28, TextColor3 = P.INK_FADED,
 		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, LineHeight = 1, TextTruncate = Enum.TextTruncate.AtEnd, TextTransparency = 1, Text = "" })
-	text(f, { Name = "Folio", Position = UDim2.fromOffset(424, 680), Size = UDim2.fromOffset(120, 28), FontFace = SERIF, TextSize = 22, TextColor3 = P.INK_FADED, Text = ROMAN[n] or tostring(n), TextXAlignment = Enum.TextXAlignment.Right })
+	text(f, { Name = "Folio", Position = UDim2.fromOffset(424, 676), Size = UDim2.fromOffset(120, 34), FontFace = SERIF, TextSize = if sg then 22 else 28, TextColor3 = P.INK_FADED, Text = ROMAN[n] or tostring(n), TextXAlignment = Enum.TextXAlignment.Right })
 	return f, h
 end
 
@@ -371,34 +399,81 @@ function PageInk.study(ctx, on)
 	local f = canvas()
 	local st = Weave.study or { roots = {}, truths = {} }
 	wash(f, 56, 46, 488, 132)
-	wash(f, 56, 204, 488, 110)
-	wash(f, 56, 560, 488, 116)
 	text(f, { Name = "Title", Position = UDim2.fromOffset(56, 40), Size = UDim2.fromOffset(488, 70), FontFace = TITLE, TextSize = 60, TextColor3 = P.INK_IRON, Text = "Study" })
 	text(f, { Position = UDim2.fromOffset(56, 110), Size = UDim2.fromOffset(488, 28), FontFace = ITALIC, TextSize = 22, TextColor3 = P.INK_FADED, Text = "click a word to change it, then press the seal" })
 	local row = ctx.picked and Shared.BY[ctx.picked]
 	text(f, { Name = "Subject", Position = UDim2.fromOffset(56, 146), Size = UDim2.fromOffset(488, 32), FontFace = ITALIC, TextSize = 26, TextColor3 = P.INK_FADED,
 		Text = if row then `Studying: {row.name}` else "Turn to a spell first" })
-	local sentence = Ui.make("Frame", { Name = "Sentence", BackgroundTransparency = 1, Position = UDim2.fromOffset(56, 200), Size = UDim2.fromOffset(488, 220), Parent = f })
-	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder,
+	-- (critic r5 2, as tactile_codex) each blank shows its word in iron ink on a wax underline, the word before it faded
+	-- above and the word after it faded below: a line is 76 tall, the words on its middle
+	-- (critic r6 5) a line is 104: the word's box (about 41) on its middle, the faded words (18) at its edges, 13+ px clear
+	local SY, LINE, GAP, ALT = 172, 104, 12, 18
+	local sentence = Ui.make("Frame", { Name = "Sentence", BackgroundTransparency = 1, Position = UDim2.fromOffset(56, SY), Size = UDim2.fromOffset(488, LINE * 4), Parent = f })
+	Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, 0), SortOrder = Enum.SortOrder.LayoutOrder,
 		VerticalAlignment = Enum.VerticalAlignment.Top, Parent = sentence })
 	local order = 0
+	local lineX, lines = 0, 1 -- (the wrap, counted as the layout will do it, to place what follows)
+	local function lay(w: number)
+		if lineX > 0 and lineX + w + GAP > 487 then -- (each unit carries its GAP as right padding; the layout wraps on that)
+			lines += 1
+			lineX = 0
+		end
+		lineX += w + GAP
+	end
+	local function inkOf(s: string): number
+		return TextService:GetTextSize(s, 34, Enum.Font.Merriweather, Vector2.new(1e4, 1e4)).X
+	end
 	local function word(s: string)
 		order += 1
-		text(sentence, { Text = s, FontFace = SERIF, TextSize = 34, TextColor3 = P.INK_IRON, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 46), TextWrapped = false, LayoutOrder = order })
+		lay(inkOf(s))
+		local l = text(sentence, { Text = s, FontFace = SERIF, TextSize = 34, TextColor3 = P.INK_IRON, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, LINE), TextWrapped = false, LayoutOrder = order })
+		-- (the word space as padding: a layout Padding would also open GAP between the lines)
+		Ui.make("UIPadding", { PaddingRight = UDim.new(0, GAP), Parent = l })
+	end
+	local function nameOf(kind: string, v: string): string
+		return if kind == "root" then Shared.ROOT_NAME[v] or cap(v) else cap(v)
+	end
+	-- the words either side of v in its list (round), skipping the word the other blank of that kind holds
+	local function around(kind: string, k: number, v: string?): (string?, string?)
+		local opts = CHOICES[kind]
+		local list = listOf(st, kind)
+		local other = list and list[if k == 1 then 2 else 1]
+		local free = {}
+		for _, o in opts do
+			if o ~= other then
+				table.insert(free, o)
+			end
+		end
+		local at = v and table.find(free, v)
+		if not at then
+			return free[#free], if #free > 1 then free[1] else nil
+		end
+		local prev, nxt = free[(at - 2) % #free + 1], free[at % #free + 1]
+		return if prev ~= v then prev else nil, if nxt ~= v and nxt ~= prev then nxt else nil
 	end
 	-- (critic r2 8) a blank and the comma or stop after it are one unit: the wrap can never start a line with punctuation
 	local function blank(kind: string, k: number, v: string?, punct: string?)
 		order += 1
-		local label = if v then (if kind == "root" then Shared.ROOT_NAME[v] or cap(v) else cap(v)) else "\u{00B7} \u{00B7} \u{00B7}"
-		local unit = Ui.make("Frame", { Name = `Unit_{kind}{k}`, BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 46), LayoutOrder = order, Parent = sentence })
+		local label = if v then nameOf(kind, v) else "\u{00B7} \u{00B7} \u{00B7}"
+		local unit = Ui.make("Frame", { Name = `Unit_{kind}{k}`, BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, LINE), LayoutOrder = order, Parent = sentence })
 		Ui.make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, Parent = unit })
+		Ui.make("UIPadding", { PaddingRight = UDim.new(0, GAP), Parent = unit })
 		local b = Ui.make("TextButton", { Name = `Blank_{kind}{k}`, Text = label, FontFace = SERIF, TextSize = 34, TextColor3 = if v then P.INK_IRON else P.INK_FADED, BackgroundTransparency = 1,
-			AutoButtonColor = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 46), LayoutOrder = 1, Parent = unit })
+			AutoButtonColor = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, LINE), LayoutOrder = 1, Parent = unit })
+		Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, if punct then 0 else 4), Parent = b }) -- (no space before the comma)
+		lay(inkOf(label) + 4 + (if punct then inkOf(punct) else 4))
 		if punct then
-			text(unit, { Name = "Punct", Text = punct, FontFace = SERIF, TextSize = 34, TextColor3 = P.INK_IRON, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 46), TextWrapped = false, LayoutOrder = 2 })
+			text(unit, { Name = "Punct", Text = punct, FontFace = SERIF, TextSize = 34, TextColor3 = P.INK_IRON, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, LINE), TextWrapped = false, LayoutOrder = 2 })
 		end
 		if v then -- (critic r3 8) a filled blank is underlined in wax: the words you can click
-			Ui.make("Frame", { Name = "Under", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = P.WAX, BorderSizePixel = 0, Parent = b })
+			Ui.make("Frame", { Name = "Under", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 17), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = P.WAX, BorderSizePixel = 0, Parent = b })
+		end
+		local prev, nxt = around(kind, k, v)
+		for side, w in { { 0, prev }, { 1, nxt } } do -- (the faded words either side: the cycle you are on)
+			if w[2] then
+				text(b, { Name = if w[1] == 0 then "Above" else "Below", AnchorPoint = Vector2.new(0.5, w[1]), Position = UDim2.fromScale(0.5, w[1]), Size = UDim2.new(1, 40, 0, ALT),
+					FontFace = ITALIC, TextSize = ALT, TextColor3 = P.INK_FADED, TextTransparency = 0.25, Text = nameOf(kind, w[2]), TextWrapped = false })
+			end
 		end
 		b.MouseButton1Click:Connect(function()
 			on.word(kind, k, 1)
@@ -421,12 +496,19 @@ function PageInk.study(ctx, on)
 		word("and")
 		blank("truth", 2, st.truths[2], ".")
 	end
-	local press = Ui.make("TextButton", { Name = "Seal", Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Position = UDim2.fromOffset(56, 450), Size = UDim2.fromOffset(300, 90), Parent = f })
-	wax(image(press, { Image = Cloth.ART.seal, Position = UDim2.fromOffset(0, 1), Size = UDim2.fromOffset(88, 88) }), P.SEAL_TINT)
-	text(press, { Position = UDim2.fromOffset(104, 0), Size = UDim2.fromOffset(196, 90), FontFace = TITLE, TextSize = 40, TextColor3 = P.INK_IRON, Text = "Study it", TextXAlignment = Enum.TextXAlignment.Left })
+	local PY = SY + lines * LINE + 4 -- (the seal under the last line: 484 for three lines, 588 for four)
+	wash(f, 56, SY, 488, lines * LINE)
+	local press = Ui.make("TextButton", { Name = "Seal", Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Position = UDim2.fromOffset(56, PY), Size = UDim2.fromOffset(300, 68), Parent = f })
+	wax(image(press, { Image = Cloth.ART.seal, Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(64, 64) }), P.SEAL_TINT)
+	text(press, { Position = UDim2.fromOffset(80, 0), Size = UDim2.fromOffset(220, 68), FontFace = TITLE, TextSize = 38, TextColor3 = P.INK_IRON, Text = "Study it", TextXAlignment = Enum.TextXAlignment.Left })
 	press.Activated:Connect(on.seal)
-	text(f, { Position = UDim2.fromOffset(56, 556), Size = UDim2.fromOffset(300, 40), FontFace = TITLE, TextSize = 34, TextColor3 = P.INK_FADED, Text = "Findings", TextXAlignment = Enum.TextXAlignment.Left })
-	rule(f, P.GOLD_LEAF, 0.4, { Position = UDim2.fromOffset(56, 596), Size = UDim2.fromOffset(240, 4) })
+	local FY = PY + 72 -- (the findings: a heading and its rule when there is room, the rows alone with four lines)
+	if lines <= 3 then
+		text(f, { Position = UDim2.fromOffset(56, FY), Size = UDim2.fromOffset(300, 36), FontFace = TITLE, TextSize = 32, TextColor3 = P.INK_FADED, Text = "Findings", TextXAlignment = Enum.TextXAlignment.Left })
+		rule(f, P.GOLD_LEAF, 0.4, { Position = UDim2.fromOffset(56, FY + 36), Size = UDim2.fromOffset(240, 4) })
+		FY += 44
+	end
+	wash(f, 56, FY, 488, 66)
 	local shown = 0
 	for i, key in Shared.CODEX do
 		local r = Weave.codexRows and Weave.codexRows[i]
@@ -435,12 +517,12 @@ function PageInk.study(ctx, on)
 		end
 		local col, line = shown // 2, shown % 2
 		shown += 1
-		text(f, { Position = UDim2.fromOffset(56 + col * 244, 608 + line * 32), Size = UDim2.fromOffset(236, 30), FontFace = SERIF, TextSize = 24, RichText = true,
+		text(f, { Position = UDim2.fromOffset(56 + col * 244, FY + line * 32), Size = UDim2.fromOffset(236, 30), FontFace = SERIF, TextSize = 24, RichText = true,
 			TextColor3 = if r.found then P.INK_IRON else P.INK_FADED, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false,
 			Text = if r.found then `<font color="{hex(P.WAX)}">\u{2022}</font> {r.text}` else string.gsub(r.text, "%s+%?$", "") .. " ?" })
 	end
 	-- (the server's word on a Study: beside the seal, as the spell recto's margin note)
-	local note = text(f, { Name = "Note", Position = UDim2.fromOffset(364, 462), Size = UDim2.fromOffset(180, 72), FontFace = ITALIC, TextSize = 24, TextColor3 = P.INK_FADED,
+	local note = text(f, { Name = "Note", Position = UDim2.fromOffset(364, PY - 2), Size = UDim2.fromOffset(180, 72), FontFace = ITALIC, TextSize = 24, TextColor3 = P.INK_FADED,
 		TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextTransparency = 1, Text = "" })
 	return f, { note = note }
 end
@@ -456,9 +538,9 @@ function PageInk.tab(i: number, ctx)
 		-- (r3: Star 8's gold key letter read about 1.5:1 on the leaf; iron ink at every tier)
 		TextColor3 = if row then P.INK_IRON else P.INK_FADED, TextTransparency = if row then 0 elseif capped then 0.6 else 0.4, Text = letter })
 	local r = PageInk.capRealm(i)
-	wash(f, 24, 110, 86, 52)
-	text(f, { Name = "Name", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromOffset(126, 64), FontFace = if row then SERIF else ITALIC,
-		TextSize = if row then 26 elseif capped then 22 else 24, TextColor3 = if row then P.INK_IRON else P.INK_FADED,
+	wash(f, 8, 102, 118, 80)
+	text(f, { Name = "Name", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.745), Size = UDim2.fromOffset(134, 90), FontFace = if row then TITLE else ITALIC,
+		TextSize = if row then 36 else 34, LineHeight = 0.9, TextColor3 = if row then P.INK_IRON else P.INK_FADED,
 		Text = if row then row.name elseif capped then (if r then `Star {r}` else "sealed") else "empty" })
 	return f, {}
 end

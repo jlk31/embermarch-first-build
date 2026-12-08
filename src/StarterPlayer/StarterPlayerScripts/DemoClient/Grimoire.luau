@@ -73,6 +73,104 @@ local function setLook(entry, tier: number)
 	end
 end
 
+-- (critic r7 4) a book being read (GrimRead playing, on any client) is drawn at 0.7: GrimRead (emb_notes/tools/grimread/
+-- grimread_r8.py) is authored for the book's own joints and parts at that size, GrimoireRoot's torso side unscaled. Its
+-- bare page blocks give way to two parchment leaves with ink: the reader's first spells, as a real tome. Put back exactly
+-- (from the stored sizes and offsets) when the track stops
+local READ_SCALE = 0.7
+local INK, INK_FADED = Color3.fromRGB(34, 24, 16), Color3.fromRGB(74, 54, 34)
+local PAGE_FLIP = CFrame.Angles(0, math.pi, 0) -- (a leaf's inked Front toward the cover's open side, +Z)
+local function spellName(id: string?): string
+	return if id and id ~= "" then (string.gsub(string.gsub(id, "_", " "), "(%a)(%w*)", function(a, b)
+		return string.upper(a) .. b
+	end)) else ""
+end
+local function readDress(character: Model, entry, on: boolean)
+	if (entry.dressed == true) == on then
+		return
+	end
+	entry.dressed = on
+	local sc = if on then READ_SCALE else 1
+	entry.base = entry.base or {}
+	for _, d in entry.book:GetDescendants() do
+		if d.Name == "ReadPage" then
+			continue
+		end
+		local b = entry.base[d]
+		if d:IsA("BasePart") then
+			b = b or d.Size
+			d.Size = b * sc
+		elseif d:IsA("Motor6D") then
+			b = b or { d.C0, d.C1 }
+			d.C1 = b[2] - b[2].Position + b[2].Position * sc
+			if d.Name ~= "GrimoireRoot" and not string.match(d.Name, "^Leaf_") then -- (poseBooks owns the root's C0, clearLeaves the leaves')
+				d.C0 = b[1] - b[1].Position + b[1].Position * sc
+			end
+		elseif d:IsA("Attachment") then
+			b = b or d.Position
+			d.Position = b * sc
+		end
+		entry.base[d] = b
+	end
+	for _, pg in entry.readPages or {} do
+		pg:Destroy()
+	end
+	entry.readPages = nil
+	if not on then
+		return
+	end
+	local who = Players:GetPlayerFromCharacter(character)
+	local slots = if who then Shared.slotsOf(who) else {}
+	entry.readPages = {}
+	for k, name in { "Cover_B", "Cover_F" } do -- (Cover_B is the reader's left page)
+		local cover = entry.book:FindFirstChild(name) :: BasePart?
+		if not cover then
+			continue
+		end
+		local pg = TEMPLATE:WaitForChild("Leaf_1"):Clone()
+		for _, kid in pg:GetChildren() do
+			if not kid:IsA("SurfaceAppearance") then
+				kid:Destroy()
+			end
+		end
+		pg.Name = "ReadPage"
+		pg.Size = Vector3.new(cover.Size.X * 0.9, cover.Size.Y * 0.9, 0.01)
+		pg.Anchored, pg.CanCollide, pg.CanTouch, pg.CanQuery, pg.CastShadow, pg.Massless = false, false, false, false, false, true
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0 = cover, pg, CFrame.new(0, 0, cover.Size.Z / 2 + 0.012) * PAGE_FLIP
+		w.Parent = pg
+		local g = Instance.new("SurfaceGui")
+		g.Face, g.SizingMode, g.CanvasSize, g.LightInfluence = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(300, 400), 0.4
+		g.Parent = pg
+		local wash = Instance.new("Frame") -- (the parchment reads as parchment at night too: the leaf look alone went brown)
+		wash.BorderSizePixel, wash.BackgroundColor3, wash.BackgroundTransparency, wash.Size = 0, Color3.fromRGB(196, 166, 116), 0.2, UDim2.fromScale(1, 1)
+		wash.Parent = g
+		local function label(text: string, y: number, size: number, col: Color3, font: Enum.Font)
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency, t.Position, t.Size = 1, UDim2.fromOffset(28, y), UDim2.fromOffset(244, size + 8)
+			t.Font, t.TextSize, t.TextColor3, t.Text, t.TextXAlignment = font, size, col, text, Enum.TextXAlignment.Left
+			t.TextScaled, t.TextWrapped, t.ZIndex = false, false, 2
+			t.Parent = g
+		end
+		if k == 1 then -- the verso: the first spell's name as a title, ruled lines under it
+			label(spellName(slots[1]) ~= "" and spellName(slots[1]) or "Grimoire", 40, 40, INK, Enum.Font.Fondamento)
+			for i = 1, 6 do
+				local r = Instance.new("Frame")
+				r.BorderSizePixel, r.BackgroundColor3, r.BackgroundTransparency = 0, INK_FADED, 0.45
+				r.Position, r.Size, r.ZIndex = UDim2.fromOffset(28, 120 + i * 38), UDim2.fromOffset(244 - (i % 3) * 40, 3), 2
+				r.Parent = g
+			end
+		else -- the recto: the keys and their spells, in iron ink
+			for i = 1, 4 do
+				local nm = spellName(slots[i])
+				label(`{i}   {if nm ~= "" then nm else "\u{00B7} \u{00B7} \u{00B7}"}`, 40 + (i - 1) * 78, 30, if nm ~= "" then INK else INK_FADED, Enum.Font.Merriweather)
+			end
+		end
+		pg.Parent = entry.book
+		table.insert(entry.readPages, pg)
+	end
+end
+
 -- leaves past the tier's count, every leaf while the book is shut or read (L: the spells peel off the page block
 -- instead), the chain always (owner 12-07: a mage's book floats at the hip, no strap), and past 60 studs every leaf
 local function showParts(character: Model, entry)
@@ -89,11 +187,14 @@ local function showParts(character: Model, entry)
 	local leaves = G.LEAVES[entry.tier] or 2
 	local reading = character == player.Character and Grimoire.mine ~= nil and Grimoire.mine.reading
 	entry.leafShow = entry.leafShow or {} -- (the leaves shown here: GrimGuard hides one for a frame, GrimClear gives it back)
+	readDress(character, entry, entry.readTrack ~= nil and entry.readTrack.IsPlaying)
 	for _, p in entry.book:GetChildren() do
 		if p:IsA("BasePart") then
 			local n = tonumber(string.match(p.Name, "^Leaf_(%d)$"))
 			-- (reading: the whole own book hides; the reader's view holds its own big copy. Others still see it)
-			local hide = reading or (n ~= nil and (n > leaves or far > 60 or entry.chainShown)) or p.Name == "Chain" or (string.sub(p.Name, 1, 5) == "Flip_" and far > 120)
+			-- (critic r5 1) another's book being read: no floating leaves round it, only the book open on the palm
+			local beingRead = entry.readTrack ~= nil and entry.readTrack.IsPlaying
+			local hide = reading or (n ~= nil and (n > leaves or far > 60 or entry.chainShown or beingRead)) or p.Name == "Chain" or (string.sub(p.Name, 1, 5) == "Flip_" and (far > 120 or beingRead))
 			if n then
 				entry.leafShow[p.Name] = not hide
 			end
@@ -219,6 +320,10 @@ local function refresh(p: Player)
 		if not book then
 			return
 		end
+		if books[character] or not wants(p, character) then -- (r5, seen in a test: Path then Grimoire set back to back raced two
+			book:Destroy() -- refreshes through the build's wait, and the loser's book stayed on the body, never hidden)
+			return
+		end
 		local looks = book:FindFirstChild("Looks")
 		if looks then
 			looks:Destroy()
@@ -275,13 +380,23 @@ local function refresh(p: Player)
 		if animator and not watched[animator] then
 			watched[animator] = true
 			local wake, sleep = "rbxassetid://" .. G.ANIM.GrimWake, "rbxassetid://" .. G.ANIM.GrimSleep
+			local readA, readB = "rbxassetid://" .. tostring(G.ANIM.GrimRead), "rbxassetid://" .. tostring(G.ANIM.GrimRead_M)
 			animator.AnimationPlayed:Connect(function(track)
 				local id = track.Animation and track.Animation.AnimationId
 				local e = books[character]
 				if not e then
 					return
 				end
-				if id == wake or CASTS[id or ""] then
+				if id == readA or id == readB then -- (critic r5 1: the reading track carries the book; nothing poses over it)
+					e.readTrack, e.chainShown, e.tellAt = track, false, nil
+					showParts(character, e)
+					track.Stopped:Once(function()
+						if books[character] == e and e.readTrack == track then
+							e.readTrack = nil
+							showParts(character, e)
+						end
+					end)
+				elseif id == wake or CASTS[id or ""] then
 					e.chainShown = false -- (awake: a cast also opens it)
 				elseif id == sleep then
 					task.delay(0.85, function()
@@ -430,7 +545,8 @@ local function poseBooks()
 			entry.poseW = 1
 		else
 			entry.drawFrom = nil
-			if entry.chainShown and not casting then
+			-- (critic r5 1) while GrimRead plays, the track alone places the book (on the palm): no hip pose over it
+			if entry.chainShown and not casting and not (entry.readTrack and entry.readTrack.IsPlaying) then
 				want, w = HIP * bob, 1
 			end
 			local k = if still then 1 else 1 - math.exp(-dt * 9)

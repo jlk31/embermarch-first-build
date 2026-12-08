@@ -1500,6 +1500,11 @@ end
 -- shockwave, then for its life a wall of rising embers on the boundary (it reads in or out at a glance), ash inside
 function SwordFx.court(zone: BasePart)
 	local lasts = zone:GetAttribute("Lasts") or SwordSets.COURT.lasts
+	local late = math.max(0, workspace:GetServerTimeNow() - (zone:GetAttribute("At") or workspace:GetServerTimeNow()))
+	lasts -= late -- (streaming: a court that streams in again shows only what is left of it)
+	if lasts < 1 then
+		return
+	end
 	local radius = SwordSets.COURT.radius
 	local centre = zone.Position + Vector3.new(0, 0.1, 0)
 	SwordFx.cracks(centre, 8, radius, 0.25, lasts, { wide = 0.4, stagger = 0.25, tips = true }) -- (polish 2: a staggered race, hot tips)

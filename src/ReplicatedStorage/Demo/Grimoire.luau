@@ -61,6 +61,7 @@ Grimoire.ANIM = {
 	GrimCast_SunMote_B = 92340640856722, GrimCast_SunMote_B_Run = 139014744209728,
 	GrimCut = 85531309426363, GrimGutter = 120404284329957, GrimHit = 92701219404056,
 	GrimIdle = 78137894414514, GrimMove = 81290070965076, GrimWake = 80262641703730, GrimSleep = 107390561287873,
+	GrimRead = 84091590544530, GrimRead_M = 134147855862762, -- (12-08 r8: authored for the body book at 0.7 (DemoClient.Grimoire readDress): its centre 0.87 from the chest, the spread facing the face 0.96, 0 intersections; _M for BookView's mirrored shot)
 	GrimLandStep_Book = 119723711323975,
 	GrimReact_Alight = 106876492604108, GrimReact_Charcoal = 124853265717136, GrimReact_Flare = 124620526682536,
 	GrimReact_Sear = 111675100289738, GrimReact_Stoke = 89943072941719, GrimReact_Tangle = 94031432487872,
