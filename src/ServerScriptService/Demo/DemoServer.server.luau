@@ -47,8 +47,12 @@ do
 		baked.Name = "Footsteps"
 		baked.Value = game:GetService("HttpService"):JSONEncode(steps)
 		baked.Parent = Demo
-		folder.Name = "DemoAnimations"
-		folder.Parent = game:GetService("ServerStorage")
+		if RunService:IsStudio() then -- (Studio only: RegisterKeyframeSequence, the dev tools and NPC preview read them)
+			folder.Name = "DemoAnimations"
+			folder.Parent = game:GetService("ServerStorage")
+		else
+			folder:Destroy() -- (live: every clip plays from its published id; ~274k instances off the server)
+		end
 	end
 end
 local clock = DemoConfig.clock -- (SA 2.1: time() on SA, os.clock on the old path)
@@ -659,7 +663,7 @@ local function spawnBody(player: Player)
 	local at = if dais then CFrame.new(dais.Position + Vector3.new(0, dais.Size.X / 2 + 3, 0)) else onGround(spawnCFrame())
 	body:PivotTo(at)
 	-- with streaming on, the ground there loads before the body lands on it
-	pcall(player.RequestStreamAroundAsync, player, at.Position, 5)
+	task.spawn(pcall, player.RequestStreamAroundAsync, player, at.Position, 5) -- (no wait: a yield here let a leave or a second spawn in before bodies[player] is set)
 	-- a few breaths no blow can land (Combat.strikePlayer; the AI leaves it be): no camping the spawn
 	body:SetAttribute("SpawnGrace", workspace:GetServerTimeNow() + DemoConfig.PLAYER.spawnGrace)
 	if title[player] and not dais then

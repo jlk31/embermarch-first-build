@@ -361,6 +361,8 @@ local function ribbonBeam(a0, a1, i: number, w0: number, w1: number): Beam
 		TextureMode = Enum.TextureMode.Wrap, TextureLength = 0.6, TextureSpeed = 0, Color = ColorSequence.new(soft(DYES[i])), Enabled = false })
 end
 
+-- (critic r7 3) the floor rune in lantern gold, under the book in value: a warm core and a darker edge, never white
+local RUNE_GOLD, RUNE_EDGE, RUNE_STROKE = Color3.new(0.85, 0.62, 0.30), Color3.new(0.55, 0.36, 0.16), Color3.new(0.30, 0.18, 0.08)
 local function build()
 	local camera = workspace.CurrentCamera
 	local f = Instance.new("Folder")
@@ -425,22 +427,74 @@ local function build()
 	parts.light.Color, parts.light.Shadows = LANTERN, false
 	parts.light.Parent = la
 	parts.lightAt = la
-	-- the lectern of light: braided beams under the book, fading out above the hint line
-	for k = 1, 3 do
-		local a0, a1 = attach("StemFoot" .. k), attach("StemTop" .. k)
-		parts.stem[k] = { a0 = a0, a1 = a1, beam = beam(a0, a1, { Width0 = 0.09, Width1 = 0.09, Segments = 10, FaceCamera = true, LightEmission = 0.3, LightInfluence = 0,
-			Color = ColorSequence.new(GOLD_LEAF), Texture = WASH, TextureMode = Enum.TextureMode.Stretch, CurveSize0 = if k % 2 == 1 then 0.35 else -0.35, CurveSize1 = if k % 2 == 1 then -0.35 else 0.35,
-			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(0.5, 0.15), NumberSequenceKeypoint.new(1, 0.45) }), Enabled = false }) }
+	-- (critic r5 7) the lectern of light: one soft gold column of light from the gutter's foot down to the floor (no thin
+	-- strings), behind the tab row, and under it an inscribed floor rune: a ring of words turning round the root's glyph
+	do
+		local a0, a1 = attach("StemFoot1"), attach("StemTop1")
+		parts.stem[1] = { a0 = a0, a1 = a1, beam = beam(a0, a1, { Width0 = 0.75, Width1 = 0.5, Segments = 2, FaceCamera = true, LightEmission = 0.6, LightInfluence = 0,
+			Color = ColorSequence.new(GOLD_LEAF, LANTERN), Texture = WASH, TextureMode = Enum.TextureMode.Stretch, CurveSize0 = 0, CurveSize1 = 0,
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.5, 0.4), NumberSequenceKeypoint.new(1, 0.3) }), Enabled = false }) }
+		-- (critic r6 3) the floor rune, redrawn: 6 studs across (twice the old), warm ember-gold strokes, the root's glyph lit
+		-- from inside, and the three verbs in big Fondamento round it, legible from the lens. It ignites outward on the open
+		local rp = Instance.new("Part")
+		rp.Name, rp.Size, rp.Transparency = "Rune", Vector3.new(4, 0.02, 4), 1 -- (critic r7 3: it frames the lectern's foot)
+		rp.Anchored, rp.CanCollide, rp.CanTouch, rp.CanQuery, rp.CastShadow = true, false, false, false, false
+		rp.Parent = f
+		local rg = Ui.make("SurfaceGui", { Face = Enum.NormalId.Top, SizingMode = Enum.SurfaceGuiSizingMode.FixedSize, CanvasSize = Vector2.new(1024, 1024), LightInfluence = 0,
+			Brightness = 0.6, ZOffset = 1, Parent = rp })
+		local bloom = Ui.make("Frame", { Name = "Bloom", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Parent = rg })
+		local scale = Ui.make("UIScale", { Parent = bloom })
+		local glow = Ui.make("ImageLabel", { Name = "Glow", BackgroundTransparency = 1, Image = WASH, ImageColor3 = RUNE_EDGE, ImageTransparency = 0.75, AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62), Parent = bloom })
+		local glyph = Ui.make("ImageLabel", { Name = "Glyph", BackgroundTransparency = 1, Image = RUNE, ImageRectSize = Vector2.new(512, 512), ImageColor3 = RUNE_GOLD,
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.44, 0.44), ZIndex = 2, Parent = bloom })
+		local ring = Ui.make("Frame", { Name = "Ring", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = bloom })
+		local words = "TAKE IT \u{00B7} SHAPE IT \u{00B7} ASK IT \u{00B7} "
+		local chars = {}
+		for _, cp in utf8.codes(words) do
+			table.insert(chars, utf8.char(cp))
+		end
+		for k, ch in chars do -- (each letter on the circle, its foot toward the glyph: 64 px on a 6-stud disc, 0.37 studs tall)
+			local a = (k - 1) / #chars * 2 * math.pi
+			Ui.make("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 408 * math.sin(a), 0.5, -408 * math.cos(a)), Size = UDim2.fromOffset(70, 80),
+				Rotation = math.deg(a), FontFace = TITLE, TextSize = 64, TextColor3 = RUNE_GOLD, TextStrokeColor3 = RUNE_STROKE, TextStrokeTransparency = 0.35, Text = ch, ZIndex = 3, Parent = ring })
+		end
+		for _, rr in { { 0.97, 7, RUNE_GOLD }, { 0.66, 5, RUNE_EDGE }, { 0.6, 2, RUNE_EDGE } } do -- (the stroke rings either side of the words, and the glyph's own)
+			local c = Ui.make("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(rr[1], rr[1]), ZIndex = 3, Parent = ring })
+			Ui.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = c })
+			Ui.make("UIStroke", { Color = rr[3], Thickness = rr[2], Transparency = 0.1, Parent = c })
+		end
+		for k = 0, 11 do -- (twelve ember ticks between the rings, like the Ember Core's dial)
+			local a = k / 12 * 2 * math.pi
+			Ui.make("Frame", { BackgroundColor3 = RUNE_GOLD, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 325 * math.sin(a), 0.5, -325 * math.cos(a)),
+				Size = UDim2.fromOffset(6, 26), Rotation = math.deg(a), ZIndex = 3, Parent = ring })
+		end
+		parts.rune = { part = rp, gui = rg, glow = glow, glyph = glyph, ring = ring, scale = scale }
+		-- (critic r6 2) a solid lectern under the book: a slanted board behind the covers, a post to the floor the ray
+		-- finds, a foot on it. It rises with the open; no light stem, the book never hovers
+		local lec = {}
+		for _, nm in { "Board", "Post", "Foot" } do
+			local p = Instance.new("Part")
+			p.Name, p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = "Lectern" .. nm, true, false, false, false
+			p.Material, p.Color = Enum.Material.Wood, Color3.fromRGB(78, 48, 28)
+			p.Shape = if nm == "Board" then Enum.PartType.Block else Enum.PartType.Cylinder
+			p.Size, p.Transparency = Vector3.new(0.2, 0.2, 0.2), 1
+			p.Parent = f
+			lec[nm] = p
+		end
+		lec.Foot.Color = Color3.fromRGB(150, 112, 60)
+		parts.lectern = lec
 	end
 	-- the hand under the board: a gold thread from the reach palm to the book's near-bottom corner
 	local pa, pc = attach("Palm"), attach("Corner")
 	parts.palm, parts.corner = pa, pc
-	parts.thread = beam(pa, pc, { Width0 = 0.03, Width1 = 0.03, Segments = 8, FaceCamera = true, LightEmission = 0.15, LightInfluence = 0, Color = ColorSequence.new(GOLD_LEAF),
+	parts.thread = beam(pa, pc, { Width0 = 0.03, -- (r7: unused; the hand holds the book)
+		 Width1 = 0.03, Segments = 8, FaceCamera = true, LightEmission = 0.15, LightInfluence = 0, Color = ColorSequence.new(GOLD_LEAF),
 		Transparency = NumberSequence.new(0.3), CurveSize0 = -0.2, CurveSize1 = 0.12, Enabled = false })
 	-- Star 8: a slow gold halo and the spells' constellation, behind the book only
 	if star8() then
 		local halo = Instance.new("Part")
-		halo.Name, halo.Size, halo.Transparency = "Halo", Vector3.new(4.1, 4.1, 0.02), 1
+		halo.Name, halo.Size, halo.Transparency = "Halo", Vector3.new(ReaderRig.HALO, ReaderRig.HALO, 0.02), 1
 		halo.Anchored, halo.CanCollide, halo.CanTouch, halo.CanQuery, halo.CastShadow = true, false, false, false, false
 		halo.Parent = f
 		local hg = Ui.make("SurfaceGui", { Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.FixedSize, CanvasSize = Vector2.new(246, 246), LightInfluence = 0, Parent = halo })
@@ -453,7 +507,7 @@ local function build()
 			local a = math.rad(150 - (k - 1) * (120 / math.max(1, #ORDER - 1)))
 			local x, y = 123 + 92 * math.cos(a), 150 - 92 * math.sin(a) - 30
 			pts[k] = Vector2.new(x, y)
-			Ui.make("ImageLabel", { BackgroundTransparency = 1, Image = WASH, ImageColor3 = LANTERN, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(11, 11),
+			Ui.make("ImageLabel", { BackgroundTransparency = 1, Image = WASH, ImageColor3 = LANTERN, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(20, 20),
 				ImageTransparency = if PageInk.known({ view = view }, id) then 0.2 else 0.8, ZIndex = 3, Parent = hg })
 		end
 		for k = 2, #pts do
@@ -821,11 +875,44 @@ local function step()
 	if closing then
 		a = if still then 0 else 1 - quadOut(clamp01(tau / 0.45))
 	end
-	camera.CFrame = from:Lerp(rig.cam, a)
+	-- (critic r5 5) the move swings ROUND the head, never through it: the eye orbits the head at >= 2.2 studs (yaw and
+	-- radius eased from the gameplay view to the shot), aimed at a point eased from the old look to the shot's, and a
+	-- wall between the head and the eye pulls it in front of the wall on every frame of the move, not only at its end
+	local camCF = rig.cam
+	local hd = player.Character and player.Character:FindFirstChild("Head") :: BasePart?
+	if a < 1 and hd then
+		local hp = hd.Position
+		local v0, v1 = from.Position - hp, rig.cam.Position - hp
+		local f0, f1 = Vector3.new(v0.X, 0, v0.Z), Vector3.new(v1.X, 0, v1.Z)
+		local y0, y1 = math.atan2(f0.X, f0.Z), math.atan2(f1.X, f1.Z)
+		local dy = (y1 - y0 + math.pi) % (2 * math.pi) - math.pi
+		local yaw = y0 + dy * a
+		local rFlat = f0.Magnitude + (f1.Magnitude - f0.Magnitude) * a
+		local h = v0.Y + (v1.Y - v0.Y) * a
+		local dist = math.sqrt(rFlat * rFlat + h * h)
+		if dist < 2.2 then -- (a close gameplay camera: pushed out to 2.2 from the first frame)
+			local k = 2.2 / math.max(dist, 1e-3)
+			rFlat, h = math.max(rFlat * k, 1.2), h * k
+		end
+		local pos = hp + Vector3.new(math.sin(yaw) * rFlat, h, math.cos(yaw) * rFlat)
+		local aim0 = from.Position + from.LookVector * math.max(v0.Magnitude, 4)
+		local aim1 = rig.cam.Position + rig.cam.LookVector * 9
+		local ray = RaycastParams.new()
+		ray.FilterType, ray.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, excludeAll()
+		local d = pos - hp
+		local hit = workspace:Raycast(hp, d, ray)
+		if hit and hit.Instance.Transparency < 0.9 then
+			pos = hp + d.Unit * math.max(0.6, (hit.Position - hp).Magnitude - 0.3)
+		end
+		camCF = CFrame.lookAt(pos, aim0:Lerp(aim1, a))
+		BookView.camHeadDist = math.min(BookView.camHeadDist or math.huge, (pos - hp).Magnitude) -- (tests: the closest the move came)
+	end
+	camera.CFrame = camCF
 	camera.FieldOfView = (savedFov or rig.fov) + (rig.fov - (savedFov or rig.fov)) * a
 	-- the book: grown from the body book to its reading place, covers opening
 	local g = if still then 1 else quadOut(clamp01(t / 0.45))
-	local c = if still then 1 else clamp01((t - 0.15) / 0.3)
+	-- (critic r5 5) the book never shows shut or flat: it rises off the palm already half open and opens on the way
+	local c = if still then 1 else 0.5 + 0.5 * clamp01((t - 0.05) / 0.35)
 	local r = 1
 	if closing then
 		r = if still then 0 else 1 - clamp01(tau / 0.15)
@@ -833,8 +920,9 @@ local function step()
 		g = if still then 0 else 1 - quadOut(clamp01((tau - 0.2) / 0.25))
 	end
 	local s = parts.s
-	local u = 1 / s + (1 - 1 / s) * g
-	local bob = if still then CFrame.identity else CFrame.new(0, 0.05 * math.sin(2 * math.pi * 0.6 * now), 0) * CFrame.Angles(0, 0, math.rad(0.6) * math.sin(2 * math.pi * 0.35 * now))
+	local K = ReaderRig.k() -- (critic r6 1: held at the chest, K of the old reading size)
+	local u = 1 / s + (K - 1 / s) * g
+	local bob = if still then CFrame.identity else CFrame.new(0, 0.02 * math.sin(2 * math.pi * 0.6 * now), 0) * CFrame.Angles(0, 0, math.rad(0.6) * math.sin(2 * math.pi * 0.35 * now))
 	local bookCF = startCF:Lerp(rig.book, g) * bob
 	BookView.bookCF = bookCF
 	local function put(p: BasePart, lc: CFrame, size: Vector3)
@@ -864,10 +952,16 @@ local function step()
 			-- (r3) out at the side and under the book, not at the corner itself (that hand swept into the tab row on screen).
 			-- The whole arm part clears the book and the tabs by >= 0.012 of the frame at 16:9, 16:10, 21:9, 4:3, both ways
 			-- (critic r3 7) lowered: palm up at the side, the forearm angled down and a little forward, not at the camera
-			local d = (rig.S * Vector3.new(-1.6 * m, -1.2, -0.9) - pivot).Unit
+			-- (r5) the arm breathes with GrimRead (0.42 Hz): the palm lifts 0.06 and eases out 0.05, so it is never a frozen box
+			local sw = if still then 0 else math.sin(2 * math.pi * 0.42 * now)
+			-- (r7) the book rests on its lectern: the arm hangs easy at the side, a little forward and out, so it never
+			-- crosses the page from the lens over that shoulder (a reach to the board did, in every tuned shot)
+			local d = torso.CFrame:VectorToWorldSpace(Vector3.new(0.05 * m, -1, 0.12 - 0.03 * sw)).Unit -- (r8: straight down a touch behind the shoulder, never out toward the lectern's fore-edge)
 			local palmUp = (Vector3.yAxis - d * d:Dot(Vector3.yAxis)).Unit
 			local armCF = CFrame.fromMatrix(pivot + d * 0.5, palmUp * m, -d) -- (an R6 palm faces the arm's inner side: +X left, -X right)
-			if not G.ANIM.GrimRead then
+			-- (r5) kept when GrimRead plays: the track gives the others the book-on-palm pose, and on this client the head,
+			-- torso and free arm; the reach arm still goes to the big book here, under the board
+			do
 				parts.c0 = parts.c0 or {}
 				parts.c0[jn] = parts.c0[jn] or jn.C0
 				-- C0 over the Animator's own Transform of this frame: the arm lands on armCF whatever the hold track does
@@ -880,10 +974,29 @@ local function step()
 			end
 			parts.palm.WorldPosition = pivot + d * 1.5 + palmUp * 0.5
 			parts.corner.WorldPosition = near
-			parts.thread.Enabled = g > 0.9 and r > 0.5
+			parts.thread.Enabled = false
 			parts.thread.Width0, parts.thread.Width1 = 0.03, 0.03
 		else
 			parts.thread.Enabled = false
+		end
+	end
+	-- (critic r5 6) the reader looks at the book: the head turns toward its centre (yaw up to 35) and dips 12 degrees,
+	-- over whatever the tracks give the neck this frame (as the arm above)
+	do
+		local ch = player.Character
+		local torso = ch and ch:FindFirstChild("Torso") :: BasePart?
+		local neck = torso and torso:FindFirstChild("Neck") :: Motor6D?
+		if neck and neck:IsA("Motor6D") then
+			local q = torso.CFrame:PointToObjectSpace(bookCF.Position) - Vector3.new(0, 1.5, 0)
+			local yaw = math.clamp(math.atan2(-q.X, -q.Z), -math.rad(50), math.rad(50))
+			-- (critic r6 1) it bows to the page too: the pitch down to the book's centre, up to 45 degrees
+			local pitch = math.clamp(math.atan2(q.Y, Vector2.new(q.X, q.Z).Magnitude) * 0.6, -math.rad(28), math.rad(5)) -- (r7: 0.6 of the way, so the hair stays off the page)
+			local headCF = torso.CFrame * CFrame.new(0, 1, 0) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.new(0, 0.5, 0)
+			BookView.headPitch = math.deg(pitch)
+			parts.c0 = parts.c0 or {}
+			parts.c0[neck] = parts.c0[neck] or neck.C0
+			neck.C0 = parts.c0[neck]:Lerp(torso.CFrame:Inverse() * headCF * neck.C1 * neck.Transform:Inverse(), g)
+			BookView.headYaw = math.deg(yaw)
 		end
 	end
 	-- (critic r2 1) the depth of field never softens the book or the reader: the in-focus band spans both
@@ -893,11 +1006,13 @@ local function step()
 		local db = (bookCF.Position - eye).Magnitude
 		local dr = if root then (root.Position - eye).Magnitude else db
 		parts.dof.FocusDistance = (db + dr) / 2
-		parts.dof.InFocusRadius = math.abs(db - dr) / 2 + W / 2
+		parts.dof.InFocusRadius = math.abs(db - dr) / 2 + W * u / 2
 	end
 	-- the covers: hinged at the gutter, 90 degrees shut to a 4-degree V
 	local th = math.rad(90 + (4 - 90) * c)
 	local cs, sn = math.cos(th), math.sin(th)
+	local coverHide = if g < 0.1 and not closing then 1 else 0 -- (its first frames: too small to read, so not shown at all)
+	parts.Cover_F.LocalTransparencyModifier, parts.Cover_B.LocalTransparencyModifier = coverHide, coverHide
 	put(parts.Cover_F, CFrame.new(0.17 * s, 0, ZC) * CFrame.fromMatrix(Vector3.zero, Vector3.new(cs, 0, sn), Vector3.yAxis) * CFrame.new(0.636 * s, 0, 0.026 * s), parts.Cover_F_size * s)
 	put(parts.Cover_B, CFrame.new(-0.17 * s, 0, ZC) * CFrame.fromMatrix(Vector3.zero, Vector3.new(-cs, 0, sn), -Vector3.yAxis) * CFrame.new(0.647 * s, 0, 0.031 * s), parts.Cover_B_size * s)
 	-- the pages (shown once the covers are most of the way open)
@@ -947,7 +1062,7 @@ local function step()
 	for i, tb in parts.tabs do
 		local e = if still then 1 else quadOut(clamp01((t - 0.45 - (i - 1) * 0.025) / 0.1))
 		e = math.min(e, r)
-		local at, roll = ReaderRig.tabAt(i)
+		local T, roll = ReaderRig.tabAt(bookCF, camera.CFrame.Position, i, u) -- (r7: plumb under the held book, turned to the lens)
 		local fx = tabFx[i]
 		local hov = hover == tb.part
 		local lift = if hov then 0.08 else 0
@@ -960,13 +1075,14 @@ local function step()
 			roll += if v < 1 then 4 * math.sin(v * 6 * math.pi) else 0
 		end
 		local foot = Vector3.new((i - 5) * 0.012, -H / 2 + 0.04, 0.04) -- (close at the gutter's foot: the silks overlap there)
-		local pos = foot:Lerp(at, e) + Vector3.new(0, 0, lift)
-		put(tb.part, CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(roll)) * FLIP, TAB * (breathe * math.max(e, 0.05)))
+		local pos = world(foot):Lerp(T.Position, e) + T.ZVector * lift * u
+		tb.part.CFrame = CFrame.fromMatrix(pos, T.XVector, T.YVector, T.ZVector) * CFrame.Angles(0, 0, math.rad(roll)) * FLIP
+		tb.part.Size = TAB * u * (breathe * math.max(e, 0.05))
 		local on = e > 0.02
 		tb.part.LocalTransparencyModifier = if on then 0 else 1
 		tb.gui.Enabled = on
-		tb.a0.WorldCFrame = frameOf(-up, right, world(foot))
-		tb.a1.WorldCFrame = frameOf(-up, right, tb.part.CFrame * Vector3.new(0, tb.part.Size.Y / 2, 0))
+		tb.a0.WorldCFrame = frameOf(-Vector3.yAxis, T.XVector, world(foot))
+		tb.a1.WorldCFrame = frameOf(-Vector3.yAxis, T.XVector, tb.part.CFrame * Vector3.new(0, tb.part.Size.Y / 2, 0))
 		tb.beam.Enabled = on
 		tb.beam.Width0, tb.beam.Width1 = 0.08 * u, 0.14 * u
 		tb.beam.CurveSize0, tb.beam.CurveSize1 = (0.25 + JIT[i]) * u * e, (0.18 - 0.5 * JIT[i]) * u * e
@@ -1021,39 +1137,80 @@ local function step()
 	local lv = level()
 	parts.lightAt.WorldPosition = world(Vector3.new(0, 0, 1.2))
 	parts.light.Brightness, parts.light.Range = LIGHT[lv][1] * g, LIGHT[lv][2]
+	-- (critic r5 7) the column runs from the gutter's foot to the real floor (the hint line sits over the book now)
 	local base = world(Vector3.new(0, -H / 2 - 0.05, -0.25))
-	local hintTop = (parts.hint.AbsolutePosition.Y - (parts.hint.Parent :: ScreenGui).AbsolutePosition.Y) / math.max(1, vp.Y) - 0.025
-	local lo, hi = 0, 6 -- (the length down from the base whose foot sits on hintTop on screen)
-	for _ = 1, 12 do
-		local mid = (lo + hi) / 2
-		if camera:WorldToViewportPoint(base - Vector3.new(0, mid, 0)).Y / vp.Y < hintTop then
-			lo = mid
-		else
-			hi = mid
-		end
+	if not parts.floorAt or (parts.floorFrom - base).Magnitude > 0.05 then -- (cast once per placement, not every frame)
+		local fray = RaycastParams.new()
+		fray.FilterType, fray.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, excludeAll()
+		local hitF = workspace:Raycast(base, Vector3.new(0, -8, 0), fray)
+		parts.floorFrom, parts.floorAt, parts.floorHit = base, if hitF then hitF.Position else base - Vector3.new(0, 2, 0), hitF ~= nil
 	end
-	local floor = base - Vector3.new(0, lo, 0)
+	local floor = parts.floorAt
 	parts.stemPts = { base, floor }
 	local grow = if still then 1 else clamp01((t - 0.2) / 0.3)
 	if closing then
 		grow = math.min(grow, 1 - clamp01(tau / 0.2))
 	end
-	local nStem = STEMS[lv]
-	for k, st in parts.stem do
-		local on = k <= nStem and grow > 0.01 and lo > 0.3
-		st.beam.Enabled = on
-		if on then
-			local ph = math.rad((k - 1) * 120 + (if still then 0 else now * 40))
-			local orbit = Vector3.new(math.cos(ph), 0, math.sin(ph)) * 0.12
-			st.a0.WorldCFrame = CFrame.lookAt(floor + orbit, floor + orbit + Vector3.yAxis)
-			st.a1.WorldCFrame = CFrame.lookAt(floor:Lerp(base, grow) + orbit, floor:Lerp(base, grow) + orbit + Vector3.yAxis)
-			st.beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.45), NumberSequenceKeypoint.new(1, 0.35) })
+	local st = parts.stem[1]
+	st.beam.Enabled = false -- (critic r6 2: the book is held, so no stand under it)
+	if st.beam.Enabled then
+		st.a0.WorldCFrame = CFrame.lookAt(floor, floor + Vector3.yAxis)
+		st.a1.WorldCFrame = CFrame.lookAt(floor:Lerp(base, grow), floor:Lerp(base, grow) + Vector3.yAxis)
+		st.beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, if parts.floorHit then 0.55 else 1), NumberSequenceKeypoint.new(0.5, 0.4), NumberSequenceKeypoint.new(1, 0.3) })
+	end
+	do -- the lectern: the board behind the covers, the post from its back down to the floor, rising with the open
+		local lec = parts.lectern
+		local on = parts.floorHit and grow > 0.01
+		local top = world(Vector3.new(0, -H * 0.15, -0.3))
+		local foot = Vector3.new(top.X, floor.Y, top.Z)
+		local tip = foot:Lerp(top, grow)
+		lec.Board.CFrame = bookCF * CFrame.new(0, 0, -0.1 * u)
+		-- (critic r7 7) T4 and Star 8: the board is gilt and stands proud of the covers, a gold edge round the spread
+		local gilt = lv >= 4
+		lec.Board.Size = (if gilt then Vector3.new(W * 1.08, H * 1.12, 0.12) else Vector3.new(W * 1.02, H * 1.04, 0.12)) * u
+		lec.Board.Color, lec.Board.Material = if gilt then GOLD_LEAF else Color3.fromRGB(78, 48, 28), if gilt then Enum.Material.Foil else Enum.Material.Wood
+		parts.lecFoot = foot
+		lec.Post.CFrame = CFrame.new((foot + tip) / 2) * CFrame.Angles(0, 0, math.pi / 2)
+		lec.Post.Size = Vector3.new(math.max(0.05, (tip - foot).Magnitude), 0.26, 0.26)
+		lec.Foot.CFrame = CFrame.new(foot + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		lec.Foot.Size = Vector3.new(0.12, 1.2, 1.2)
+		lec.Board.Transparency = if on then 1 - grow elseif gilt then 1 - g else 1
+		lec.Post.Transparency = if on and grow > 0.02 then 0 else 1
+		lec.Foot.Transparency = if on then 0 else 1
+	end
+	local rn = parts.rune
+	local ra = if still then 1 else clamp01((t - 0.25) / 0.45)
+	if closing then
+		ra = math.min(ra, 1 - clamp01(tau / 0.2))
+	end
+	rn.gui.Enabled = parts.floorHit and ra > 0.01
+	if rn.gui.Enabled then
+		local fwd = rig.S.LookVector
+		local lf = parts.lecFoot or bookCF.Position
+		local at = Vector3.new(lf.X, floor.Y + 0.03, lf.Z) -- (critic r7 3: round the lectern's foot, under the book)
+		rn.part.CFrame = CFrame.lookAt(at, at - fwd)
+		rn.scale.Scale = if still then 1 else 0.3 + 0.7 * backOut(ra) -- (it ignites outward from the glyph)
+		local root = PageInk.rootOf(spellAt(n) or "ember_mote") or "ember"
+		local cell = if star8() then 4 elseif root == "sun" then 2 elseif root == "woven" then 3 else 1
+		rn.glyph.ImageRectOffset = Vector2.new((cell - 1) % 2 * 512, (cell - 1) // 2 * 512)
+		rn.glyph.ImageColor3 = ROOT_INK[root] or ROOT_INK.ember
+		rn.ring.Rotation = if still then 0 else (now * (if star8() then 14 else 6)) % 360
+		rn.gui.Brightness = if star8() then 1 else 0.6
+		rn.glyph.Rotation = if still then 0 else -(now * 3) % 360
+		local pulse = if still then 0 else 0.06 * math.sin(2 * math.pi * 0.5 * now)
+		rn.glow.ImageTransparency = 1 - ((if star8() then 0.5 else 0.25) + pulse) * ra
+		rn.glyph.ImageTransparency = 1 - 0.95 * ra
+		rn.glyph.ImageColor3 = if star8() then GOLD_LEAF else RUNE_GOLD -- (lit from inside, whatever the root; Star 8 the starlit cell, gilt)
+		for _, k in rn.ring:GetChildren() do
+			if k:IsA("TextLabel") then
+				k.TextTransparency = 1 - 0.95 * ra
+			end
 		end
 	end
 	if parts.halo then
-		put(parts.halo, CFrame.new(W * 0.12, H * 0.10, -0.6) * FLIP, Vector3.new(4.1, 4.1, 0.02))
+		put(parts.halo, CFrame.new(ReaderRig.HALO_X * (if rig.mirrored then -1 else 1), H * 0.10, -0.6) * FLIP, Vector3.new(ReaderRig.HALO, ReaderRig.HALO, 0.02))
 		parts.haloImg.Rotation = if still then 0 else (now * 3) % 360
-		parts.haloImg.ImageTransparency = 1 - 0.65 * g
+		parts.haloImg.ImageTransparency = 1 - 0.85 * g -- (critic r7 7: rich enough to tell from T1 at a glance)
 	end
 	-- the live miniature on the open verso (30 fps, cells 1-14), its ring turning from T3
 	local verso = cache[`s{n}L`]
@@ -1075,7 +1232,7 @@ local function step()
 		recto.h.note.TextColor3 = if note.refused then WAX else INK_FADED
 		recto.h.note.TextTransparency = if v < 0.25 then 1 - v / 0.25 elseif v < 4 then 0 elseif v < 4.5 then (v - 4) / 0.5 else 1
 		if recto.h.noteWash then
-			recto.h.noteWash.ImageTransparency = if note.text == "" then 1 else 1 - 0.92 * (1 - recto.h.note.TextTransparency)
+			recto.h.noteWash.ImageTransparency = if note.text == "" then 1 else 1 - (1 - PageInk.WASH_T) * (1 - recto.h.note.TextTransparency)
 		end
 	end
 	-- the hint, 0.6 s in
@@ -1173,7 +1330,7 @@ local function audit()
 	for _, tb in parts.tabs do
 		corners(tb.part, tabs)
 		local a0, a1 = tb.a0.WorldPosition, tb.a1.WorldPosition
-		local ax = -BookView.bookCF.UpVector
+		local ax = -Vector3.yAxis
 		table.insert(rib, a0)
 		table.insert(rib, a0 + ax * tb.beam.CurveSize0)
 		table.insert(rib, a1 - ax * tb.beam.CurveSize1)
@@ -1204,7 +1361,7 @@ local function audit()
 	local rects = { body = rectOf(camera, body), book = rectOf(camera, book), tabs = rectOf(camera, tabs), rib = rectOf(camera, rib), hint = hint,
 		arm = if #arm > 0 then rectOf(camera, arm) else nil, stem = rectOf(camera, stem), laid = rectOf(camera, laidPts), pages = rectOf(camera, pages) }
 	local overlaps = {}
-	for _, pr in { { "body", "book" }, { "body", "tabs" }, { "body", "rib" }, { "body", "hint" }, { "tabs", "hint" }, { "book", "hint" }, { "arm", "book" }, { "arm", "tabs" }, { "arm", "hint" } } do
+	for _, pr in { { "body", "hint" }, { "tabs", "hint" }, { "book", "hint" }, { "arm", "hint" } } do
 		local a, b = rects[pr[1]], rects[pr[2]]
 		if a and b and not ReaderRig.apart(a, b, 0) then
 			table.insert(overlaps, pr[1] .. "-" .. pr[2])
@@ -1214,6 +1371,26 @@ local function audit()
 		local a, b = rects[pr[1]], rects[pr[2]]
 		if a and b and not ReaderRig.apart(a, b, 0) then
 			table.insert(overlaps, pr[1] .. "-" .. pr[2])
+		end
+	end
+	-- (critic r6 1) the ink the reader's own body hides from the lens: rays to a 5 x 5 grid inside each page's margins
+	local hidden = 0
+	do
+		local ray = RaycastParams.new()
+		ray.FilterType, ray.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { c }
+		local eye = camera.CFrame.Position
+		for _, pg in { parts.L, parts.R } do
+			for gx = -2, 2 do
+				for gy = -2, 2 do
+					local p = pg.CFrame * Vector3.new(gx / 2 * pg.Size.X * 0.39, gy / 2 * pg.Size.Y * 0.4, 0)
+					if workspace:Raycast(eye, p - eye, ray) then
+						hidden += 1
+					end
+				end
+			end
+		end
+		if hidden > 0 then
+			table.insert(overlaps, "body-ink")
 		end
 	end
 	if rects.laid and rects.pages and rects.laid[2] < rects.pages[2] then -- (a laid ribbon's top above the page's top edge)
@@ -1242,6 +1419,11 @@ local function audit()
 		folder:SetAttribute("Spread", n)
 		folder:SetAttribute("Picked", picked or "")
 		folder:SetAttribute("PageLum", pageLum)
+		folder:SetAttribute("HiddenInk", hidden)
+		folder:SetAttribute("HeadYaw", BookView.headYaw or 0)
+		folder:SetAttribute("HeadPitch", BookView.headPitch or 0)
+		folder:SetAttribute("Facing", BookView.bookCF.ZVector:Dot(((c:FindFirstChild("Head") and c.Head.Position or BookView.bookCF.Position) - BookView.bookCF.Position).Unit))
+		folder:SetAttribute("ChestDist", (BookView.bookCF.Position - (c:FindFirstChild("Torso") and c.Torso.CFrame * Vector3.new(0, 0.5, -0.5) or BookView.bookCF.Position)).Magnitude)
 	end
 	if #overlaps > 0 then
 		local key = table.concat(overlaps, ",") .. tostring(rig.mirrored)
@@ -1249,12 +1431,8 @@ local function audit()
 			warned[key] = true
 			warn("[BookView] overlap", key, rig.aspect)
 		end
-		if not rig.mirrored then -- (once: try the mirror, if its shot is clear)
-			local root, head = c:FindFirstChild("HumanoidRootPart"), c:FindFirstChild("Head")
-			if root and head and ReaderRig.probe(rig.S, rig.aspect, true, head.Position, exclude()) then
-				solve(rig.aspect, true)
-			end
-		end
+		-- (critic r7 2) one layout per open: plain or mirrored is chosen by the probes before the first frame, never
+		-- flipped mid-read (the old flip here read as a jump cut)
 	end
 end
 function BookView.layoutReport(): any
@@ -1410,6 +1588,16 @@ end
 Weave.onView = BookView.onView
 player:GetAttributeChangedSignal("Weave"):Connect(BookView.redraw) -- (the slots' mirror the server sets)
 Keybinds.changed.Event:Connect(BookView.redraw)
+-- (r5) a realm change mid-read (a Wall, a dev command) asks the server again, so page locks and slot caps never go stale;
+-- the redraw also covers the caps alone (they come from the Star attribute, not the view)
+for _, a in { "Star", "Path", "InTrial" } do
+	player:GetAttributeChangedSignal(a):Connect(function()
+		if Weave.onChange then
+			Weave.onChange()
+		end
+		BookView.redraw()
+	end)
+end
 player.CharacterAdded:Connect(function()
 	lastRead = nil -- (one life)
 end)
@@ -1422,8 +1610,28 @@ local bloomWas: number? = nil
 local bloomThrWas: number? = nil
 -- the 2D chrome steps aside for the book and for the M codex alike (critic r2 8): Menu's own (its M button), the key
 -- bar (Weave), the standard, the DEV badge. on = false puts back what was shown
-function BookView.hideChrome(on: boolean)
-	if not on then
+local holders: { [string]: boolean } = {} -- (who wants the chrome away: "book", "codex", "core")
+local worldWas: { [Instance]: boolean } = {}
+function BookView.hideChrome(on: boolean, who: string?)
+	holders[who or "book"] = if on then true else nil
+	-- (critic r6 4) over the Ember Core and the codex the world's signs and banners go too (the book's rune stays: it is the book's)
+	local world = holders.codex or holders.core
+	if not world then
+		for gg, was in worldWas do
+			if gg.Parent then
+				gg.Enabled = was
+			end
+		end
+		table.clear(worldWas)
+	elseif next(worldWas) == nil then
+		for _, gg in workspace:GetDescendants() do
+			if (gg:IsA("SurfaceGui") or gg:IsA("BillboardGui")) and gg.Enabled and not gg:IsDescendantOf(workspace.CurrentCamera) and gg.Parent and gg.Parent.Name ~= "Rune" then
+				worldWas[gg] = true
+				gg.Enabled = false
+			end
+		end
+	end
+	if next(holders) == nil then
 		for gg, was in chromeWas do
 			if gg.Parent then
 				gg.Visible = was
@@ -1491,7 +1699,11 @@ function BookView.open(): boolean
 	build()
 	local entry = Grimoire.myBook()
 	local gp = entry and entry.book:FindFirstChild("GrimPage", true) :: Attachment?
-	startCF = CFrame.new(if gp then gp.WorldPosition else root.Position) * rig.book.Rotation
+	-- (critic r5 5) the book rises off the reading palm (the body book is hidden from this frame), never from the hip
+	local palmArm = c:FindFirstChild(if rig.mirrored then "Right Arm" else "Left Arm") :: BasePart?
+	local from0 = if palmArm then palmArm.CFrame * Vector3.new(0, -0.6, 0) elseif gp then gp.WorldPosition else root.Position
+	startCF = CFrame.new(from0) * rig.book.Rotation
+	BookView.camHeadDist = nil
 	table.clear(laid)
 	table.clear(tabFx)
 	table.clear(queue)
@@ -1649,9 +1861,9 @@ do -- self-check: the spreads (Contents first, then ember, sun, woven), the chap
 	end
 	-- the leaves never brighter than this: Star 8's emissive and lantern (critic r2 1)
 	assert(LIGHT[5][1] <= 1.2 and LIGHT[4][1] <= 1.0, "[BookView] the lantern washes the leaves")
-	for i = 1, 9 do
-		local at = ReaderRig.tabAt(i)
-		assert(at.Y + TAB.Y / 2 <= -H / 2 - ReaderRig.TAB_GAP + 1e-6, "[BookView] a tab rises into the ribbon band")
+	for i = 1, 9 do -- (r7: the tabs hang plumb from the gutter's foot, their tops TAB_GAP under it at least)
+		local T = ReaderRig.tabAt(CFrame.identity, Vector3.new(0, 0, 10), i, 1)
+		assert(T.Position.Y + TAB.Y / 2 <= -H / 2 - ReaderRig.TAB_GAP + 1e-6, "[BookView] a tab rises into the ribbon band")
 	end
 	-- the pages' ink stays clear of the gutter: the 64 px margin of a 600 px page 2.5 studs wide, from its inner edge
 	assert(0.10 + 64 / 600 * PAGE.X >= 0.367 - 1e-3, "[BookView] the ink reaches the gutter")

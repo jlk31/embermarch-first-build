@@ -347,7 +347,8 @@ function Weave.grimoirePage(parent: GuiObject)
 		end
 	end)
 	-- Study: a root, a form, up to two truths
-	local study = { roots = {}, form = nil :: string?, truths = {} }
+	-- (critic r5 2) the sentence starts filled, Sun / Mote / Focus, so its blanks are words you change, never empty lines
+	local study = { roots = { "sun" }, form = "mote" :: string?, truths = { "focus" } }
 	local choice = {}
 	local function chip(text: string, x: number, y: number, on: () -> ())
 		local b = inked(side, text, { Size = UDim2.fromOffset(74, 26), Position = UDim2.fromOffset(x, y), ZIndex = 7 })

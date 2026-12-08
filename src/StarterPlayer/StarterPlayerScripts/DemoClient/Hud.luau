@@ -461,6 +461,14 @@ end)
 
 local function tickPrompts(dt: number)
 	for prompt, entry in prompts do
+		if not prompt:IsDescendantOf(workspace) then -- (streamed out while shown: PromptHidden may never come)
+			prompts[prompt] = nil
+			for _, c in entry.conns do
+				c:Disconnect()
+			end
+			entry.bb:Destroy()
+			continue
+		end
 		local goal = 0
 		if entry.holding and prompt.HoldDuration > 0 then
 			goal = math.min(1, (os.clock() - entry.start) / prompt.HoldDuration)

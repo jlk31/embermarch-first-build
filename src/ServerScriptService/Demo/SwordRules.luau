@@ -28,6 +28,7 @@ local function ring(at: Vector3, lasts: number)
 	p.Color = Color3.fromRGB(232, 92, 46)
 	p.Transparency = 1 -- (polish 12-08: no disc on the ground; each client's SwordFx.court draws the cracks and the ember wall)
 	p:SetAttribute("Lasts", lasts)
+	p:SetAttribute("At", workspace:GetServerTimeNow()) -- (a client it streams in to late draws only what is left)
 	p.Size = Vector3.new(0.12, SwordSets.COURT.radius * 2, SwordSets.COURT.radius * 2)
 	p.CFrame = CFrame.new(at - Vector3.new(0, 2.9, 0)) * CFrame.Angles(0, 0, math.rad(90))
 	p.Parent = workspace
