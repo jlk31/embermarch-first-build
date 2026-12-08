@@ -117,6 +117,15 @@ Every sword has its own animation set (`ReplicatedStorage/Demo/SwordSets.luau`, 
 
 **Dodge-cut:** LMB in the last 40% of a roll or within 0.25 s after it; the sword's first light with a short lunge, same numbers. Not for magicians.
 
+### Sword look and sound (polish, Studio v492)
+
+All of this is cosmetic: no damage, hitbox, reach or timing value changed.
+
+- **No blade through the body.** Every sword anim is checked numerically at 60 fps (blade capsule against the torso, head, arm and leg boxes; only the gripping hands may touch). Sword and Shield was re-animated so the shield sits clear of the torso (it used to sink 0.37-0.50 studs on every frame). The Sword and Rondel off-hand and the shield are now part of the check.
+- **Trails** sit on the outer half of the real blade and are never wider than it. They are short (0.07-0.12 s) and dim enough not to bloom at night. Heavy, finisher and skill swings get a stronger core edge and a one-frame glint at the apex (`SwordFx.luau`).
+- **Sounds.** Every sword has its own synthesised sound set (no samples), in four audio atlases (`emb_assets/models/progression/swords/uploaded_sfx.json`; `DemoClient/SwordSfx.luau`): draw, sheathe, light, heavy, finisher and charge whooshes weighted by blade (the Greatsword's are lower and slower than Fenwater's), impacts by material, block, parry, guard break, and a stinger per skill. A take never repeats twice in a row, with pitch and volume jitter. The old stone-door "grind" (the "tombstone" sound) is gone from sword actions and thorn powers, and guard break has its own steel crack. Another player's kit-sword hit rings once (the old extra slice sound is gone).
+- **Crits and skills.** No flat ground circles and no cube rubble. Crits and ripostes draw a crescent slash arc in the swing plane that splits in two, with an impact frame for the attacker and the victim (a short high-contrast frame, no white flash), spark streaks and a scorch. Kindled spins a wheel of blade afterimages and flicks embers off. Cinder Court cracks race out from the blade with hot tips, then a short shockwave and a wall of rising embers marks its edge. Falling Star keeps its rise and star glint and lands with a scorch, racing cracks, sparks and a dust wall, all gone within 3 s.
+
 ### Swordsman Star tiers
 
 Earned by Star only (spins and paid rolls never grant them) and checked on the server (`SwordPath.realm`).
@@ -184,7 +193,7 @@ A blow that would bring health to zero (block chip included) **downs** the targe
 - **Lock-on (T)** picks the best-facing target within 55 studs well inside your view, favouring closer ones, steers the camera and marks it with a diamond. It drops when the target dies or disappears (`Controller.luau`, `toggleLock`; `CameraRig.luau`).
 - **Camera.** Over-the-shoulder third person with shift-lock always on. Opening a screen frees the mouse. Shoulder side is a setting; the camera slides in near walls. Camera shake on hits, guard breaks and charged heavies can be turned off.
 - **Footsteps.** Walk, run and crouch animations carry footstep markers; each step plays a sound and kicks up ground matched to the surface (stone, grass, wood, iron, snow, ice, cloth). A looping walk sound follows your pace (`Footfall.luau`).
-- **Sword effects** (glints, embers, hit sparks, vines from thorn blades) come from events the client already receives, with no extra remotes (`SwordFx.luau`).
+- **Sword effects** (glints, slash arcs, impact frames, embers, hit sparks, vines from thorn blades) come from events the client already receives, with no extra remotes (`SwordFx.luau`). Marker effects fire once per marker (`SwordMoves.onMark`), including the draw's grab of the blade.
 
 ### Movement
 
@@ -567,13 +576,49 @@ Nine more rows have no `live` flag (for example Coal Bulwark and Noonburst); the
 | Thorn | Charcoal (burning patch, 3 s) | Tangle (slows and stops +1 s) | |
 | Sun | Sear (damage bonus) | Wither (posture bonus) | Zenith (delayed strike, radius 5) |
 
-**Grimoire** (`ReplicatedStorage/Demo/Grimoire.luau`, `DemoClient/Grimoire.luau`, `DemoClient/BookView.luau`):
+#### Grimoire: reading view and codex
+
+`ReplicatedStorage/Demo/Grimoire.luau`, `DemoClient/Grimoire.luau`, `DemoClient/BookView.luau`, `ReaderRig.luau`, `PageInk.luau`, `Codex.luau` and `Menu.luau`.
+
+Magicians carry a grimoire. Press **J** to take it out and **L** to read it; open the **Menu (M) > Grimoire** for the codex. Slots are bound through the existing validated server remote (`SetWeave`), so nothing about the server changed: 9 slots, the slot cap is set by realm, and slots can't be set in a Wall or a fight.
 
 - **J** takes the book out or away (magic path only, never mid-spell). It wakes on a cast or fight and sleeps after 10 s calm.
 - Its look tier follows your public Star: 2 = T1, 3-4 = T2, 5-6 = T3, 7-8 = T4.
-- **L** opens a 3D reading view: spell cards float above the book; click a card then a socket (or press a slot key) to slot it. Nine dyed silk ribbons run from the spine to nine tabs in two rows; locked slots are faded; right-click a socket to empty it.
-- Slot changes go through the server's `SetWeave` check, refused in a Wall or a fight.
 - Cosmetic only: no timing or hitbox reads it.
+
+**Reading view (L)**
+
+- **The shot:** a front three-quarter two-shot. Your character stays whole and fully opaque on the left of the frame. The old see-through body code is deleted. A real book floats beside you, held up by a thin gold stem of light. Your hand is out, palm up, with a gold thread running to the book's near corner.
+- **One spread per spell.** The spread you are on is your pick.
+  - The left page (verso) shows a live flipbook miniature of the spell and its epigraph.
+  - The right page (recto) shows the title with its drop cap, the form line (only once you know it), the effect, the tie line ("Tied to ribbon Z"), a red wax seal for each key it sits on, and a margin note for the server's replies.
+  - The first spread is **Contents** (keys sit where page numbers go) and **Study**. Study is a sentence: "Take [Ember], shape it as a [Mote], and ask it for [Weight]." Words you can click are underlined in wax.
+- **Ribbons and tabs.** Nine silk ribbons fall from the foot of the gutter to nine key tabs under the book. Each tab shows its key letter, the spell on it, or "Star N" or "sealed" when the slot isn't open yet.
+  - A spell's own ribbon lies in the gutter, never over text.
+  - When you swap a key, the old ribbon drops first. Then the new one rises and the seal stamps in with a gold ring burst.
+- **Controls:**
+  - A or D turns the page.
+  - A slot key, a click on a tab, or a right-click on a tab ties or unties a spell.
+  - The fore-edge tabs (Index, Ember, Sun, Woven) jump between chapters.
+  - One hint line under the tabs says what the next click does.
+- **Closing.** The book closes on L, a hit (a hard 0.15 s cut), M, unequipping, Downed, a Wall trial, or death.
+- **Fallbacks.** If a wall, or another player, blocks the shot, the view mirrors. If the mirror is blocked too, it refuses with "Find open ground to read."
+- **What other players see:** only the small book and the reading pose, never your view.
+- **Star 8:** a slow gold halo with the spells' constellation appears behind the book only.
+- **Checks:** a layout check every 0.5 s keeps the reader, book, tabs, ribbons, stem, laid ribbons and hint from overlapping. The same maths is checked at load at 16:9, 16:10, 21:9 and 4:3, both normal and mirrored.
+
+**Codex (Menu > Grimoire)**
+
+- The same book, drawn flat on the oak cover over the world, which is blurred and dimmed behind it.
+- Navigation is bare text: `Ember Core · Grimoire · Cards · Controls`.
+- Contents and Study work the same way as in the reading view, using the same page ink module (`DemoClient.PageInk`).
+- The key tabs and ribbons sit under the book.
+
+**Style rules**
+
+- Parchment, iron ink, faded ink, gold leaf only as rules and rings, and red wax for seals and refusals.
+- No bright panels, boxed tabs or letterbox bars.
+- A soft vellum wash sits under every block of text, so ink never fights the leaf pattern.
 
 **Spell visuals** (`WeaveFx.luau`): a tell layer with the same shape, size and colour at every tier, so the warning always reads the same, and a flourish layer that scales with tier. A Star 8 caster adds a cosmetic ground-break after impact over the same hit area; `DemoClient/Debris.luau` throws anchored, pooled rubble that never pushes bodies or blocks paths.
 
@@ -735,7 +780,7 @@ Runtime cloth, faces and animation:
 
 ## Menu, HUD and UI
 
-- **Menu** (`DemoClient/Menu.luau`): **M** or the Menu button (top left); hidden in the Hall. Tabs: **Spins** (`DemoClient/Bloodline.luau`: Race, Skill, Perks, Color, every number from the server), **Ember Core** (your path and goals; the eyed-heart visual with sword, magic and thorn eye colours is `ReplicatedStorage/Demo/EmberCoreFx.luau`), **Cards** (a technique card for everything you can do now), **Controls**, and **Reset character** (confirmation required; server-checked and rate-limited; wipes the character and returns you to the Hall).
+- **Menu** (`DemoClient/Menu.luau`): **M** or the Menu button (top left); hidden in the Hall. Tabs: **Spins** (`DemoClient/Bloodline.luau`: Race, Skill, Perks, Color, every number from the server), **Ember Core** (your path and goals; the eyed-heart visual with sword, magic and thorn eye colours is `ReplicatedStorage/Demo/EmberCoreFx.luau`), **Cards** (a technique card for everything you can do now), **Grimoire** (magic path only: the codex, see [Grimoire](#grimoire-reading-view-and-codex)), **Controls**, and **Reset character** (confirmation required; server-checked and rate-limited; wipes the character and returns you to the Hall).
 - **Health and posture** (`DemoClient/Standard.luau`): health is a war banner (top right) that burns from the tails; posture is a rope across the bottom that frays under strain and snaps on a guard break. Hold **Alt** for numbers.
 - **Hotbar** (`DemoClient/Rood.luau`): `[bank, Tab] [1-5 Z X C V] | [6 7] | [R flasks] [blood]` (keys follow your binds). Empty slots show dim with their key. Slots on cooldown darken with the seconds left; slots you cannot afford are tinted red.
 - **Combat HUD** (`DemoClient/Hud.luau`): hotbar, hit-direction marks around the crosshair (red for a hit, guard colour for a block), floating damage numbers (gold for crits), low-health vignette, lock-on diamond, riposte cue, styled interaction prompts, downed countdown (replaced by who is finishing you when gripped), death screen.

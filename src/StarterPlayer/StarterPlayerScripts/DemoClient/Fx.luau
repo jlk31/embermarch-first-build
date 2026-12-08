@@ -17,6 +17,7 @@ local CameraRig = require(script.Parent.CameraRig)
 local Hud = require(script.Parent.Hud)
 local Controller = require(script.Parent.Controller)
 local Rubble = require(script.Parent.Debris) -- (the pooled chunks; `Debris` here is the service)
+require(script.Parent.SwordSfx) -- (registers the SK_ takes used below; polish 2)
 local Cloth = require(script.Parent.Cloth)
 
 local Fx = {}
@@ -122,6 +123,10 @@ function handlers.Damage(model: Model, amount: number, kind: string, by: number?
 		Hud.number(root.Position + Vector3.new(0, 2.6, 0), amount, kind)
 	end
 	local recent = Controller.recentHits[model]
+	local atk = by and by ~= player.UserId and game:GetService("Players"):GetPlayerByUserId(by)
+	if atk and game:GetService("Players"):GetPlayerFromCharacter(model) and (require(script.Parent.SwordSfx) :: any).pfx(atk.Character) then
+		return -- (polish 3: somebody's kit-sword blow rings once, its own take in Hurt / SwordSfx.others; the old "slice" here doubled it)
+	end
 	if not recent or os.clock() - recent > 0.5 then
 		-- (a blow of yours the server is telling you of, or somebody else's: theirs is only heard)
 		Controller.impact(model, root.Position + Vector3.new(0, 0.6, 0), false, kind == "crit", by ~= player.UserId)
@@ -147,20 +152,22 @@ local function cueOf(blade: BasePart)
 		return nil
 	end
 	local beam = Instance.new("Beam")
-	beam.Attachment0, beam.Attachment1 = bottom, top
-	beam.LightEmission, beam.LightInfluence = 1, 0
+	-- (polish 12-08: the shine sits on the outer edge, inside the steel, and doesn't bloom; still the PvP read)
+	beam.Attachment0, beam.Attachment1 = blade:FindFirstChild("TrailCoreIn") or bottom, top
+	beam.LightEmission, beam.LightInfluence = 0.4, 0
 	beam.Texture = ""
 	beam.FaceCamera = true
-	beam.Width0, beam.Width1 = 0.32, 0.18
+	beam.ZOffset = 1
+	beam.Width0, beam.Width1 = 0.08, 0.04
 	beam.Enabled = false
 	beam.Parent = blade
 	local light = Instance.new("PointLight")
-	light.Range, light.Brightness, light.Shadows, light.Enabled = 8, 0, false, false
+	light.Range, light.Brightness, light.Shadows, light.Enabled = 6, 0, false, false
 	light.Parent = top
 	local function layer(size: number, rot: number, fade: number): ParticleEmitter
 		local e = Instance.new("ParticleEmitter")
 		e.Texture = STAR
-		e.LightEmission, e.LightInfluence = 1, 0
+		e.LightEmission, e.LightInfluence = 0.5, 0
 		e.Rate = 0
 		e.LockedToPart = true
 		e.ZOffset = 2
@@ -174,7 +181,7 @@ local function cueOf(blade: BasePart)
 		return e
 	end
 	-- (a large soft core under a small hard star turned across it)
-	cue = { beam = beam, light = light, core = layer(3, 0, 0.45), star = layer(1.5, 45, 0), token = 0 }
+	cue = { beam = beam, light = light, core = layer(0.8, 0, 0.45), star = layer(0.8, 45, 0), token = 0 }
 	cues[blade] = cue
 	local function drop()
 		if cues[blade] == cue then
@@ -207,7 +214,7 @@ local function shine(cue, unblockable: boolean, windup: number, tint: Color3?): 
 	local from = open - ramp
 	cue.beam.Color = ColorSequence.new(color)
 	cue.light.Color = color
-	cue.light.Range = if unblockable then 12 else 8
+	cue.light.Range = if unblockable then 10 else 6
 	cue.core.Color = ColorSequence.new(color)
 	cue.star.Color = ColorSequence.new(color)
 	local glinted = false
@@ -241,10 +248,10 @@ local function shine(cue, unblockable: boolean, windup: number, tint: Color3?): 
 		end
 		cue.beam.Enabled = k > 0.01
 		cue.light.Enabled = k > 0.01
-		cue.light.Brightness = k * peak
+		cue.light.Brightness = math.min(k * peak, 1.2)
 		if band then
 			-- (a bright band running hilt to tip over a faint blade)
-			local lo, hi = 1 - k * 0.3, 1 - k
+			local lo, hi = 1 - k * 0.3, 1 - k * 0.7
 			cue.beam.Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, lo),
 				NumberSequenceKeypoint.new(band - 0.08, lo),
@@ -253,7 +260,7 @@ local function shine(cue, unblockable: boolean, windup: number, tint: Color3?): 
 				NumberSequenceKeypoint.new(1, lo),
 			})
 		else
-			cue.beam.Transparency = NumberSequence.new(1 - k * 0.85)
+			cue.beam.Transparency = NumberSequence.new(1 - k * 0.7)
 		end
 	end)
 	return math.max(0, from - now0)
@@ -282,7 +289,7 @@ function handlers.Telegraph(model: Model, cueKind: any, windup: number?, target:
 	end
 	local function warnDrum()
 		if unblockable and root then
-			Kit.sound("drum", root, 0.45, 1.25)
+			(require(script.Parent.SwordSfx) :: any).skill("unblockable", root, 0.8) -- (polish 12-08: its own stinger, not a drum)
 			Hud.hurt(0) -- a red breath at the screen's edge: don't guard, move
 		end
 	end
@@ -314,7 +321,9 @@ function handlers.Parry(character: Model, attacker: Model)
 			Kit.steel(root.Position + Vector3.new(0, 1, 0), 14, 36)
 			Kit.parryFx(at)
 			Kit.flash(at, Color3.fromRGB(255, 236, 200), 3, 10, 0.16, LIGHT.tell) -- (the attacker's parry read, as bright as the defender's)
-			Kit.sound("clash", root, 0.4, 1.2)
+			if not (require(script.Parent.SwordSfx) :: any).others(character, "parry", root, 0.6) then
+				Kit.sound("clash", root, 0.4, 1.2)
+			end
 		end
 	end
 	if attacker then
@@ -339,7 +348,9 @@ function handlers.Riposted(victim: Model, attacker: Model)
 	local root = rootOf(victim)
 	if root then
 		Kit.steel(root.Position + Vector3.new(0, 1, 0), 20, 40)
-		Kit.sound("clangBig", root, 0.7, 0.9)
+		if not (require(script.Parent.SwordSfx) :: any).others(attacker, "hit_flesh", root, 0.8) then -- (polish 2: the blade's own bite; the crit stinger comes with its Damage)
+			Kit.sound("clangBig", root, 0.7, 0.9)
+		end
 	end
 	if mine(attacker) or mine(victim) then
 		CameraRig.shake(0.3)
@@ -367,9 +378,10 @@ end
 
 function handlers.Hurt(character: Model, attacker: Model, damage: number, downing: boolean?)
 	local root = rootOf(character)
+	Controller.hurtBy = { attacker, os.clock() } -- (Controller.hurt sounds the blade that struck you)
 	if root then
 		Kit.blood(root.Position + Vector3.new(0, 0.5, 0), nil, 8)
-		if not mine(character) then
+		if not mine(character) and not mine(attacker) and not (require(script.Parent.SwordSfx) :: any).others(attacker, "hit_flesh", root, 0.6) then -- (your own blow already rang in Controller.impact: a second take here broke its no-repeat)
 			Kit.others("slice", root, 0.3, 1.1)
 		end
 	end
@@ -388,7 +400,7 @@ function handlers.Overdraw(character: Model, take: number)
 	local root = rootOf(character)
 	if root then
 		Kit.blood(root.Position + Vector3.new(0, 0.6, 0), nil, math.clamp(math.floor(4 + take / 3), 4, 16))
-		Kit.sound("grind", root, 0.35, 0.55)
+		Kit.sound("SK_thornguard", root, 0.35) -- (polish 2: was grind, the "tombstone")
 	end
 	if mine(character) then
 		Hud.emberShort()
@@ -415,8 +427,7 @@ function handlers.Broken(model: Model)
 	end
 	Kit.steel(root.Position + Vector3.new(0, 1, 0), 24, 40)
 	if not mine(model) then -- (our own snap rings in Controller's guardBroken: one ring, not two)
-		Kit.sound("clangBig", root, 0.8, 0.7)
-		Kit.sound("clash", root, 0.6, 0.75)
+		(require(script.Parent.SwordSfx) :: any).skill("guard_break", root, 0.85) -- (polish 2: was clangBig + SwordClash)
 	end
 	CameraRig.shake(0.25)
 	if not brokenHinted and not mine(model) then
@@ -715,7 +726,7 @@ function handlers.GripStrike(gripper: Model, target: Model, style: string)
 		Kit.sound("steel", torso, 0.6, 0.9)
 	elseif style == "runaway" then
 		Kit.spark(at + Vector3.new(0, 0.6, 0), Color3.fromRGB(170, 170, 176), 24, 14, 0.3)
-		Kit.sound("grind", torso, 0.6, 1.2)
+		Kit.sound("SK_guard_break", torso, 0.6) -- (polish 2: was grind, the "tombstone")
 	elseif style == "upstart" then
 		Kit.spark(at, C.GOLD, 8, 6, 0.2)
 		Kit.puff(at, C.BLOOD, 6, 0.4)
@@ -913,7 +924,7 @@ State.fxRemote.OnClientEvent:Connect(function(kind, ...)
 	local handler = handlers[kind] or State.fxHandlers[kind]
 	if handler then
 		local ok, err = pcall(handler, ...)
-		if not ok then
+		if not ok and (...) ~= nil then -- (nil: its model is streamed out here)
 			warn("[Demo] fx", kind, err)
 		end
 	end
@@ -927,7 +938,7 @@ if DemoConfig.SA then
 			local handler = handlers[kind] or State.fxHandlers[kind]
 			if handler then
 				local ok, err = pcall(handler, ...)
-				if not ok then
+				if not ok and (...) ~= nil then
 					warn("[Demo] fxU", kind, err)
 				end
 			end

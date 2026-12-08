@@ -273,17 +273,17 @@ end)
 -- the Grimoire's tab (p5_spec 3.2): magic only, in the Ledger's place
 local grimoirePage, grimoireRefresh = Weave.grimoirePage(page)
 local grimoireButton = Cloth.button(page, "Grimoire", { Name = "Grimoire", Size = UDim2.fromOffset(130, 32), Position = UDim2.new(1, -146, 0, 14), ZIndex = 7, Visible = false })
-local reading = false -- (the book is open: L, below; it holds grimoirePage meanwhile)
+local reading = false -- (the book is open: L, below; grimoirePage stays hidden as the data's owner)
+-- (grimoire_hybrid_spec 12) the Grimoire is the codex: the book drawn flat over the dimmed world (DemoClient.Codex)
+local Codex = require(modules.Codex)
+Codex.refresh = grimoireRefresh
 grimoireButton.Activated:Connect(function()
 	if reading then
 		return
 	end
 	Ui.play("click", 0.3)
-	grimoirePage.Visible = not grimoirePage.Visible
-	grimoireButton.Text = if grimoirePage.Visible then "Ember Core" else "Grimoire"
-	if grimoirePage.Visible then
-		task.spawn(grimoireRefresh)
-	end
+	page.Visible = false
+	Codex.open()
 end)
 
 ----- Reading the grimoire (L): the book in 3D (BookView: the spells inked on its own leaves round it, bookmarks Z X C V,
@@ -294,11 +294,7 @@ local BookView = require(modules.BookView)
 table.insert(BookView.chrome, openButton) -- (critic F5: the black-and-gold "Menu M" steps aside while you read)
 local READ_KEY = require(Demo:WaitForChild("Grimoire")).READ_KEY
 assert(READ_KEY ~= Enum.KeyCode.M and not require(modules.Controller).FIGHT_INPUT[READ_KEY], "[Menu] READ_KEY is M or a fight input")
-local readHint = Ui.make("TextLabel", { Name = "BookHint", Size = UDim2.fromOffset(760, 22), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -60), -- (keybinds final: under the second row of bookmarks) BackgroundTransparency = 1,
-	FontFace = ITALIC, TextSize = 16, TextColor3 = Color3.fromRGB(214, 196, 160), TextTransparency = 0.15, TextStrokeColor3 = Color3.fromRGB(14, 13, 14), TextStrokeTransparency = 0.55,
-	Visible = false, Parent = gui, Text = "" })
-local function hintText()
-	readHint.Text = `Click a page \u{00B7} a slot key marks it \u{00B7} right-click a ribbon to clear \u{00B7} {Keybinds.label("Read")} to close`
+local function hintText() -- (the reading hint is BookView's own now)
 	if UserInputService.KeyboardEnabled then
 		openButton.Text = "Menu  " .. Keybinds.label("Menu")
 	end
@@ -311,7 +307,6 @@ local function closeBook()
 	end
 	reading = false
 	BookView.close() -- (the camera is the player's again in this same call)
-	readHint.Visible = false
 	grimoirePage.Visible = false
 	grimoireButton.Text = "Grimoire" -- (the tab reopens on the Core, so its button must say Grimoire)
 	Weave.reading = false
@@ -335,12 +330,12 @@ local function openBook()
 		return
 	end
 	reading = true
-	Weave.reading = true -- (the page itself stays hidden: its data goes to the held page)
-	readHint.Visible = true
+	Weave.reading = true -- (the page itself stays hidden: its data goes to the book's pages)
 	State.push("Book") -- (a screen: you stand still, no blows, casts or rolls, a free cursor)
 	Grimoire.read(true)
 	task.spawn(grimoireRefresh)
 end
+BookView.requestClose = closeBook -- (the book shuts itself when its shot is lost)
 -- it shuts on a blow, a fall, a death, a new body, the book put away, a Wall or the hall
 local function hookReader(character: Model)
 	closeBook()
@@ -462,6 +457,7 @@ local function calm()
 end
 
 local function close()
+	Codex.close()
 	panel.Visible = false
 	page.Visible = false
 	keys.Visible = false
@@ -479,7 +475,7 @@ local function open()
 	State.push("Menu")
 end
 local function toggle()
-	if panel.Visible or page.Visible or keys.Visible or cards.Visible then
+	if panel.Visible or page.Visible or keys.Visible or cards.Visible or Codex.isOpen() then
 		close()
 	else
 		open()
@@ -593,8 +589,6 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		else
 			openBook()
 		end
-	elseif input.KeyCode == Enum.KeyCode.Escape and reading then
-		BookView.fold(closeBook)
 	elseif input.KeyCode == Enum.KeyCode.ButtonB and page.Visible then
 		toMenu() -- (B backs out: the page, then the menu)
 	elseif input.KeyCode == Enum.KeyCode.ButtonB and panel.Visible then
@@ -613,6 +607,30 @@ end
 player:GetAttributeChangedSignal("InHall"):Connect(check)
 player:GetAttributeChangedSignal("InTrial"):Connect(check)
 check()
+
+-- the codex's nav: Ember Core, Cards, Controls (the handlers of the menu's own buttons); Esc out of it shuts the menu
+Codex.nav = {
+	core = function()
+		refresh()
+		page.Visible = true
+		task.spawn(function()
+			wall = State.request("WallRest") or wall
+			refresh()
+		end)
+	end,
+	cards = function()
+		cards.Visible = true
+		fillShelf()
+	end,
+	controls = function()
+		keys.Visible = true
+	end,
+}
+Codex.onClose = function()
+	if not (panel.Visible or page.Visible or keys.Visible or cards.Visible) then
+		close()
+	end
+end
 
 Menu.open, Menu.close = open, close
 return Menu

@@ -283,7 +283,11 @@ local function once(player: Player, s: any, g: any, kind: string, mode: number, 
 	end
 	if mode == 5 then
 		if kind == "warp" then
-			return if dev(player) then v else nil
+			if not dev(player) then
+				return nil
+			end
+			task.spawn(pcall, player.RequestStreamAroundAsync, player, v, 5) -- (streaming: the ground there starts loading; this frame can't wait)
+			return v
 		elseif kind == "blink" and not stunned(s, t) and not grounded(humanoid, root) and dashReady(s, g, t) then
 			local off = v - root.Position
 			local reach = (Thorn.ABILITIES.petalstep and Thorn.ABILITIES.petalstep.distance or 16) + 1

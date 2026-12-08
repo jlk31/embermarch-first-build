@@ -2103,7 +2103,7 @@ task.defer(function()
 		end
 	end
 	local n = 0
-	local folder = Demo:FindFirstChild("Animations")
+	local folder = Demo:FindFirstChild("Animations") or game:GetService("ServerStorage"):FindFirstChild("DemoAnimations")
 	for name in names do
 		if not DemoConfig.ANIM_IDS[name] and not (folder and folder:FindFirstChild(name)) then
 			continue -- (a clip that isn't there: left to warn when something really asks for it)

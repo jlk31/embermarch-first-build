@@ -90,6 +90,9 @@ function Hud.hitFrom(source: Vector3, blocked: boolean?)
 	local camera = workspace.CurrentCamera
 	local offset = camera.CFrame:VectorToObjectSpace(source - camera.CFrame.Position)
 	local angle = math.atan2(offset.X, -offset.Z) -- 0 ahead, clockwise
+	if math.abs(angle) < math.rad(45) then
+		return -- (polish 2: a blow from a foe you can see needs no mark; the red one above the crosshair read as a smear in the sky)
+	end
 	local mark = image(marks, ART.glow, { Size = UDim2.fromOffset(110, 34), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.sin(angle) * 150, 0.5, -math.cos(angle) * 150), Rotation = math.deg(angle), ImageColor3 = if blocked then GUARD else Color3.fromRGB(220, 30, 30), ImageTransparency = 0.05, ZIndex = 9 })
 	Kit.tween(mark, 1.1, { ImageTransparency = 1, Size = UDim2.fromOffset(140, 40) })
 	Debris:AddItem(mark, 1.15)

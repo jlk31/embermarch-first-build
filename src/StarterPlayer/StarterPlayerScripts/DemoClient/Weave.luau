@@ -365,7 +365,7 @@ function Weave.grimoirePage(parent: GuiObject)
 		end
 	end
 	local redrawStudy
-	for i, r in { "ember", "sun", "thorn" } do
+	for i, r in { "ember", "sun" } do -- (no Thorn: magicians hold no thorn bank)
 		chip(Shared.ROOT_NAME[r], (i - 1) * 80, 78, function()
 			toggle(study.roots, r)
 			redrawStudy()
@@ -393,6 +393,9 @@ function Weave.grimoirePage(parent: GuiObject)
 	end
 	-- (the 3D book's held page studies through these: the same choice, the same request)
 	Weave.study = study
+	Weave.redrawStudy = function() -- (the book's Study sentence writes Weave.study, then this)
+		redrawStudy()
+	end
 	Weave.studyToggle = function(kind: string, v: string)
 		if kind == "root" then
 			toggle(study.roots, v)
@@ -518,7 +521,7 @@ function Weave.grimoirePage(parent: GuiObject)
 		end
 	end
 	Weave.onChange = function()
-		if page.Visible or Weave.reading then
+		if page.Visible or Weave.reading or Weave.codexOpen then
 			refresh()
 		end
 	end
@@ -534,7 +537,9 @@ Weave.study = nil :: any
 Weave.studyToggle = nil :: any
 Weave.studyNow = nil :: any
 Weave.codexRows = nil :: any
-Weave.reading = false -- (Menu: the 3D book is open; its held page shows this page's data)
+Weave.reading = false -- (Menu: the 3D book is open; its pages show this page's data)
+Weave.codexOpen = false -- (Menu: the M codex is open, the same)
+Weave.redrawStudy = nil :: (() -> ())?
 
 -- a spell's last known Insight and Study (the Cards page builds its cards with them)
 function Weave.stateOf(id: string): any
