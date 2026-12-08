@@ -154,6 +154,11 @@ remote.OnClientEvent:Connect(function(character: Model, stamp: number, list: { {
 			end
 			t = loaded
 			m.tracks[id] = t
+			-- (sword final pass: a sword track's markers light their effects on this body here too, for the one it is aimed at)
+			local ok2, moves = pcall(require, script.Parent.SwordMoves)
+			if ok2 and moves.IDS and moves.IDS[id] then
+				moves.mark(t, character)
+			end
 		end
 		t.Looped = e[5]
 		t.Priority = PRIORITY[e[6]] or t.Priority

@@ -5,7 +5,7 @@
 -- early are buffered, so chains feel smooth instead of eating clicks.
 --   LMB strike (three-hit chain, ripostes a broken guard)   F heavy (hold to charge)
 --   RMB guard, tap just before a blow lands to parry        Space jump   Q roll   Shift or W W sprint
---   Ctrl crouch or slide   1 2 your Art, your ancestor Echo   R a lantern draught   H blade away (no attacks)   T lock on
+--   Ctrl crouch or slide   6 7 your Art, your ancestor Echo (every key: Demo.Keybinds)   R a lantern draught   H blade away (no attacks)   T lock on
 -- And the body in the world: Ctrl slides out of a run, Space vaults low walls and climbs ledges (else
 -- jumps; in the air, a ledge grab), water is swum, and the feet find the ground under them.
 local Players = game:GetService("Players")
@@ -35,6 +35,7 @@ Controller.ROLLS = require(Demo:WaitForChild("Rolls"))
 Controller.ECHOES = Controller.ROLLS.BY.echo
 Controller.quickSpent = 0 -- (the last EchoQuick a light used: Hask's Count)
 Controller.SWORD = require(script.Parent.SwordPath) -- the sword path's hands: Tempered, Breath, Flare Edge (a field: this is at 200 locals)
+Controller.KB = require(Demo:WaitForChild("Keybinds")) -- (every rebindable key: a field, this is at 200 locals)
 Controller.SIM = require(Demo:WaitForChild("FightSim")) -- (SA4: the roll's persistent mover; a field for the same reason)
 -- (SA7) the walk's pace on Server Authority: sent as the Speed action, and set inside the client's simulation step as
 -- the server's step sets it (Combat.step), so the prediction matches
@@ -241,7 +242,7 @@ local function stopBlock()
 	blocking = false
 	State.combat("Block", false)
 	if blockTrack then
-		local bruiser = not sheathed and animator and Anim.alias[animator] ~= nil
+		local bruiser = not sheathed and animator and (Anim.alias[animator] or {}).Block == "BBlock" -- (the parked backhand's guard only: a sword's own set has no block-out)
 		blockTrack:Stop(if bruiser then 0.06 else 0.12)
 		if bruiser then
 			Anim.play(animator, "BBlockOut", 0.05) -- (round in front, and back to the trailing point)
@@ -548,10 +549,10 @@ function SLIDE.out()
 	if not animator or not humanoid then
 		return
 	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) and humanoid.FloorMaterial ~= Enum.Material.Air then
+	if Controller.KB.down("Crouch") and humanoid.FloorMaterial ~= Enum.Material.Air then
 		Anim.play(animator, "SlideCrouch", 0.08)
 		running = false -- (else the sprint's own check stands the crouch straight back up)
-		SLIDE.holdShift = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) -- (nor a Shift still held from the sprint)
+		SLIDE.holdShift = Controller.KB.down("Sprint") -- (nor a Shift still held from the sprint)
 		setSneak(true)
 		SLIDE.glide(SLIDE.dir, speed)
 	else
@@ -583,7 +584,7 @@ local function slideStep(dt: number)
 	end
 	if worldRay(root.Position - Vector3.new(0, 1.5, 0), dir * 2.2) then
 		endAction() -- (a wall ends it)
-	elseif not hit or SLIDE.speed < (P.sneakSpeed or SNEAK_SPEED) + (if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then 4 else 1.5) then
+	elseif not hit or SLIDE.speed < (P.sneakSpeed or SNEAK_SPEED) + (if Controller.KB.down("Crouch") then 4 else 1.5) then
 		SLIDE.out() -- (Ctrl held: handed to the crouch while there's still some speed for it to carry)
 	end
 end
@@ -1056,9 +1057,19 @@ function Controller.impact(model: Model, at: Vector3, heavy: boolean, crit: bool
 	if (heavy or crit) and part and worldRay(part.Position, Vector3.new(0, -7, 0)) then
 		Debris.burst(at, { count = 5 })
 	end
-	CameraRig.shake(if crit then 0.7 elseif heavy then 0.5 else 0.3)
-	CameraRig.punch(if crit then 1 elseif heavy then 0.8 else 0.45)
+	-- (sword final pass) the kick in the view goes by the blade's weight (GS/RF most, FW least), and only a big blow
+	-- (heavy, finisher, Oathcut, Falling Star, crit) punches the camera; a light only ticks it
+	local kw = Controller.SWORD_WEIGHT[require(Demo.SwordSets).PFX[character and character:GetAttribute("Weapon") or ""] or ""] or 1
+	local big = heavy or crit or Controller.bigHit
+	Controller.bigHit = nil
+	if big then
+		CameraRig.shake((if crit then 0.7 elseif heavy then 0.5 else 0.4) * kw)
+		CameraRig.punch((if crit then 1 elseif heavy then 0.8 else 0.6) * kw)
+	else
+		CameraRig.shake(0.12 * kw)
+	end
 end
+Controller.SWORD_WEIGHT = { GS = 1.3, RF = 1.3, RB = 1.3, SR = 0.85, FW = 0.65, BF = 0.65 }
 
 ----- Variety and aim -----
 -- picks this swing's animation: the main one or an alternate, never the same twice running
@@ -1141,6 +1152,7 @@ end
 -- the bruiser carries his point trailing low behind him: his cuts, guard, parry and flinches begin and
 -- end there (the plain ones begin in the forward guard, and swung from his stance they whipped the
 -- blade round through his body)
+-- parked: future dagger (owner 2026-12-07): the backhand carriage is retired for swords (DemoConfig.PLAYER.gait "new"); kept, not deleted
 local BRUISER_CUTS = { Light1 = "BLight1", Light1B = "BLight1B", Light2 = "BLight2", Light2B = "BLight2B", Light3 = "BLight3", Heavy = "BHeavy", Block = "BBlock", Parry = "BParry", Riposte = "BRiposte", Hit = "BHit", HitB = "BHitB", Stagger = "BStagger" }
 
 -- loads what this body can play now (not all ~390: an Animator refuses past 256 tracks), eight a frame
@@ -1156,6 +1168,9 @@ function Controller.warm()
 		"Dodge", "Hit", "HitB", "Stagger", "BBlockOut", "Slide", "SlideEnter", "SlideLoop", "SlideCrouch", "SlideRise", "SlideLeap", "Vault", "Climb",
 		"Land", "LandRoll", "LandRun", "LandSoft", "Jump", "JumpRun", "JumpRunB", "JumpStand", "Fall", "Swim", "SwimIdle",
 		DemoConfig.STYLES.blade.draw, "Grapple", "GrappleHold", "Blink", "DropDive", "DropSlam", "Snatch", "Backstab", "Drink" }
+	for _, name in require(Demo.SwordSets).names(character and character:GetAttribute("Weapon")) do
+		table.insert(names, name) -- (the held sword's own set and its Star moves; the rest of the 108 stay unloaded)
+	end
 	for _, def in w.lights do
 		table.insert(names, def.anim)
 		for _, alt in def.alts or {} do
@@ -1196,7 +1211,9 @@ end
 
 local function applyStance()
 	if animator then
-		Anim.alias[animator] = if (carriage()) == "BruiserStance" then BRUISER_CUTS else nil
+		-- (sword rework 12-07: each sword's own moveset over the old names, SwordMoves / Demo.SwordSets)
+		local st, rn = carriage()
+		Anim.alias[animator] = if st == "BruiserStance" then BRUISER_CUTS else require(script.Parent.SwordMoves).alias(Controller, animator, character, weapon, st, rn, DemoConfig.STYLES.blade.draw)
 	end
 	Controller.warm()
 	-- (the same stance still playing is left alone: a restart is a pose pop)
@@ -1213,6 +1230,9 @@ local function applyStance()
 		lean.stance = name
 	end
 end
+-- (a Star or path won mid-life: the tier's finisher and set now, not at the next draw)
+player:GetAttributeChangedSignal("Star"):Connect(function() if character and character.Parent then applyStance() end end)
+player:GetAttributeChangedSignal("Path"):Connect(function() if character and character.Parent then applyStance() end end)
 
 -- a cut asked for while the blade was put away: it follows as soon as the blade is out
 local afterDraw: (() -> ())? = nil
@@ -1298,6 +1318,7 @@ State.fxHandlers.Struck = function(model: Model, swing: number, verdict: string?
 	end
 	pending[model] = nil
 	if verdict == "hit" or verdict == "downed" then
+		Controller.bigHit = p.big
 		Controller.impact(model, p.at, p.heavy, nil, nil, nil, p.react)
 		-- (the pre-stop held on to the tier's length from contact: one beat. A word that comes after the blade
 		-- moved on adds none, or it would hitch twice and push the next input out by the ping)
@@ -1351,6 +1372,11 @@ local function strike(def, id: number, heavy: boolean, charged: boolean?)
 				local at = er.Position + Vector3.new(0, 0.6, 0) - offset.Unit * 0.8
 				Kit.spark(at, C.GOLD, 4, 22, 0.15)
 				local p = { swing = swingId, id = id, t0 = now(), at = at, heavy = heavy, react = def.react, stop = if charged then HITSTOP.charged elseif heavy then HITSTOP.heavy elseif def.anim == weapon.lights[#weapon.lights].anim then HITSTOP.ender else HITSTOP.light }
+				-- (sword final pass) a big blow (heavy, finisher, Oathcut, Falling Star) holds 2-4 frames by the blade's weight
+				p.big = heavy or charged or def.oath or def.anim == "FallStar" or def.anim == weapon.lights[#weapon.lights].anim
+				if p.big then
+					p.stop = math.clamp(p.stop * (Controller.SWORD_WEIGHT[require(Demo.SwordSets).PFX[character and character:GetAttribute("Weapon") or ""] or ""] or 1), 0.067, 0.16)
+				end
 				-- (a heavy or charged blow freezes its whole tier on contact: online the word comes after the pre-stop, and its weight would be lost)
 				hitstop(action and action.track, if heavy or charged then p.stop else HITSTOP.pre)
 				pending[model] = p
@@ -1384,7 +1410,7 @@ local function light()
 		return
 	end
 	local rip = riposteTarget()
-	if rip and canAct() and weapon.riposte then
+	if rip and canAct() and weapon.riposte and not require(Demo.SwordSets).magic(player) then -- (a magician has no riposte: SwordRules)
 		Controller.riposte(rip)
 		return
 	end
@@ -1394,20 +1420,22 @@ local function light()
 	end
 	stopBlock()
 	local w = weapon
-	comboIndex = if now() <= comboUntil and comboIndex < #w.lights then comboIndex + 1 else 1
-	local host = if comboIndex == #w.lights then "finisher" else "light"
+	local SM = require(script.Parent.SwordMoves) -- (sword rework: the Oathcut past the chain at Star 5+, the dodge-cut)
+	comboIndex = if now() <= comboUntil and comboIndex < #w.lights + SM.links(character) then comboIndex + 1 else 1
+	local oath = comboIndex > #w.lights
+	local host = if oath then nil elseif comboIndex == #w.lights then "finisher" else "light"
 	-- (Tempered: the last light's form from the keys held, sent in the charge place; the server takes it only from the sword)
 	local variant, side = 0, nil
 	if host == "finisher" then
 		variant, side = Controller.SWORD.variant(humanoid)
 	end
-	local def = Controller.SWORD.move(Controller.grafted(w.lights[comboIndex], host), host, variant, side)
+	local def = if oath then SM.oath(character, w) else Controller.SWORD.move(Controller.grafted(w.lights[comboIndex], host), host, variant, side)
 	swingId += 1
 	State.combat("Swing", "light", comboIndex, variant, swingId)
 	local total = def.windup + def.active + def.recover
 	local tempo = season(total)
 	-- (an opener out of a finisher's follow-through blends from far away: a longer fade, or the arm snaps)
-	local track = Anim.play(animator, pickAnim(def, comboIndex), if comboIndex == 1 then 0.18 else 0.1, 1, tempo)
+	local track = Anim.play(animator, SM.dodgeCut(character, comboIndex, now() - (Controller.dodgedAt or -math.huge), P.dodgeTime) or pickAnim(def, comboIndex), if comboIndex == 1 then 0.18 else 0.1, 1, tempo)
 	-- (the cut's contact frame lands on its windup: the anim is stretched to the swing's own length)
 	if track and track.Length > 0 then
 		track:AdjustSpeed(track.Length / total * tempo)
@@ -1428,6 +1456,34 @@ local function light()
 	task.delay(def.windup / tempo - sooner, strike, def, id, false)
 end
 
+-- (sword rework 12-07) Cinder Court (Star 7) and Falling Star (Star 8), on the first two slots no thorn power holds
+-- (SwordMoves binds them). They ride the light Swing past the chain (SwordSets.LINK); SwordRules on the server decides
+function Controller.swordArt(which: string): boolean
+	if sheathed or not canAct() or not animator or not root then
+		return false
+	end
+	local def = require(script.Parent.SwordMoves).art(character, weapon, which)
+	if not def then
+		return false
+	end
+	stopBlock()
+	swingId += 1
+	State.combat("Swing", "light", def.link, 0, swingId)
+	local total = def.windup + def.active + def.recover
+	local track = Anim.play(animator, def.anim, 0.12)
+	if track and track.Length > 0 then
+		track:AdjustSpeed(track.Length / total)
+	end
+	local lock = def.windup + def.active + DemoConfig.recovery(def)
+	local id = begin("swing", lock, lock, track)
+	comboIndex = 0
+	if def.damage > 0 then
+		softAim(def.reach)
+		task.delay(def.windup, strike, def, id, true)
+	end
+	return true
+end
+
 local function heavyPress()
 	if sheathed then
 		Controller.drawThen(heavyPress)
@@ -1437,7 +1493,7 @@ local function heavyPress()
 		buffered = { kind = "heavy", t = now() }
 		return
 	end
-	local def = weapon.heavy and Controller.SWORD.move(Controller.grafted(weapon.heavy, "heavy"), "heavy")
+	local def = weapon.heavy and not require(Demo.SwordSets).magic(player) and Controller.SWORD.move(Controller.grafted(weapon.heavy, "heavy"), "heavy") -- (no heavy on a magician's blade: SwordRules)
 	if not def then
 		return
 	end
@@ -1569,6 +1625,7 @@ local function dodge()
 		return -- (a Snag or a root: the server refuses it too)
 	end
 	nextDodge = now() + P.dodgeTime + 0.32
+	Controller.dodgedAt = now() -- (a first light out of the roll is the sword's dodge-cut: SwordMoves)
 	if not DemoConfig.SA then
 		stopBlock()
 	end
@@ -1930,7 +1987,7 @@ function Controller.parried()
 	Controller.SWORD.beat("parry") -- (Ember Breath's beat, Low Guard's lean)
 	local w = weapon
 	local track = Anim.play(animator, w.parryAnim, 0.03)
-	local counter = w.counter
+	local counter = if require(Demo.SwordSets).magic(player) then nil else w.counter -- (a magician's parry answers with nothing: SwordRules)
 	if counter then
 		-- turned, and answered: the counter is struck out of the parry by itself (the server allows it a moment)
 		local total = counter.windup + counter.active + counter.recover + PARRY_STOP
@@ -1988,7 +2045,7 @@ end
 ----- Input -----
 -- Q, both paths (DemoDodge below). (SA feel: the Fight context's Roll.Pressed came a frame after the key, and its
 -- Dodge Cmd a frame after that: the key's own press starts the roll in the frame it was pressed, as Space does)
-ContextActionService:BindActionAtPriority("DemoDodge", function(_, inputState)
+Controller.KB.bindAction("DemoDodge", "Dodge", Enum.ContextActionPriority.High.Value + 10, function(_, inputState)
 	if UserInputService:GetFocusedTextBox() then
 		return Enum.ContextActionResult.Pass
 	end
@@ -1999,7 +2056,7 @@ ContextActionService:BindActionAtPriority("DemoDodge", function(_, inputState)
 		end
 	end
 	return Enum.ContextActionResult.Sink
-end, false, Enum.ContextActionPriority.High.Value + 10, Enum.KeyCode.Q, Enum.KeyCode.ButtonB)
+end, Enum.KeyCode.ButtonB)
 
 -- Space: a jump, a vault or a climb (in the air only a ledge grab; the default jump never fires)
 local function jumpPress()
@@ -2063,7 +2120,7 @@ local function jumpPress()
 	end
 end
 Controller.jumpPress = jumpPress
-ContextActionService:BindActionAtPriority("DemoJump", function(_, inputState)
+Controller.KB.bindAction("DemoJump", "Jump", Enum.ContextActionPriority.High.Value + 10, function(_, inputState)
 	if UserInputService:GetFocusedTextBox() then
 		return Enum.ContextActionResult.Pass
 	end
@@ -2071,7 +2128,23 @@ ContextActionService:BindActionAtPriority("DemoJump", function(_, inputState)
 		jumpPress()
 	end
 	return Enum.ContextActionResult.Sink
-end, false, Enum.ContextActionPriority.High.Value + 10, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
+end, Enum.KeyCode.ButtonA)
+-- (keybinds final pass) Jump moved off Space: the PlayerModule's own jump (its Input Action, CharacterContext.JumpAction)
+-- lets go of Space, so Space never jumps through Roblox's controller. Nothing sinks Space (a CAS sink marks the key
+-- game-processed, and the slot handlers skip a processed key): a slot bound to Space casts, with no hop
+do
+	local function spaceJump()
+		local ctx = player:FindFirstChild("InputContexts")
+		local jump = ctx and ctx:FindFirstChild("JumpAction", true)
+		local kb = jump and jump:FindFirstChild("KeyboardBinding") :: InputBinding?
+		if kb then
+			kb.KeyCode = if Controller.KB.binds.Jump == "Space" then Enum.KeyCode.Space else Enum.KeyCode.Unknown
+		end
+	end
+	Controller.KB.changed.Event:Connect(spaceJump)
+	task.delay(2, spaceJump) -- (the PlayerModule's contexts come up after this script)
+	spaceJump()
+end
 
 -- what the thorn's module (Thornwork) needs of the body
 Controller.canAct = canAct
@@ -2110,7 +2183,7 @@ Controller.began = function(input, processed)
 	elseif key == Enum.KeyCode.W then
 		running = now() - lastForward < 0.3
 		lastForward = now()
-	elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonR2 then
+	elseif Controller.KB.is(key, "Heavy") or key == Enum.KeyCode.ButtonR2 then
 		if sneaking and stabTarget and free() then
 			backstab()
 			return
@@ -2119,7 +2192,7 @@ Controller.began = function(input, processed)
 		if free() then
 			heavyPress()
 		end
-	elseif key == Enum.KeyCode.LeftControl or key == Enum.KeyCode.ButtonL3 then
+	elseif Controller.KB.is(key, "Crouch") or key == Enum.KeyCode.ButtonL3 then
 		-- (on a face or a truss it lets go; in the air the thorn may take it: Rooted Drop)
 		if GO.letGo() or (Controller.claimCtrl and Controller.claimCtrl()) then
 			return
@@ -2143,30 +2216,33 @@ Controller.began = function(input, processed)
 				SLIDE.glide(root.AssemblyLinearVelocity, flat(root.AssemblyLinearVelocity).Magnitude) -- (pass 20a: the pace carries into it)
 			end
 		end
-	elseif key == Enum.KeyCode.R or key == Enum.KeyCode.ButtonX then
+	elseif Controller.KB.is(key, "Flask") or key == Enum.KeyCode.ButtonX then
 		drink()
-	elseif key == Enum.KeyCode.H or key == Enum.KeyCode.ButtonY then
+	elseif Controller.KB.is(key, "Sheathe") or key == Enum.KeyCode.ButtonY then
 		if free() then
 			toggleSheathe()
 		end
-	elseif key == Enum.KeyCode.One or key == Enum.KeyCode.Two then
+	elseif Controller.KB.is(key, "Art") or Controller.KB.is(key, "Echo") then
 		-- (your Art, Art1, and your ancestor Echo on the Art 2 key)
 		-- (with N held the number picks a sign on Folk's wheel instead; the wheel may already have shut by now)
-		if free() and not processed and not UserInputService:IsKeyDown(Enum.KeyCode.N) then
-			if key == Enum.KeyCode.One then
+		if free() and not processed and not Controller.KB.down("Signs") then
+			if Controller.KB.is(key, "Art") then
 				castArt(1)
 			else
 				Controller.echo()
 			end
 		end
-	elseif key == Enum.KeyCode.T or key == Enum.KeyCode.ButtonR3 or kind == Enum.UserInputType.MouseButton3 then
+	elseif Controller.KB.is(key, "LockOn") or key == Enum.KeyCode.ButtonR3 or kind == Enum.UserInputType.MouseButton3 then
 		if free() then
 			toggleLock()
 		end
 	end
 end
 -- (SA3) the keys the Fight InputContext carries on Server Authority: LMB, RMB and F come through its actions instead
-Controller.FIGHT_INPUT = { [Enum.UserInputType.MouseButton1] = true, [Enum.UserInputType.MouseButton2] = true, [Enum.KeyCode.F] = true }
+Controller.FIGHT_INPUT = { [Enum.UserInputType.MouseButton1] = true, [Enum.UserInputType.MouseButton2] = true, [Controller.KB.key("Heavy")] = true }
+Controller.KB.changed.Event:Connect(function()
+	Controller.FIGHT_INPUT = { [Enum.UserInputType.MouseButton1] = true, [Enum.UserInputType.MouseButton2] = true, [Controller.KB.key("Heavy")] = true }
+end)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if DemoConfig.SA and (Controller.FIGHT_INPUT[input.UserInputType] or Controller.FIGHT_INPUT[input.KeyCode]) then
 		return
@@ -2181,7 +2257,7 @@ Controller.ended = function(input)
 		if Controller.releaseRMB then
 			Controller.releaseRMB()
 		end
-	elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonR2 then
+	elseif Controller.KB.is(key, "Heavy") or key == Enum.KeyCode.ButtonR2 then
 		heavyHeld = false
 	elseif key == Enum.KeyCode.W then
 		running = false
@@ -2202,7 +2278,11 @@ if DemoConfig.SA then
 		end
 		local LMB = as(Enum.UserInputType.MouseButton1, Enum.KeyCode.Unknown)
 		local RMB = as(Enum.UserInputType.MouseButton2, Enum.KeyCode.Unknown)
-		local F = as(Enum.UserInputType.Keyboard, Enum.KeyCode.F)
+		local F = as(Enum.UserInputType.Keyboard, Controller.KB.key("Heavy"))
+		Controller.KB.syncFight(ctx) -- (Heavy, Roll, Breath on their binds)
+		Controller.KB.changed.Event:Connect(function()
+			F.KeyCode = Controller.KB.key("Heavy")
+		end)
 		;(ctx:WaitForChild("Light") :: InputAction).Pressed:Connect(function()
 			Controller.began(LMB, false)
 		end)
@@ -2365,10 +2445,10 @@ RunService.RenderStepped:Connect(function(dt)
 	-- eye) the walk becomes a fighting pace without asking.
 	-- (the wish to run, kept apart from what the hands are doing: a swing doesn't flip the gait; the speed table
 	-- below slows the body for the action)
-	if SLIDE.holdShift and not UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+	if SLIDE.holdShift and not Controller.KB.down("Sprint") then
 		SLIDE.holdShift = nil
 	end
-	local hurrying = moving and not blocking and free() and not SLIDE.holdShift and (running or UserInputService:IsKeyDown(Enum.KeyCode.LeftShift))
+	local hurrying = moving and not blocking and free() and not SLIDE.holdShift and (running or Controller.KB.down("Sprint"))
 	hurrySince = if hurrying then (hurrySince or t) else nil
 	local fighting = CameraRig.lockTarget ~= nil or foeNear()
 	local sprinting = hurrying and not bodyFlag("Hauling")
@@ -2780,6 +2860,8 @@ local function takeWeapon()
 		trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
 		trail.Enabled = false
 		trail.Parent = blade
+		local t, c = trail, character
+		pcall(function() require(script.Parent.SwordFx).style(t, c) end) -- (per-sword trail + Star tier look)
 	end
 	applyStance()
 end

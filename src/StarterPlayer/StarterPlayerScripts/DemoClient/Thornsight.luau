@@ -178,7 +178,7 @@ end)
 
 ----- K toggles it (the server attribute is the only state: it may close it on its own) -----
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed or not State.inControl or (input.KeyCode ~= Enum.KeyCode.K and input.KeyCode ~= Enum.KeyCode.DPadLeft) then
+	if processed or not State.inControl or (not require(game:GetService("ReplicatedStorage").Demo.Keybinds).is(input.KeyCode, "Thornsight") and input.KeyCode ~= Enum.KeyCode.DPadLeft) then
 		return
 	end
 	local me = player.Character

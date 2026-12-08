@@ -99,10 +99,10 @@ function Weave.base(root: string): { string }
 	return out
 end
 
--- a new weave from the altar: the root, its two spells slotted on Z X (C V empty: "")
+-- a new weave from the altar: the root, its two spells slotted on slots 1 2 (3..9 empty: "")
 function Weave.fresh(root: string): any
 	local b = Weave.base(root)
-	return { roots = { root }, insight = {}, slots = { b[1] or "", b[2] or "", "", "" }, studied = {}, seen = {}, lock = {} }
+	return { roots = { root }, insight = {}, slots = { b[1] or "", b[2] or "", "", "", "", "", "", "", "" }, studied = {}, seen = {}, lock = {} }
 end
 
 -- the spells this prog may cast and slot: live rows opened by its realm whose roots it holds
@@ -150,11 +150,18 @@ function Weave.realm(player: Player?): number
 	return if player and player:GetAttribute("Path") == "magic" then player:GetAttribute("Star") or 0 else 0
 end
 
+-- the Weave slots open at a realm: 4 to realm IV, then one more a realm, 9 at IX (keybinds final pass 12-08: a realm-8
+-- magician out-damaged a realm-8 swordsman on a dummy, so the bar opens with the realms; the server refuses past it)
+function Weave.slotCap(realm: number?): number
+	return math.min(9, 4 + math.max(0, (realm or 0) - 4))
+end
+
 -- the slot list a player's Weave mirror holds ("-" is an empty slot)
 function Weave.slotsOf(player: Player): { string }
 	local out = {}
 	for w in string.gmatch(player:GetAttribute("Weave") or "", "%S+") do
-		table.insert(out, if w == "-" then "" else w)
+		local row = Weave.SPELLS[tonumber(w) or 0] -- (Progress writes row numbers; a name still reads)
+		table.insert(out, if row then row.id elseif w == "-" then "" else w)
 	end
 	return out
 end
@@ -188,7 +195,7 @@ do -- self-check (p5_spec 8.1.1)
 	end
 	assert(n == 16 and live == 7, "[Weave] 16 rows, 7 live")
 	local f = Weave.fresh("ember")
-	assert(f.slots[1] == "ember_mote" and f.slots[2] == "cinder_slug" and f.slots[3] == "" and #f.slots == 4 and Weave.fresh("sun").slots[2] == "glintstep", "[Weave] fresh")
+	assert(f.slots[1] == "ember_mote" and f.slots[2] == "cinder_slug" and f.slots[3] == "" and #f.slots == 9 and Weave.fresh("sun").slots[2] == "glintstep", "[Weave] fresh")
 	local k2 = Weave.known({ path = "magic", realm = 2, weave = f })
 	assert(k2.ember_mote and k2.cinder_slug and not k2.sun_mote and not k2.dawnlance, "[Weave] known at II")
 	local both = { roots = { "sun", "ember" } }
@@ -209,6 +216,7 @@ do -- self-check (p5_spec 8.1.1)
 	end
 	assert(rows == 8 and #Weave.CODEX == 8, "[Weave] 8 reactions")
 	assert(Weave.steady(0, "x") and Weave.steady(100, nil) and not Weave.steady(99, nil), "[Weave] steady")
+	assert(Weave.slotCap(2) == 4 and Weave.slotCap(4) == 4 and Weave.slotCap(5) == 5 and Weave.slotCap(8) == 8 and Weave.slotCap(12) == 9 and Weave.slotCap(nil) == 4, "[Weave] slotCap")
 end
 
 return Weave

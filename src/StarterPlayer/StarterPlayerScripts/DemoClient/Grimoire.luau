@@ -381,8 +381,8 @@ end)
 -- it rises to the raised left hand while GrimWake unclasps it and fans the pages, then settles into the authored idle;
 -- read (L) it is held open before the chest, its pages toward the camera. Only GrimoireRoot's C0 is moved (a C0 write
 -- draws on SA, a Transform write does not), as C0 = W * C1 * T^-1, so every authored key on the book's own parts plays.
--- The arm is posed the same way (Left Shoulder C0). Procedural: there is no authored character track for it (an
--- animation upload needs Studio's Animation Editor). Casts always play as authored.
+-- The arm is posed the same way (Left Shoulder C0). Since 12-07 the authored GrimEquip track (DemoClient.GrimEquip)
+-- carries the arm; this procedural pose is its fallback when the track can't load. Casts always play as authored.
 -- The floating leaves are pages lifting off the page block and settling back (owner: they sat in a ring off the book):
 -- each is a full page's size (0.88 x 1.17, the two Flip halves), hinged at the spine of its side, in the leaf look.
 local function frameZ(pos: Vector3, n: Vector3): CFrame -- +Z (the open pages) toward n, Y as near up as it goes
@@ -447,7 +447,8 @@ local function poseBooks()
 		local torso = character:FindFirstChild("Torso")
 		local sh = torso and torso:FindFirstChild("Left Shoulder") :: Motor6D?
 		if sh then
-			if u >= 0 and u < DRAW and not still and not casting then
+			-- (the authored GrimEquip track carries the arm when it loads; the procedural pose below is its fallback)
+			if u >= 0 and u < DRAW and not still and not casting and not require(script.Parent.GrimEquip).playing(character, entry.drawT, DRAW) then
 				entry.armBase = entry.armBase or sh.C0
 				local up = if u < 0.2 then quadOut(u / 0.2) elseif u < 0.45 then 1 else 1 - quadOut((u - 0.45) / 0.15)
 				local palm = if u < 0.2 then 0 elseif u < 0.4 then quadOut((u - 0.2) / 0.2) else up
@@ -983,7 +984,7 @@ function Grimoire.toggle()
 	end
 end
 UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == G.KEY and not UserInputService:GetFocusedTextBox() then
+	if not processed and require(ReplicatedStorage.Demo.Keybinds).is(input.KeyCode, "Grimoire") and not UserInputService:GetFocusedTextBox() then
 		task.spawn(Grimoire.toggle)
 	end
 end)

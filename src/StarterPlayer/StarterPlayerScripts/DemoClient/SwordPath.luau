@@ -151,7 +151,7 @@ local function bindBreath()
 				State.combat("Breath")
 			end
 			return Enum.ContextActionResult.Pass
-		end, false, Enum.KeyCode.B)
+		end, false, require(Demo:WaitForChild("Keybinds")).key("Breath")) -- (not SA only; SA reads the Fight context, which Keybinds.syncFight keeps on the bind)
 	else
 		ContextActionService:UnbindAction("DemoBreath")
 	end

@@ -28,6 +28,7 @@ local Thorn = require(Demo:WaitForChild("Thorn"))
 local Rolls = require(Demo:WaitForChild("Rolls"))
 local SwordShared = require(Demo:WaitForChild("SwordPath"))
 local CardText = require(Demo:WaitForChild("CardText"))
+local Keybinds = require(Demo:WaitForChild("Keybinds"))
 local EmberCoreFx = require(ReplicatedStorage:WaitForChild("Demo"):WaitForChild("EmberCoreFx"))
 
 local Menu = {}
@@ -36,7 +37,7 @@ local player = Players.LocalPlayer
 
 local gui = Ui.screen("DemoMenu", 20)
 -- (on a keyboard the fight locks the mouse, so the button wears its key)
-local openButton = Cloth.button(gui, if UserInputService.KeyboardEnabled then "Menu  M" else "Menu", { Name = "Open", Size = UDim2.fromOffset(96, 40), Position = UDim2.fromOffset(16, 64) })
+local openButton = Cloth.button(gui, if UserInputService.KeyboardEnabled then "Menu  " .. Keybinds.label("Menu") else "Menu", { Name = "Open", Size = UDim2.fromOffset(96, 40), Position = UDim2.fromOffset(16, 64) })
 local panel = Cloth.panel(gui, { Name = "Panel", Size = UDim2.fromOffset(380, 456), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Active = true, Visible = false })
 Cloth.title(panel, { Size = UDim2.new(1, -40, 0, 30), Position = UDim2.fromOffset(20, 18), Text = "Menu", TextSize = 24, TextXAlignment = Enum.TextXAlignment.Center })
 local words = Cloth.body(panel, { Size = UDim2.new(1, -48, 0, 70), Position = UDim2.fromOffset(24, 58), TextSize = 14, TextColor3 = Cloth.ASH, TextXAlignment = Enum.TextXAlignment.Center })
@@ -47,35 +48,11 @@ local keysButton = Cloth.button(panel, "Controls", { Name = "Controls", Size = U
 local reset = Cloth.button(panel, "Reset character", { Name = "Reset", Size = UDim2.new(1, -48, 0, 44), Position = UDim2.fromOffset(24, 344) })
 local back = Cloth.button(panel, "Close", { Name = "Close", Size = UDim2.new(1, -48, 0, 40), Position = UDim2.new(0, 24, 1, -16), AnchorPoint = Vector2.new(0, 1) })
 
------ The Controls page: every key, and nothing to press -----
-local KEYS = {
-	{ "LMB", "Light cut. A foe turns the third in a row." },
-	{ "F", "Heavy blow. Hold it to charge." },
-	{ "RMB", "Hold to guard. Press it on the blow to parry." },
-	{ "A D  W", "Sword, Eye II: hold on your third cut to step-cut or check" },
-	{ "Q", "Roll" },
-	{ "B", "Sword, Eye II: Ember Breath, on the beat after a parry or roll" },
-	{ "H", "Draw or put away the blade" },
-	{ "Z X C V", "Thorn powers, or your spells. Tab turns the bank (Weave: magic)." },
-	{ "1  2", "Your Art, your Skill" },
-	{ "R", "Drink a flask" },
-	{ "T", "Lock on" },
-	{ "Shift", "Sprint (or W twice)" },
-	{ "Space", "Jump, vault, climb" },
-	{ "Ctrl", "Crouch. In a sprint: slide." },
-	{ "K", "Thornsight, while you crouch" },
-	{ "G", "Finish a downed body" },
-	{ "E", "Use: call a foe at a pad, rest or meditate at the brazier" },
-	{ "M", "Menu" },
-}
+----- The Controls page: every key, each rebindable one on a plate you click (DemoClient.KeysPage) -----
 local keys = Cloth.panel(gui, { Name = "Keys", Size = UDim2.fromOffset(500, 540), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Active = true, Visible = false })
 local keysScale = Ui.make("UIScale", { Parent = keys })
 Cloth.title(keys, { Size = UDim2.new(1, -40, 0, 30), Position = UDim2.fromOffset(20, 16), Text = "Controls", TextSize = 24, TextXAlignment = Enum.TextXAlignment.Center })
-for i, row in KEYS do
-	local y = 34 + i * 22
-	Cloth.body(keys, { Size = UDim2.fromOffset(72, 22), Position = UDim2.fromOffset(28, y), TextColor3 = Cloth.BRASS, Text = row[1] })
-	Cloth.body(keys, { Size = UDim2.fromOffset(376, 22), Position = UDim2.fromOffset(104, y), Text = row[2] })
-end
+require(modules.KeysPage).build(keys)
 Cloth.body(keys, { Size = UDim2.new(1, -48, 0, 22), Position = UDim2.fromOffset(24, 458), TextColor3 = Color3.fromRGB(196, 52, 48), TextXAlignment = Enum.TextXAlignment.Center, Text = "You can still be struck while you read this." })
 local keysBack = Cloth.button(keys, "Back", { Name = "Back", Size = UDim2.fromOffset(160, 36), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16) })
 
@@ -317,9 +294,17 @@ local BookView = require(modules.BookView)
 table.insert(BookView.chrome, openButton) -- (critic F5: the black-and-gold "Menu M" steps aside while you read)
 local READ_KEY = require(Demo:WaitForChild("Grimoire")).READ_KEY
 assert(READ_KEY ~= Enum.KeyCode.M and not require(modules.Controller).FIGHT_INPUT[READ_KEY], "[Menu] READ_KEY is M or a fight input")
-local readHint = Ui.make("TextLabel", { Name = "BookHint", Size = UDim2.fromOffset(760, 22), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -112), BackgroundTransparency = 1,
+local readHint = Ui.make("TextLabel", { Name = "BookHint", Size = UDim2.fromOffset(760, 22), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -60), -- (keybinds final: under the second row of bookmarks) BackgroundTransparency = 1,
 	FontFace = ITALIC, TextSize = 16, TextColor3 = Color3.fromRGB(214, 196, 160), TextTransparency = 0.15, TextStrokeColor3 = Color3.fromRGB(14, 13, 14), TextStrokeTransparency = 0.55,
-	Visible = false, Parent = gui, Text = "Click a page \u{00B7} Z X C V marks it \u{00B7} right-click a ribbon to clear \u{00B7} L to close" })
+	Visible = false, Parent = gui, Text = "" })
+local function hintText()
+	readHint.Text = `Click a page \u{00B7} a slot key marks it \u{00B7} right-click a ribbon to clear \u{00B7} {Keybinds.label("Read")} to close`
+	if UserInputService.KeyboardEnabled then
+		openButton.Text = "Menu  " .. Keybinds.label("Menu")
+	end
+end
+hintText()
+Keybinds.changed.Event:Connect(hintText)
 local function closeBook()
 	if not reading then
 		return
@@ -600,9 +585,9 @@ reset.Activated:Connect(function()
 end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Enum.KeyCode.M and not UserInputService:GetFocusedTextBox() then
+	if not processed and Keybinds.is(input.KeyCode, "Menu") and not UserInputService:GetFocusedTextBox() then
 		toggle()
-	elseif input.KeyCode == READ_KEY and not processed and not UserInputService:GetFocusedTextBox() then
+	elseif Keybinds.is(input.KeyCode, "Read") and not processed and not UserInputService:GetFocusedTextBox() then
 		if reading then
 			BookView.fold(closeBook) -- (the pages fold back into the block, then it shuts; any other close is at once)
 		else

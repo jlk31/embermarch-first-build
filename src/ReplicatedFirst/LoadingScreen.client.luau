@@ -32,8 +32,8 @@ end
 player:SetAttribute("LoadingState", "loading")
 
 local LORE = {
-	"Z X C V cast the thorn. Tab turns the bank.",
-	"1 calls your Art, 2 your Skill.",
+	"1 2 3 4 5 and Z X C V cast your thorn or your spells. Tab turns the bank.",
+	"6 calls your Art, 7 your Skill. Rebind any key in Menu, Controls.",
 	"LMB cuts. F is a heavy. Hold RMB to guard; press it on the blow to parry.",
 	"Q rolls. T locks on. H draws or puts away the blade. R drinks.",
 	"M opens the menu. Your goals are in Ember Core.",

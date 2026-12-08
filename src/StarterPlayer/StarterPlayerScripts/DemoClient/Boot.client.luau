@@ -52,11 +52,14 @@ local _ = CameraRig
 task.spawn(function()
 	-- (in chunks of 10 across frames: hundreds of ids in one PreloadAsync hitched the boot)
 	local anims, seen = {}, {}
+	-- (sword final pass: SwordSets joins its 111 ids to ANIM_IDS when required, as bare numbers; unprefixed they never
+	-- preloaded, and a sword swapped mid-life played its stance at length 0 first)
+	require(game:GetService("ReplicatedStorage").Demo:WaitForChild("SwordSets"))
 	for _, id in require(game:GetService("ReplicatedStorage"):WaitForChild("Demo"):WaitForChild("DemoConfig")).ANIM_IDS or {} do
 		if typeof(id) == "string" and id ~= "" and not seen[id] then
 			seen[id] = true
 			local a = Instance.new("Animation")
-			a.AnimationId = id
+			a.AnimationId = if string.find(id, "rbxassetid://", 1, true) then id else "rbxassetid://" .. id
 			table.insert(anims, a)
 		end
 	end
@@ -147,6 +150,7 @@ while not hello do
 	hello = State.request("Hello")
 end
 State.settings = hello.settings or State.settings
+require(game:GetService("ReplicatedStorage"):WaitForChild("Demo"):WaitForChild("Keybinds")).apply(State.settings.binds) -- (saved binds; none: the defaults)
 
 ----- Arriving in a body -----
 local function arriving(character: Model)

@@ -31,7 +31,7 @@ local STALE = 600 -- seconds before a lock nobody refreshed may be taken over
 local BEAT = 120 -- a live player is written at least this often, to keep the lock fresh
 -- shortcut: lock heartbeat rides the 6 s throttle loop, move to its own loop if THROTTLE grows past 60
 
-export type Settings = { side: string, shake: boolean, music: number, bookZoom: boolean, bookBlur: boolean, banner: { number }? }
+export type Settings = { side: string, shake: boolean, music: number, bookZoom: boolean, bookBlur: boolean, banner: { number }?, binds: { [string]: string }? }
 export type Data = {
 	version: number,
 	made: boolean, -- the customisation hall is done
@@ -39,7 +39,7 @@ export type Data = {
 	style: string?, -- sword style (DemoConfig.STYLES key)
 	thorn: string?, -- thorn colour (Thorn.NATURE key)
 	arts: { string }, -- { Art1 } (Art 2 is the Echo: line.echo)
-	slots: { [string]: string }, -- Thorn_O1..O4, Thorn_S1..S4 -> power id
+	slots: { [string]: string }, -- Thorn_O1..O9, Thorn_S1..S9 -> power id
 	settings: Settings,
 	prog: any, -- progression (plan 7.1): see freshProg
 	death: { banner: boolean, deaths: number }, -- permadeath: the Stained Banner, and deaths on this line
@@ -208,10 +208,10 @@ local function adoptWeave(raw: any, realm: number): any
 			w.lock[k] = int(v, 0, 2 ^ 31)
 		end
 	end
-	-- Z X C V: an open spell or "" (empty), no repeats, 4 places
+	-- the 9 slots: an open spell or "" (empty), no repeats (a 4-slot save pads with "")
 	local open = Weave.known({ path = "magic", realm = realm, weave = w })
 	local rawSlots = if typeof(raw.slots) == "table" then raw.slots else {}
-	for i = 1, 4 do
+	for i = 1, 9 do
 		local id = rawSlots[i]
 		w.slots[i] = if typeof(id) == "string" and open[id] and not table.find(w.slots, id) then id else ""
 	end
@@ -343,11 +343,11 @@ do -- self-check (pc_p3_spec 1.2): caps, a dense eyes list, unknown keys dropped
 	local bad = adoptProg({ path = "magic", realm = 2, weave = { roots = { "ember", "ember", "vein" }, slots = { "nope", "kiln_needle", "ember_mote", "ember_mote", "cinder_slug", "x" },
 		insight = { ember_mote = -5, cinder_slug = 0 / 0, sun_mote = 300, junk = 4 } } })
 	local bw = bad.weave
-	assert(#bw.roots == 1 and bw.slots[1] == "" and bw.slots[2] == "" and bw.slots[3] == "ember_mote" and bw.slots[4] == "" and #bw.slots == 4, "[Profile] bad slots")
+	assert(#bw.roots == 1 and bw.slots[1] == "" and bw.slots[2] == "" and bw.slots[3] == "ember_mote" and bw.slots[4] == "" and bw.slots[6] == "" and #bw.slots == 9, "[Profile] bad slots")
 	assert(bw.insight.ember_mote == 0 and bw.insight.cinder_slug == nil and bw.insight.sun_mote == 100 and bw.insight.junk == nil, "[Profile] insight clamps")
 	assert(adoptProg({ path = "sword", realm = 3, weave = { roots = { "sun" } } }).weave == nil, "[Profile] a weave off the magic path")
 	local mw = { path = "magic", realm = 3, stage = 0, counters = {}, eyes = { "thorn", "thorn", "magic" }, early = {}, walls = {}, trials = {}, codex = { sun_ember = 5 }, habits = new.habits,
-		weave = { roots = { "ember", "sun" }, insight = { ember_mote = 40 }, slots = { "ember_mote", "dawnlance", "", "sun_mote" }, studied = { ember_mote = true }, seen = { ember_mote = true }, lock = { sun_mote = 99 } } }
+		weave = { roots = { "ember", "sun" }, insight = { ember_mote = 40 }, slots = { "ember_mote", "dawnlance", "", "sun_mote", "", "", "", "", "" }, studied = { ember_mote = true }, seen = { ember_mote = true }, lock = { sun_mote = 99 } } }
 	assert(equal(adoptProg(adoptProg(mw)), mw), "[Profile] a magic save unchanged after two passes")
 end
 
@@ -536,6 +536,8 @@ local function adopt(raw: any): Data
 		for k, v in raw.settings do
 			if typeof(v) == typeof((data.settings :: any)[k]) or k == "banner" then
 				(data.settings :: any)[k] = v
+			elseif k == "binds" then
+				(data.settings :: any).binds = require(game:GetService("ReplicatedStorage").Demo.Keybinds).clean(v) -- (optional: missing or bad is the defaults)
 			end
 		end
 	end
