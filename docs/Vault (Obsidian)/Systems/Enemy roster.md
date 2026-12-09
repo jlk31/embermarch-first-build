@@ -5,33 +5,51 @@ aliases: [Roster, Enemies list]
 # Enemy roster
 
 ## What it is
-The enemies kept for emb. Most share the same sword brain with different stats, weapons and looks; a few have their own role.
+The enemies kept for emb. Most share the same sword brain ([[NPC AI]]) with different stats, weapons and looks; a few have their own role.
 
-| Enemy | Role (from the old code) |
-|---|---|
-| Training dummy | Target: a striking dummy that only wobbles, and a parry post that swings on a timer |
-| Skeleton | Can lie dormant as a bone pile and rise |
-| Raider | Basic soldier |
-| GorranSergeant | Leader: gives orders |
-| MercyBlade | Rondel fighter, focuses one target |
-| GreyKnight | Armoured fighter |
-| TownGuard | Guard |
-| Champion | Boss (fog gate) |
-| Warden | Boss (fog gate) |
+> [!warning] Superseded (2026-11-23)
+> Was: Champion and Warden are "Boss (fog gate)". Now: bosses have no fog gate or fog walls. See [[Decisions log]].
 
-Ranged throws come from the Missiles system. The **Slingpell** is a training pell that throws ten stones for parry practice (see [[Combat and parry]]).
+> [!warning] Superseded (in code by 2026-12-07)
+> Was: Raider is "Basic soldier" and is named Raider; GorranSergeant is named GorranSergeant. Now: the same nine kinds, with display names Vennar Soldier (Raider) and Vennar Serjeant (GorranSergeant), set in `src/ReplicatedStorage/Demo/DemoConfig.luau`. See [[Decisions log]].
+
+| Enemy | Shown as | HP / posture | Role (current) |
+|---|---|---|---|
+| Training dummy | Dummy | not applicable | Target: "Striking" only takes hits; "Parry" telegraphs a 0.6 s swing and builds its posture until it breaks |
+| Skeleton | Risen Bones | 70 / 50 | Lies dormant as a bone pile until approached, then rises. Staggers when hit |
+| Raider | Vennar Soldier | 80 / 70 | Hunter; leaps |
+| GorranSergeant | Vennar Serjeant | 200 / 140 | Leader: gives orders; thrust attack |
+| MercyBlade | A Quiet Mercy | 130 / 100 | Fights only the player it has focus on; throws knives every 3.2 s at 9 to 34 studs |
+| GreyKnight | Grey Knight | 110 / 90 | Armoured fighter with a helm, on the dead side. The Warden's summon, and an open pad |
+| TownGuard | Town Watch | 100 / 80 | Guard; sheathes at rest; leaps |
+| Champion | The Varrish Champion | 900 / 220 | Boss: unblockable thrust, feint heavy, phase two at half health |
+| Warden | Ser Aldren Grey | 1300 / 280 | Boss: shielded; guard-breaking kick, unblockable sweep; summons Grey Knights at half health |
+
+Ranged throws come from the Missiles system (`src/ServerScriptService/Demo/Missiles.luau`): the Mercy's knives, and the [[Glossary#Slingpell]], a training pell that lobs a volley when you stand in its lane. See [[Combat and parry]].
 
 ## Controls
-Spawn from the [[Dev panel]] or the spawn pads in the [[Testing grounds]].
+| Key | Action |
+|---|---|
+| E at a pad | Spawn that pad's enemy, dummy or ally, or clear what the pads made. See [[Testing grounds]] |
+
+Dev panel: the FOES tab spawns the roster or allies, see [[Dev panel]].
 
 ## How it works (high level)
-See [[NPC AI]]. Each enemy is a definition (stats, weapon, look, temper, attack plans) run by the shared brain.
+See [[NPC AI]]. Each enemy is a definition (stats, weapon, look, temper, attack plans) in `src/ReplicatedStorage/Demo/DemoConfig.luau`, run by the shared brain.
+
+The testing roster is fixed by `ROSTER` in `src/ServerScriptService/Demo/TestingGrounds.server.luau`. Pads spawn only these nine kinds. Other kinds that are still defined in `DemoConfig.ENEMIES` (for example Slaver, Hask and Pell) are not on the roster.
 
 ## Status
-Chosen by the owner. The old game had 33 kinds; the rest are dropped.
+- Checked against the code on `main` (exported 2026-12-07). Newer builds on the `game-code/*` branches are not covered.
+- Chosen by the owner: the Bring list of 2026-11-23 names these nine kinds (`docs/Working notes/decisions.md`).
+
+> [!warning] Superseded (in code by 2026-12-07)
+> Was: "The old game had 33 kinds; the rest are dropped." Now: the rest are not on the testing roster, but their definitions still sit in `DemoConfig.ENEMIES`. See [[Decisions log]].
 
 ## Open questions
-- Which of these throw missiles?
-- Do the bosses need their own space in the grounds?
+> [!warning] Superseded (in code by 2026-12-07)
+> Was: which of these throw missiles? Now: only A Quiet Mercy throws, with knives (`knives` in `DemoConfig.luau`).
 
-See also: [[NPC AI]].
+- Do the bosses need their own space in the grounds? Bosses rise on a pad and hold for 3 s. The code has no separate boss space.
+
+See also: [[NPC AI]], [[Testing grounds]], [[Ally squads]], [[Combat and parry]].
