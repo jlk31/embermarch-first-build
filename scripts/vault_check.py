@@ -17,7 +17,10 @@ VAULT_PREFIX = "Vault (Obsidian)/"
 HOME = VAULT_PREFIX + "Home.md"
 SYSTEMS_PREFIX = VAULT_PREFIX + "Systems/"
 RESEARCH_PREFIX = VAULT_PREFIX + "Research/"
-SYSTEM_SECTIONS = ["What it is", "Controls", "How it works", "Status", "Open questions"]
+SYSTEM_SECTIONS = ["What it is", "Controls", "How it works", "Why", "Status", "Open questions"]
+OPTIONAL_SECTIONS = {"Why"}
+STATUS_BULLET = "- Checked against the code on `main`"
+SEE_ALSO = "See also:"
 
 WIKILINK = re.compile(r"!?\[\[([^\[\]\n]+?)\]\]")
 MD_LINK_DEST = re.compile(r"\]\(([^)\s]+)")
@@ -28,6 +31,9 @@ FIELD = re.compile(r"([A-Za-z_][\w-]*):(.*)$")
 LIST_ITEM = re.compile(r"\s*-\s+(.*)$")
 # The lookbehind stops "https://" from matching as a drive letter.
 LOCAL_PATH = re.compile(r"(?<![A-Za-z])[A-Za-z]:[\\/]|/Users/|/home/")
+POSSIBLE_ID = re.compile(r"\b\d{8,}\b")
+# Case-insensitive so "Line 12" at the start of a sentence is caught too.
+LINE_REF = re.compile(r"\blines? ~?\d+|around line \d+", re.IGNORECASE)
 
 
 def scan_lines(lines, start=0):
@@ -142,7 +148,8 @@ def check_wikilinks(vault, rel, lines):
             # Obsidian escapes the alias pipe inside tables as \|.
             inner = match.group(1).replace("\\|", "|").split("|", 1)[0]
             target, _, anchor = inner.partition("#")
-            target, anchor = target.strip(), anchor.strip()
+            # For a nested anchor like [[Note#H1#H2]], only the last part is a heading.
+            target, anchor = target.strip(), anchor.rsplit("#", 1)[-1].strip()
             if not target and not anchor:
                 continue
             if target:
@@ -189,6 +196,16 @@ def check_local_paths(lines):
     return problems
 
 
+def check_numbers(lines):
+    problems = []
+    for number, text in scan_lines(lines):
+        for match in POSSIBLE_ID.finditer(text):
+            problems.append((number, f"possible id: {match.group(0)}"))
+        for match in LINE_REF.finditer(text):
+            problems.append((number, f"line numbers are not allowed: {match.group(0)}"))
+    return problems
+
+
 def check_frontmatter(lines):
     _, fields = parse_frontmatter(lines)
     if fields is None:
@@ -200,6 +217,8 @@ def check_frontmatter(lines):
         problems.append((1, "frontmatter: tags empty"))
     if "aliases" not in fields:
         problems.append((1, "frontmatter: missing aliases"))
+    elif not fields["aliases"]:
+        problems.append((1, "frontmatter: aliases empty"))
     return problems
 
 
@@ -228,7 +247,8 @@ def check_systems(lines):
     for section in SYSTEM_SECTIONS:
         hit = next((number for number, text in h2 if _section_matches(text, section)), None)
         if hit is None:
-            problems.append((1, f'missing section "## {section}"'))
+            if section not in OPTIONAL_SECTIONS:
+                problems.append((1, f'missing section "## {section}"'))
         else:
             positions.append((section, hit))
     last = 0
@@ -237,7 +257,33 @@ def check_systems(lines):
             problems.append((number, f'section out of order "## {section}"'))
         else:
             last = number
-    return problems
+    return problems + check_status_bullet(lines) + check_see_also(lines)
+
+
+def check_status_bullet(lines):
+    headings = headings_in(lines)
+    index = next((i for i, (_, level, text) in enumerate(headings) if level == 2 and text == "Status"), None)
+    if index is None:
+        return []
+    start = headings[index][0]
+    end = headings[index + 1][0] if index + 1 < len(headings) else len(lines) + 1
+    number, text = next(
+        ((n, t) for n, t in scan_lines(lines) if start < n < end and LIST_ITEM.match(t)),
+        (start, ""),
+    )
+    if not text.strip().startswith(STATUS_BULLET):
+        return [(number, f'Status: first bullet must start with "{STATUS_BULLET}"')]
+    return []
+
+
+def check_see_also(lines):
+    number, text = next(
+        ((n, line.strip()) for n, line in reversed(list(enumerate(lines, 1))) if line.strip()),
+        (1, ""),
+    )
+    if text.startswith(SEE_ALSO):
+        return []
+    return [(number, f'last non-empty line must start with "{SEE_ALSO}"')]
 
 
 def check_research(lines):
@@ -283,16 +329,22 @@ def main(argv):
         return 2
 
     vault = Vault(root)
+    if root.resolve().name == VAULT_PREFIX.rstrip("/") or not any(r.startswith(VAULT_PREFIX) for r in vault.notes):
+        print("vault_check: pass the folder that contains 'Vault (Obsidian)' (usually docs)", file=sys.stderr)
+        return 2
+
     problems = defaultdict(list)
+    checked = 0
     for rel in vault.notes:
         lines = vault.lines[rel]
         if lines is None:
             problems[rel].append((1, "cannot decode as UTF-8; skipped"))
             continue
+        checked += 1
         found = check_wikilinks(vault, rel, lines)
         found += check_markdown_links(vault, rel, lines)
         if rel.startswith(VAULT_PREFIX):
-            found += check_frontmatter(lines) + check_local_paths(lines)
+            found += check_frontmatter(lines) + check_local_paths(lines) + check_numbers(lines)
             # Home is the hub; its title H1 is kept by convention, so it is exempt.
             if rel != HOME:
                 found += check_h1(rel, lines)
@@ -309,7 +361,7 @@ def main(argv):
             print(f"{rel}:{number}: {message}")
     total = sum(len(found) for found in problems.values())
     notes = sum(1 for found in problems.values() if found)
-    print(f"vault_check: {total} problem(s) in {notes} note(s)")
+    print(f"vault_check: {total} problem(s) in {notes} note(s), {checked} notes checked")
     return 0 if total == 0 else 1
 
 
