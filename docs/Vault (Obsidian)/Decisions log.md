@@ -4,13 +4,13 @@ aliases: [Decisions, Decision log]
 ---
 # Decisions log
 
-Newest first. One entry per owner decision, summarised from the owner's raw record, [[decisions]], which keeps the full wording. If a vault note disagrees with this log, the log wins; if this log disagrees with [[decisions]], the raw record wins.
+Newest first. One entry per owner decision, summarised from the owner's raw record, [[decisions]], which keeps the full wording. If a vault note disagrees with this log, the log wins on intent and the code wins on behaviour: flag the disagreement in the note. If this log disagrees with [[decisions]], the raw record wins.
 
 
 ## 2026-12-07 — Balance by real 1v1; spell swaps; Star 8 cataclysm; critic pass
 - Magic against sword balance is judged by a real-player 1v1 playtest, not the bot gate (bots swung 0.00 to 0.79 on the same numbers). Magic spells can be swapped in the Z, X, C and V slots anywhere, including from the open Grimoire, but never in combat (checked on the server).
 - Star 8 magic impacts are a cataclysm: crater, glowing fissures, heaving floor slabs, dust column, wide shockwave, a brief sky dim and a big shake. Cosmetic only; tells, damage and hit radius do not change.
-- Magic visuals get an anime and manhwa-fan critic pass after each build, and its suggestions are followed within the standing rules. Source: [[decisions#Grimoire windup sound; SA lag gate (owner, 2026-12-06)]].
+- Magic visuals get an anime and manhwa-fan critic pass after each build, and its suggestions are followed within the standing rules. (these owner lines sit under the 2026-12-06 heading) Source: [[decisions#Grimoire windup sound; SA lag gate (owner, 2026-12-06)]].
 
 ## 2026-12-06 — Magic balance before the 1v1
 - The first 1v1 playtest was moved ahead of magic balance, then the original order came back the same day: magic balance first.
@@ -39,7 +39,7 @@ Newest first. One entry per owner decision, summarised from the owner's raw reco
 - The first full run covers VFX-A, VFX-B, DV2 and the Line path fixes that were built in lean mode. Source: [[decisions#Protocol v2: lean mode ends (owner, 2026-12-05)]].
 
 ## 2026-12-04 — Lean testing mode
-- The owner's weekly limit was at 91%, so the fewest tests run for now, while the art stays high quality.
+- The owner's usage limit was tight, so the fewest tests run for now, while the art stays high quality.
 - Skip adversarial reviewers and extra test rounds. Keep only the lead's own 2-player PvP check and compile check before each save. The full suite returns when the owner says "initiated vfx overhaul protocol v2". Source: [[decisions#Lean testing mode (owner, 2026-12-04)]].
 
 ## 2026-12-04 — Magic VFX and SFX overhaul
@@ -230,6 +230,7 @@ Newest first. One entry per owner decision, summarised from the owner's raw reco
 
 ## 2026-12-02 — Reset in the player menu
 - The player menu (opened with the Menu button or M) has one entry, Reset character, which asks for confirmation first.
+- Code differs: `Profile.reset` keeps progress (`prog`), the stain (`death`) and the bloodline (`line`, `bl`); see [[Customisation hall]].
 - The server refuses a reset in the hall, while downed, mid-confirm or while hurt, and allows one at most once a minute. It wipes the save and keeps the settings, clears origin, arts and thorn slots, puts style and Nature back to their defaults, drops anything carried, then respawns the body (back to the hall if the character was not made). Source: [[decisions#Reset in the player menu (2026-12-02), not saved]].
 
 ## 2026-12-02 — The customisation hall

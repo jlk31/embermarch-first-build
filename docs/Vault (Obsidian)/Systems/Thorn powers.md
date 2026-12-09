@@ -40,7 +40,7 @@ Agility powers (Vine Grapple, Vine Swing, Ledge Snatch, Rootdash, Petalstep, Roo
 - **The set.** Offense: Thornlash (a three-crack whip chain), Briar Volley (a spread of thorns), Spearroot (a root bursting up at the aim). Support: Mend, Bloom (a heal field), Thornguard (a wall that turns blows). The full lists are in `src/ReplicatedStorage/Demo/Thorn.luau` (`Thorn.ORDER`). Each power has a Star, an Ember cost, a cooldown and a shape.
 - **Slots.** Four offense slots (`Thorn_O1..O4`) and four support slots (`Thorn_S1..S4`). The Dev panel's THORN tab can put any power in any slot.
 - **Races.** A race sets the default power and Art. Race-kit players know only that power and that Art, plus the free agility moves. In PvP a race kit's thorn power or Art deals 25% of its damage to players (`Lineage.PVP_THORN`). See [[Races and rolls]].
-- **Natures.** The thorn's colour and tuning is a player choice: Briar (the default), Blackthorn, Ironbark or Gilded Thorn. Each changes cost, cooldown and power (`Thorn.NATURE`). Briar gives Petalstep instead of Rootdash on Q in the air.
+- **Natures.** The thorn's colour and tuning is a player choice: Briar (the default), Blackthorn, Ironbriar or Gilded Thorn. Each changes cost, cooldown and power (`Thorn.NATURE`). Briar gives Petalstep instead of Rootdash on Q in the air.
 - **Forms.** Your Star picks one of nine forms. A form scales damage, posture, reach and duration, changes the look, and adds traits (bleed, burn, bind, fire roses, haul-and-heal). Race-kit players use a gentler curve: at Star 8 it reaches x1.4 power and x1.25 reach, and their growths stop at Star IV.
 - **Growths.** Each power gains parts at certain Stars (for example, Thornlash's last crack hooks, then binds, then becomes a small storm). Powers that exist only as growths in the design, such as Barbed Coil, Rootquake and Thornstorm, are full powers in code with their own cost and cooldown, and they can be slotted (`Thorn.ORDER`).
 - **Cost.** Casts spend [[Glossary#Ember|Ember]], which you gain by hitting (+6) and being hit (+5). The cost is the power's base `blood` figure times your Nature's cost (`Thorn.cost`). The field keeps its old name. Missing Ember is paid from health at 1.5 health per Ember, and a cast that would take you below 10% health is refused. Each power has a cooldown.
@@ -60,6 +60,6 @@ Agility powers (Vine Grapple, Vine Swing, Ledge Snatch, Rootdash, Petalstep, Roo
 ## Open questions
 - The Hallow form reads too bright in daylight.
 - A long chain of Hallow casts can fill the device's mesh budget (it falls back to plain beams).
-- Gamepad keys for the slots.
+- Dropped (2026-12-03): the game is PC only, no gamepad work. See [[Decisions log]].
 
 See also: [[UI]] (hotbar), [[Glossary#Star forms]], [[Magic and grimoire]], [[Races and rolls]], [[Progression and Walls]], [[Server Authority]], [[Open items]].

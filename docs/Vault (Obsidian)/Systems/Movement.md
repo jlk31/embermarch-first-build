@@ -30,7 +30,7 @@ How the body moves: plain movement, parkour, the camera, and the thorn movement 
 
 ## How it works (high level)
 > [!warning] Superseded (in code by 2026-12-07)
-> Was: "Movement is run on the player's own machine. The server only hears about sneaking (enemies read it), dodges (for invulnerability frames) and thorn moves (so other screens can draw them)." Now: the client still runs the move, but each requested move is checked on the server (`src/ServerScriptService/Demo/GoServer.luau`). The server checks its state, cooldown, stun and downed status, and caps speed, height and distance. A refused move never happens on the server, and the client's prediction rolls back. See [[Decisions log]].
+> Was: "Movement is run on the player's own machine. The server only hears about sneaking (enemies read it), dodges (for invulnerability frames) and thorn moves (so other screens can draw them)." Now: the client still runs the move, but each requested move is checked on the server (`src/ServerScriptService/Demo/GoServer.luau`). The server checks its state, cooldown, stun and downed status, and caps speed, height and distance. A refused move never happens on the server, and the client's prediction rolls back. See [[Decisions log]]. Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 
 - Vault and ledge climb share one routine: it finds the wall, the top and the far side, then carries you over on a curve with an animation.
 - Swim is automatic in water, at 11 studs a second. You cannot attack while swimming.
@@ -47,7 +47,7 @@ How the body moves: plain movement, parkour, the camera, and the thorn movement 
 
 ## Status
 > [!warning] Superseded (in code by 2026-12-07)
-> Was: "Rooted Drop's slam damage was never finished in the old game." Now: the slam is 16 damage in 10 studs, with knockback and stun, and the server checks that the drop was a real fall (`ThornServer.slam`, `src/ServerScriptService/Demo/ThornServer.luau`). See [[Decisions log]].
+> Was: "Rooted Drop's slam damage was never finished in the old game." Now: the slam is 16 damage in 10 studs, with knockback and stun, and the server checks that the drop was a real fall (`ThornServer.slam`, `src/ServerScriptService/Demo/ThornServer.luau`). See [[Decisions log]]. Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 
 - Checked against the code on `main` (exported 2026-12-07). Newer builds on the `game-code/*` branches are not covered.
 - Earlier note (2026-12-02): code is in emb, being trimmed.
@@ -56,6 +56,6 @@ How the body moves: plain movement, parkour, the camera, and the thorn movement 
 ## Open questions
 - What exactly should Rooted Drop's slam do, now that it can hit players too? The numbers are in code (see Status); the design question is not settled.
 - Ledge Snatch and the air ledge grab overlap; check they do not fight each other.
-- Gamepad layout.
+- Dropped (2026-12-03): the game is PC only, no gamepad work. See [[Decisions log]].
 
 See also: [[Thorn powers]], [[Combat and parry]], [[Server Authority]], [[Out of scope]], [[Swords]].

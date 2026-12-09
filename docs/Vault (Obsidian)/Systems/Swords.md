@@ -27,6 +27,7 @@ See [[Combat and parry]] for the timing rules.
 - **Sword and Rondel.** The sword in the right hand, a rondel dagger held backwards in the left. A three-cut chain, a lunge, and a catch: the rondel blocks at a 0.2 s parry window and cuts 75% of the blow. After a parry the sword answers on its own (`counter`, `TwinParry`). It is the only base weapon with a `counter` entry. It is in the normal weapon list (`DemoConfig.WEAPON_IDS`).
 - **Sword styles.** How a blade is carried is a player choice, saved as `Style` (`DemoConfig.STYLE_IDS`): Soldier's Guard (`blade`), High Guard (`noble`), Low Guard (`runaway`) and Flourish (`upstart`). Each has its own draw time, spark and edge colour, and finishing rite (`DemoConfig.STYLES`, `DemoConfig.STYLE_TEXT`). Today the stance and run are shared: one-handed blades use the Bruiser stance because `PLAYER.gait` is "bruiser". So a style changes the spark, the edge and the rite, not the stance or run (decisions log, 2026-12-02).
 - **Grafts.** A sword move can host a graft, a small thorn rider. See [[Thorn powers]].
+- **Default weapon.** A new character starts with the Marchwarden (a longsword). `Outfit.default` sets `weapon = "marchwarden"` in `src/ReplicatedStorage/Demo/Outfit.luau`. The Hall's `begin` in `src/StarterPlayer/StarterPlayerScripts/DemoClient/Hall.luau` uses that default for a fresh character. Only if the saved weapon is missing from `DemoConfig.WEAPON_IDS` does it fall back to `DemoConfig.WEAPON_IDS[1]`, which is also `marchwarden`.
 - **In the hand and sheathed.** Swords carry their own grip, offset and sheath attributes (`src/ReplicatedStorage/Demo/Outfit.luau`).
 
 > [!warning] Superseded (2026-11-23)
@@ -34,13 +35,13 @@ See [[Combat and parry]] for the timing rules.
 
 ## Status
 > [!warning] Superseded (in code by 2026-12-07)
-> Was: "Sword and Rondel is being moved out of the martial kit." Now: it is a normal weapon in `DemoConfig.WEAPON_IDS` and `DemoConfig.WEAPONS.swordrondel`, with its counter intact. See [[Decisions log]].
+> Was: "Sword and Rondel is being moved out of the martial kit." Now: it is a normal weapon in `DemoConfig.WEAPON_IDS` and `DemoConfig.WEAPONS.swordrondel`, with its counter intact. See [[Decisions log]]. Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 
 - Checked against the code on `main` (exported 2026-12-07). Newer builds on the `game-code/*` branches are not covered.
 - Kept by the owner.
 
 ## Open questions
-- Which sword does a new character start with? The Hall offers the seven weapons in `DemoConfig.WEAPON_IDS`, and the code read for this note shows no default. Can devs switch it in the [[Dev panel]]? No weapon control was found in `src/StarterPlayer/StarterPlayerScripts/DemoClient/DevPanel.luau`, only the sword style.
+- Can devs switch the weapon in the [[Dev panel]]? No weapon control was found in `src/StarterPlayer/StarterPlayerScripts/DemoClient/DevPanel.luau`, only the sword style.
 - `VineBlade` is named in this note's aliases and in a comment in `src/ServerStorage/DemoTools/AnimBuilder.luau`. No module of that name was found in `src/`. Is it still in the game?
 
 See also: [[Assets and 3D clothing]], [[Combat and parry]], [[Paths]], [[Movement]], [[Thorn powers]], [[Customisation hall]].

@@ -8,7 +8,9 @@ aliases: [AI, Enemy AI, Enemies]
 The brain and body of every enemy and every ally in emb. This is the owner's top priority (from the earlier vault notes; no source found in [[decisions]]): enemies should fight like people, as a group. The whole brain comes over.
 
 ## Controls
-None.
+| Key | Action |
+|---|---|
+| None for players | None. |
 
 ## How it works (high level)
 > [!warning] Superseded (2026-11-23)
@@ -40,7 +42,7 @@ None.
 
 ## Open questions
 > [!warning] Superseded (in code by 2026-12-07)
-> Was: barks: should enemies still shout, and with what lines? The old lines belong to story factions. Now: yes, they shout, with generic lines only (`LINES` in `src/ServerScriptService/Demo/AI.luau`). See [[Decisions log]].
+> Was: barks: should enemies still shout, and with what lines? The old lines belong to story factions. Now: yes, they shout, with generic lines only (`LINES` in `src/ServerScriptService/Demo/AI.luau`). See [[Decisions log]]. Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 
 - Stealth watch zones (suspicion, warning, alarm, search) are not in this build: `src/` has no such states. Sneaking only halves sight range and the sensed radius. Whether to bring them back is not recorded in [[Decisions log]].
 - Is the boss bar allowed under the minimal [[UI]]? The fog gate question is closed (see How it works).

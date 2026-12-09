@@ -22,7 +22,13 @@ The minimum needed to play and test. Nothing else: the Rood hotbar, a war banner
 | M | Open the Menu: Spins, Ember Core, Cards, Controls, Reset character |
 | F2 | [[Dev panel]] (developers only; the server decides who may open it) |
 
-## What is on screen
+## How it works (high level)
+The hotbar reads the slots the server sets on spawn. Feedback comes from the shared HUD calls the rest of the game already uses.
+
+> [!warning] Superseded (2026-12-02)
+> Was: "The old banner, belt, quest panel and character-creation screens are dropped." Now: the character screen is the Hall (`src/StarterPlayer/StarterPlayerScripts/DemoClient/Hall.luau`), where a new or reset character is made. The war banner for health is kept (decisions log, Round 2, 2026-11-23). See [[Decisions log]].
+
+### What is on screen
 > [!warning] Superseded (2026-12-02)
 > Was: "Hotbar (Rood, trimmed): ... the origin Arts on 1/2, the flask." Now: the bar reads `[bank, Tab] [Z X C V] | [1 2] | [R flasks] [blood]`, so the Art sits on 1, the Echo on 2, and your Ember (shown as "blood") at the end. See [[Decisions log]].
 
@@ -33,17 +39,11 @@ The minimum needed to play and test. Nothing else: the Rood hotbar, a war banner
 - **Health and posture** (`src/StarterPlayer/StarterPlayerScripts/DemoClient/Standard.luau`). Health is a war banner, top right, that burns from the tails. Posture is a rope across the bottom that frays under strain and snaps on a guard break. Posture is read from the server (see [[PvP]]).
 - **Stain.** A player who has died and is Stained sees the stain on their own health banner, and on no one else's screen. The server never sends it to other players (decisions log, "Stain is UI only").
 - **Lock-on marker** (a diamond) and the **riposte cue**.
-- **Downed / death screen.** A downed player has a 25 s bleed-out countdown. Death returns you after 4 s.
+- **Downed / death screen.** A downed player has a 25 s bleed-out countdown. Death returns you after 4 s (7 s after a permadeath wipe).
 - The F2 [[Dev panel]] (a dev tool, not player UI).
 - The hand-sign wheel is in: hold N (`src/StarterPlayer/StarterPlayerScripts/DemoClient/Controller.luau`).
 
 **No stamina bar** (stamina is removed for now).
-
-## How it works (high level)
-The hotbar reads the slots the server sets on spawn. Feedback comes from the shared HUD calls the rest of the game already uses.
-
-> [!warning] Superseded (2026-12-02)
-> Was: "The old banner, belt, quest panel and character-creation screens are dropped." Now: the character screen is the Hall (`src/StarterPlayer/StarterPlayerScripts/DemoClient/Hall.luau`), where a new or reset character is made. The war banner for health is kept (decisions log, Round 2, 2026-11-23). See [[Decisions log]].
 
 ## Status
 - Checked against the code on `main` (exported 2026-12-07). Newer builds on the `game-code/*` branches are not covered.

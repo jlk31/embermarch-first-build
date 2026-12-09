@@ -9,7 +9,7 @@ The sword combat core: a three-hit light chain, a charged heavy, guard, parry, t
 
 ## Controls
 > [!warning] Superseded (in code by 2026-12-07)
-> Was: the block and heavy keys were unconfirmed ("F / RMB in the old notes"), and block was a hold plus a timed tap. Now: F (hold) is the heavy, RMB (hold) guards, and a guard raised just before a blow parries. R drinks a flask. See [[Decisions log]].
+> Was: the block and heavy keys were unconfirmed ("F / RMB in the old notes"), and block was a hold plus a timed tap. Now: F (hold) is the heavy, RMB (hold) guards, and a guard raised just before a blow parries. R drinks a flask. See [[Decisions log]]. Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 
 | Key | Action |
 |---|---|
@@ -52,7 +52,7 @@ A light, heavy or roll pressed while you are still locked in another action fire
 
 ## Status
 > [!warning] Superseded (in code by 2026-12-07)
-> Was: "Moving player posture to the server is new work for [[PvP]]." Now: the server owns player posture on both the old and the Server Authority path (`Combat.luau`, `strain` and `postureTick`). See [[PvP]].
+> Was: "Moving player posture to the server is new work for [[PvP]]." Now: the server owns player posture on both the old and the Server Authority path (`Combat.luau`, `strain` and `postureTick`). See [[PvP]]. Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 
 - Checked against the code on `main` (exported 2026-12-07). Newer builds on the `game-code/*` branches are not covered.
 - Code is in `src/ServerScriptService/Demo/Combat.luau` and `src/StarterPlayer/StarterPlayerScripts/DemoClient/Controller.luau`. Most of the old combat script was martial arts or dead code and has been cut down to the core (decisions 2026-11-23, Drop list).

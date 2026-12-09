@@ -8,7 +8,9 @@ aliases: [Player versus player]
 Players can hurt players. PvP is always on, as the owner decided on 2026-12-02 (see Why). The old game had no PvP: player blows only landed on NPCs. emb extends the existing combat referee (`src/ServerScriptService/Demo/Combat.luau`) rather than writing a new combat system.
 
 ## Controls
-The same as [[Combat and parry]] and [[Thorn powers]]. There is no separate PvP mode and no opt-in flag: the plan's `pvpFlag` was dropped (decisions 2026-12-02).
+| Key | Action |
+|---|---|
+| None for players | The same as [[Combat and parry]] and [[Thorn powers]]. There is no separate PvP mode and no opt-in flag: the plan's `pvpFlag` was dropped (decisions 2026-12-02). |
 
 ## How it works (high level)
 > [!warning] Superseded (2026-12-02)

@@ -8,16 +8,16 @@ Things not yet decided or not yet finished. When one is settled, move it to the 
 
 ## Questions for the owner
 ### Powers
-- [ ] Should the powers that exist only as growths (Barbed Coil, Rootquake, Strangler Bind, Rose-Bloom Mine, Thorn Nova, Thornstorm, Lifegraft, Blood Tether, Greenmantle) be slottable directly? → [[Thorn powers]]
+- [x] Should the powers that exist only as growths (Barbed Coil, Rootquake, Strangler Bind, Rose-Bloom Mine, Thorn Nova, Thornstorm, Lifegraft, Blood Tether, Greenmantle) be slottable directly? → [[Thorn powers]] Settled in code on `main` (see [[Thorn powers]]); no owner decision recorded.
 - [ ] Keep Ember as the cast cost, or test on cooldowns alone?
-- [ ] Should Ember be shown on screen? → [[UI]]
+- [x] Should Ember be shown on screen? → [[UI]] Settled in code on `main` (see [[UI]]); no owner decision recorded.
 
 ### Combat and PvP
-- [ ] Exact keys for block and heavy. → [[Combat and parry]]
-- [ ] Flask count and refill rule.
+- [x] Exact keys for block and heavy. → [[Combat and parry]] Settled in code on `main` (see [[Combat and parry]]); no owner decision recorded.
+- [x] Flask count and refill rule. Settled in code on `main` (see [[Combat and parry]]); no owner decision recorded.
 - [x] PvP everywhere, or only in an area? Teams or free-for-all? → [[PvP]] Answered (2026-12-02): PvP is on everywhere. Teams or free-for-all is split off below. See [[Decisions log]].
-- [ ] How a player finishes or revives a downed player. → [[Downed and backstab]]
-- [ ] Carrying a downed body: kept or dropped?
+- [x] How a player finishes or revives a downed player. → [[Downed and backstab]] Settled in code on `main` (see [[Downed and backstab]]); no owner decision recorded.
+- [x] Carrying a downed body: kept or dropped? Settled in code on `main` (see [[Downed and backstab]]); no owner decision recorded.
 
 ### NPCs
 - [ ] Stealth watch zones (suspicion, alarm, search): keep or drop? → [[NPC AI]]
@@ -31,12 +31,12 @@ Things not yet decided or not yet finished. When one is settled, move it to the 
 
 ### Assets
 - [x] Origins as cosmetic presets (sheaths, weapon variants, capes)? → [[Assets and 3D clothing]] Answered (2026-12-02): origins are parked and hidden; sword style and thorn Nature are player choices instead. See [[Decisions log]].
-- [ ] Does the wind system come over for capes and garments?
+- [x] Does the wind system come over for capes and garments? Settled in code on `main` (see [[Assets and 3D clothing]]); no owner decision recorded.
 - [ ] Story-character capes and weapons as plain art, or drop?
 - [ ] Spawn sword and switching. → [[Swords]]
 
 ### Place
-- [ ] Separate spaces for PvP and bosses? → [[Testing grounds]]
+- [ ] Separate spaces for PvP and bosses? → [[Testing grounds]] PvP half answered (2026-12-02): PvP is on everywhere. Boss space still open.
 - [x] Who can open the dev panel? → [[Dev panel]] Answered (2026-12-04): Studio or a dev allowlist. See [[Decisions log]].
 
 ## Unfinished or not yet checked (from the old game)
@@ -49,7 +49,7 @@ Things not yet decided or not yet finished. When one is settled, move it to the 
 
 ## Port blockers
 - [ ] The SmartBone cloth module has not been added to emb yet.
-- [ ] Player posture on the server is new work. → [[PvP]]
+- [x] Player posture on the server is new work. → [[PvP]] Settled in code on `main` (see [[Combat and parry]]); no owner decision recorded.
 
 ## Open owner calls (from the 2026-12 notes)
 - [ ] Eye titles against realm names → [[Progression and Walls]]
@@ -63,11 +63,11 @@ Things not yet decided or not yet finished. When one is settled, move it to the 
 - [ ] Do thorn Natures get their own vine colours? → [[Customisation hall]]
 - [ ] Ashgraft leads the simulated race field at a flat 60-Shard exchange; tuning → [[Races and rolls]]
 - [ ] Lead defaults built without recorded owner sign-off (stain at Eye VIII stays for that life; Eye and Wall Seeds once per account; the Line fights in public; 20 bought Seeds a day) → [[Decisions log]]
-- [ ] Teams or free-for-all PvP? (split off from the PvP item above) → [[PvP]]
+- [ ] Teams or free-for-all PvP? (split off from the PvP item above) → [[PvP]] Code has no teams (free-for-all, see [[PvP]]); owner call still open.
 - [ ] Is about 70 h per life, with a wipe on the second death, too harsh? → [[Permadeath and saves]]
 - [ ] Which colour is the Stained banner? The owner has not picked one. → [[Progression and Walls]]
 - [ ] Are the gold Eye rings meant for P6? The client expects them, but no server code adds to them. → [[Progression and Walls]]
-- [ ] Does the magic path keep the full base-kit blade? → [[Paths]]
+- [x] Does the magic path keep the full base-kit blade? → [[Paths]] Answered (2026-12-06): magic players keep the base sword moves but never the sword path. See [[Decisions log]].
 - [ ] The Thornsworn Scion's spell-in-chain needs a rethink, because a sword mage spans both paths. → [[Paths]]
 - [ ] Does the Ember Mote's 0.30 s windup fit the 0.40 s tell rule? → [[Magic and grimoire]]
 - [ ] Which Insight does the magic gate use? → [[Magic and grimoire]]
@@ -81,3 +81,4 @@ Things not yet decided or not yet finished. When one is settled, move it to the 
 - [ ] Should `DevSetStar` be guarded during PvP? → [[Perception]]
 - [ ] How should ranged flight time show before the first blow? → [[Perception]]
 - [ ] Should effects come back after the reveal? → [[Perception]]
+- [ ] Star form names in the old notes (The Seed, Sprout, ...) against `src/StarterPlayer/StarterPlayerScripts/DemoClient/Realm.luau`'s realm names (Dormant Seed, Rooted, ...): which set is canon? → [[Progression and Walls]], [[Glossary]]

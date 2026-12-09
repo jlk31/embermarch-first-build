@@ -11,7 +11,9 @@ The art that comes over: armour, garments and capes, hair, the thorn effect kit,
 > [!warning] Superseded (2026-12-02)
 > Was: "None for players. Looks are set by the game and the [[Dev panel]]." Now: players dress their own body in the [[Customisation hall]] (look, clothes, colours, cape and weapon). See [[Decisions log]].
 
-None.
+| Key | Action |
+|---|---|
+| None for players | None. |
 
 ## How it works (high level)
 > [!warning] Superseded (2026-12-03)
@@ -40,7 +42,7 @@ None.
 
 ## Open questions
 > [!warning] Superseded (in code by 2026-12-07)
-> Was: does the wind system that moves capes and garments come over? Without it the cloth may hang dead. Now: the wind comes over (`Wind.luau`). Cloth swings only with SmartBone, which is missing, so it hangs still.
+> Was: does the wind system that moves capes and garments come over? Without it the cloth may hang dead. Now: the wind comes over (`Wind.luau`). Cloth swings only with SmartBone, which is missing, so it hangs still. Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 
 > [!warning] Superseded (2026-12-02)
 > Was: should the four origins stay as cosmetic presets (sheath positions, weapon variants, capes)? Now: origins survive only as clothes sets, and the sword style took the stance and grip role. See [[Decisions log]].

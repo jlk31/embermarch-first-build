@@ -10,7 +10,7 @@ Permadeath is a server-wide rule, on by default. The first counted death stains 
 ## Controls
 | Key | Action |
 |---|---|
-| M, then Reset character | Wipes your character and loadout and sends you to the Hall. Press once, then confirm with Yes, reset. Refused in the Hall, while downed, while hurt, and more than once a minute. Settings are kept. |
+| M, then Reset character | Wipes your character and loadout and sends you to the Hall. Press once, then confirm with Yes, reset. Refused in the Hall, while downed, while hurt, and more than once a minute. Settings are kept. Progress, the stain and the bloodline are kept (code differs from the docs; see [[Customisation hall]]). |
 | Dev panel ([[Dev panel]]), SELF tab: Permadeath | Turns the rule on or off for the whole server. Studio or the owner only. |
 | Dev panel, SELF tab: Give Stained Banner or Clear Stained Banner | Sets or clears the stain on yourself. Studio or the owner only. |
 

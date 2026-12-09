@@ -71,5 +71,5 @@ Around the edges:
 ## How to use this vault
 - Every system note has the same sections: what it is, controls, how it works (high level), why, status, open questions.
 - Words in the [[Glossary]] are linked the first time they matter.
-- If a note and [[Decisions log]] disagree, the decisions log wins. If you are unsure, add it to [[Open items]] rather than guessing.
+- If a note and [[Decisions log]] disagree, the log wins on intent and the code wins on behaviour; flag it in [[Open items]] rather than guessing.
 - Old text that a later decision changed is kept, with a Superseded callout that points to [[Decisions log]].

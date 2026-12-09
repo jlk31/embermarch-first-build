@@ -33,7 +33,7 @@ None for players. Dev panel rows:
 
 ## Why
 - The code's own reasoning is that a weaker eye cannot follow a stronger fighter. The counterweight is that anyone fighting you always shows, so you can always answer a blow. (`src/StarterPlayer/StarterPlayerScripts/DemoClient/Perception.luau`; the dev panel text says the same.)
-- The owner asked on 2026-12-07 for the player range to drop from 30 to 18 studs, because watchers standing inside 30 studs stayed visible. ([[decisions]]; `src/ReplicatedStorage/Demo/PerceptionConfig.luau`.)
+- The owner asked on 2026-12-07 for the player range to drop from 30 to 18 studs, because watchers standing inside 30 studs stayed visible. (Recorded only in a code comment on `PVP_ENGAGE_RANGE` in `src/ReplicatedStorage/Demo/PerceptionConfig.luau` (owner ask, 2026-12-07); not in [[decisions]].)
 - The first slice had the Blur and Flicker bands. The Unseen band (gap 6 or more) came in the finish, in v391. (`docs/Working notes/UNFINISHED.md`.)
 
 ## Status

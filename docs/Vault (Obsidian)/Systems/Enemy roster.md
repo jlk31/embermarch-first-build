@@ -11,7 +11,7 @@ The enemies kept for emb. Most share the same sword brain ([[NPC AI]]) with diff
 > Was: Champion and Warden are "Boss (fog gate)". Now: bosses have no fog gate or fog walls. See [[Decisions log]].
 
 > [!warning] Superseded (in code by 2026-12-07)
-> Was: Raider is "Basic soldier" and is named Raider; GorranSergeant is named GorranSergeant. Now: the same nine kinds, with display names Vennar Soldier (Raider) and Vennar Serjeant (GorranSergeant), set in `src/ReplicatedStorage/Demo/DemoConfig.luau`. See [[Decisions log]].
+> Was: Raider is "Basic soldier" and is named Raider; GorranSergeant is named GorranSergeant. Now: the same nine kinds, with display names Vennar Soldier (Raider) and Vennar Serjeant (GorranSergeant), set in `src/ReplicatedStorage/Demo/DemoConfig.luau`. See [[Decisions log]]. Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 
 | Enemy | Shown as | HP / posture | Role (current) |
 |---|---|---|---|
@@ -26,6 +26,9 @@ The enemies kept for emb. Most share the same sword brain ([[NPC AI]]) with diff
 | Warden | Ser Aldren Grey | 1300 / 280 | Boss: shielded; guard-breaking kick, unblockable sweep; summons Grey Knights at half health |
 
 Ranged throws come from the Missiles system (`src/ServerScriptService/Demo/Missiles.luau`): the Mercy's knives, and the [[Glossary#Slingpell]], a training pell that lobs a volley when you stand in its lane. See [[Combat and parry]].
+
+> [!warning] Superseded (in code by 2026-12-07)
+> Was: MercyBlade is "Rondel fighter, focuses one target", and the Slingpell "throws ten stones for parry practice". Now: the Quiet Mercy throws knives, and the Slingpell lobs a volley when you stand in its lane. Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 
 ## Controls
 | Key | Action |
@@ -44,11 +47,11 @@ The testing roster is fixed by `ROSTER` in `src/ServerScriptService/Demo/Testing
 - Chosen by the owner: the Bring list of 2026-11-23 names these nine kinds (`docs/Working notes/decisions.md`).
 
 > [!warning] Superseded (in code by 2026-12-07)
-> Was: "The old game had 33 kinds; the rest are dropped." Now: the rest are not on the testing roster, but their definitions still sit in `DemoConfig.ENEMIES`. See [[Decisions log]].
+> Was: "The old game had 33 kinds; the rest are dropped." Now: the rest are not on the testing roster, but their definitions still sit in `DemoConfig.ENEMIES`. See [[Decisions log]]. Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 
 ## Open questions
 > [!warning] Superseded (in code by 2026-12-07)
-> Was: which of these throw missiles? Now: only A Quiet Mercy throws, with knives (`knives` in `DemoConfig.luau`).
+> Was: which of these throw missiles? Now: only A Quiet Mercy throws, with knives (`knives` in `DemoConfig.luau`). Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 
 - Do the bosses need their own space in the grounds? Bosses rise on a pad and hold for 3 s. The code has no separate boss space.
 

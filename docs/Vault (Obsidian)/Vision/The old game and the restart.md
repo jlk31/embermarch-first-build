@@ -30,5 +30,5 @@ The foundation (how it moves, how it fights, how the enemies think) was buried u
 The setting is not in emb, but it explains the names you will see in code: House Caldrell, Midroa, the Wend, the Emberthorn (the jewel or core in your chest), the nine Stars, the four origins. A full story bible exists outside this vault and is not part of the reboot. Do not build from it. See [[Glossary]].
 
 > [!warning] Superseded (2026-12-07)
-> Was: a full story bible exists outside this vault, and it is not part of the reboot. Now: the bible is in `docs/lore/` (imported 2026-12-07), and the owner paused it as canon the same day. It is still not a build source. See [[Decisions log]].
+> Was: a full story bible exists outside this vault, and it is not part of the reboot. Now: the bible is in `docs/lore/` (imported 2026-12-07), and the owner paused it as canon the same day. It is still not a build source. Source: the repo's CLAUDE.md (lore canon paused by the owner, 2026-12-07); not recorded in [[decisions]].
 

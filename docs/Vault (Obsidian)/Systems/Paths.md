@@ -54,7 +54,7 @@ A **path** is the weapon line you commit to for the rest of one life. At **Eye I
 
 ## Open questions
 - Magic balance: magic wins about 5 to 10% in bot bouts. The owner wants balance before the 1v1 (`UNFINISHED.md`).
-- Does the magic path keep the full base-kit blade? The Ember Mote windup is 0.30 s, against a 0.40 s tell rule (`UNFINISHED.md`).
+- Does the magic path keep the full base-kit blade? The Ember Mote windup is 0.30 s, against a 0.40 s tell rule (`UNFINISHED.md`). Answered (2026-12-06): base sword moves only; see [[Decisions log]].
 - Eye titles versus realm names (decisions).
 - The Thornsworn Scion's spell-in-chain needs a rethink, because a sword mage spans both paths (decisions).
 - Magic V to VIII and Line III to VIII rooms are not imported (`UNFINISHED.md`).

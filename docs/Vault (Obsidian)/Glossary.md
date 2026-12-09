@@ -41,16 +41,25 @@ Four starting backgrounds from the old game: Runaway, Fallen Noble, Blade-Seeker
 > Was: an origin only picks your signature powers, Origin Arts and some looks, and is set from the dev panel. Now: origins are parked and no player sees one. Sword style and thorn Nature are the player's choices. See [[Customisation hall]] and [[Decisions log]].
 
 ## Signature
-A thorn power belonging to one origin, such as the noble's Rosewind Cut.
+Origins are parked, so a signature is no longer tied to an origin the player can see. See [[Thorn powers]].
+
+> [!warning] Superseded (2026-12-02)
+> Was: "A thorn power belonging to one origin, such as the noble's Rosewind Cut." Now: origins are parked, and signatures are not tied to a shown origin. See [[Thorn powers]] and [[Decisions log]].
 
 ## THORN / BLOOM banks
 The two halves of the hotbar: THORN is offense, BLOOM is support. Tab swaps which bank is on Z X C V.
 
 ## Origin Arts
-Per-origin strikes on keys 1 and 2.
+Key 1 uses your readied Art and key 2 uses your ancestor Echo. Origins are parked. See [[Thorn powers]].
+
+> [!warning] Superseded (2026-12-02)
+> Was: "Per-origin strikes on keys 1 and 2." Now: origins are parked. Key 1 is the readied Art, key 2 the ancestor Echo. See [[Thorn powers]] and [[Decisions log]].
 
 ## Thornsight
-Hold K to see enemy sight cones and footstep ripples.
+K toggles it, but only while you are crouched. It shows enemy sight cones and footstep ripples. See [[Thorn powers]].
+
+> [!warning] Superseded (2026-11-23)
+> Was: "Hold K to see enemy sight cones and footstep ripples." Now: K toggles Thornsight, and only while crouched. See [[Thorn powers]] and [[Decisions log]].
 
 ## Rood
 The hotbar module.
@@ -68,7 +77,10 @@ A block raised just before a blow lands, which turns it.
 An automatic strike back out of a parry. Only the Sword and Rondel has one. See [[Swords]].
 
 ## Riposte
-A heavy finishing blow on a foe whose guard is broken.
+A light attack (LMB) next to a guard-broken foe, or a player with a snapped guard. See [[Combat and parry]].
+
+> [!warning] Superseded (2026-11-24)
+> Was: "A heavy finishing blow on a foe whose guard is broken." Now: a light attack (LMB) on a guard-broken foe. See [[Combat and parry]] and [[Decisions log]].
 
 ## Rally
 Part of a wound held for a few seconds, won back by landing hits.

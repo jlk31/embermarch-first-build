@@ -19,7 +19,7 @@ Three linked pieces. A lethal blow downs you instead of killing you. A grip fini
 > Was: "on death you respawn at the [[Testing grounds]]." Now: a made save respawns at the Testing grounds; a save wiped to zero goes back to the Hall. See [[Permadeath and saves]] and [[Decisions log]].
 
 > [!warning] Superseded (in code by 2026-12-07)
-> Was: "Hostile NPCs go to a downed player and finish them with a grip animation that kills on its strike frame." Now: the same grip is open to players as well as NPCs, within 8 studs, and the rite follows the gripper's sword style. Enemies still finish downed players through `Enemies.finishOff`. See [[Decisions log]].
+> Was: "Hostile NPCs go to a downed player and finish them with a grip animation that kills on its strike frame." Now: the same grip is open to players as well as NPCs, within 8 studs, and the rite follows the gripper's sword style. Enemies still finish downed players through `Enemies.finishOff`. See [[Decisions log]]. Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 
 - **Downed.** A lethal blow leaves you at 1 health, ragdolled, bleeding out for 25 s (`PLAYER.bleedOut`) with a HUD countdown. Then you die. A downed body takes no further blows. Code: `src/ServerScriptService/Demo/Downed.luau`.
 - **Respawn.** You respawn 4 s after death (7 s after a permadeath wipe, `PLAYER.respawnDelay`).

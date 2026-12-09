@@ -8,7 +8,7 @@ aliases: [Tone, Look, Art direction]
 - Grim and low fantasy, late-medieval England. Not high fantasy, not anime.
 
 > [!warning] Superseded (2026-12-07)
-> Was: not anime, and manhwa-style crescent slash arcs excluded. Now: magic visuals get an anime and manhwa-fan critic pass after each build, and its suggestions are followed within the standing rules. Partly superseded: the exclusion holds only where a suggestion breaks those rules. See [[Decisions log]].
+> Was: not anime, and manhwa-style crescent slash arcs excluded. Now: magic visuals get an anime/manhwa-fan critic pass after each build; its suggestions are followed (within the standing rules) (owner, 2026-12-07). See [[Decisions log]].
 
 - Sober and literary. People speak in short, plain lines. An example from the old work: "Four. I counted the quiet."
 - English vernacular for the material world: wool, gugel hoods, parish church doors, chained libraries.
@@ -30,7 +30,7 @@ Things the owner rejected or excluded before. Treat them as standing taste, not 
 - Manhwa-style crescent slash arcs and red blood-ink strokes: excluded.
 
 > [!warning] Superseded (2026-12-07)
-> Was: manhwa-style crescent slash arcs excluded. Now: magic visuals get an anime and manhwa-fan critic pass, and its suggestions are followed within the standing rules. Partly superseded, see the callout under Tone above. See [[Decisions log]].
+> Was: manhwa-style crescent slash arcs excluded. Now: magic visuals get an anime/manhwa-fan critic pass after each build; its suggestions are followed (within the standing rules) (owner, 2026-12-07). Partly superseded, see the callout under Tone above. See [[Decisions log]].
 
 - Petals on powers: removed everywhere.
 - An oxblood GUI and "too modern" dark tiles: rejected.

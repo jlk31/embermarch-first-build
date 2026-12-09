@@ -49,7 +49,7 @@ The magic path, called the Weave. A player takes it at the Path Choice instead o
 
 ## Open questions
 - Owner calls M4, M5, L1 and L2 for balance (M1 to M3 are allowed). Where raised: not recorded in the export; check [[decisions]].
-- Does the magic path keep the full base-kit blade?
+- Does the magic path keep the full base-kit blade? Answered (2026-12-06): base sword moves only; see [[Decisions log]].
 - Ember Mote has a 0.30 s windup. Does that fit the 0.40 s tell rule?
 - Which Insight does the gate use? See `UNFINISHED.md`.
 - Swapping: the decision says spells can be swapped "anywhere but never in combat". The server also refuses swaps inside a Wall. Which rule holds?

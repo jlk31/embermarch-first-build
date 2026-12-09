@@ -10,7 +10,7 @@ The hall is where a new character is made. A character that is not made yet (no 
 ## Controls
 | Key | Action |
 |---|---|
-| Drag or swipe | Turn the camera around your body (`src/StarterPlayer/StarterPlayerScripts/DemoClient/Hall.luau`). Each change previews on your body |
+| Drag with the mouse | Turn the camera around your body (`src/StarterPlayer/StarterPlayerScripts/DemoClient/Hall.luau`). Each change previews on your body |
 | Confirm and begin | Needs two presses. The first press asks "Sure?" (`Hall.luau`) |
 | M, or the Menu button | Open the menu. The menu is hidden in the hall (`DemoClient/Menu.luau`) |
 | Reset character, then Yes, reset | Wipe and return to the hall. Cancel backs out (`Menu.luau`) |
