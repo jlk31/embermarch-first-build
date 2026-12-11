@@ -52,7 +52,7 @@ Spins are refused outside the Hall or a brazier, in a fight, in a Wall, or while
 - Parked: the owner said "ignore spinning section for now" (2026-12-03). The look redo (P8c) is stopped and waits for the owner (`docs/Working notes/UNFINISHED.md`, 2026-12-05).
 - Switched off: Monetise is off on live servers and no Developer Product ids are set. Publishing needs the owner's explicit OK (2026-12-02, [[decisions]]).
 - Docs disagree: the README says the daily cap is "20 bought Seeds planted per day". The code (`Shop.luau`, `noPlant` and `noBuy`) caps bought and planted Seeds together, at 20 a UTC day. The decisions say "20 paid spins a day".
-- Docs disagree: `RollServer.luau` `spin` says "Trait hands open in a later update" for layers other than PLANT. PLANT includes trait, so that text can never be reached. Trait spins are live.
+- Fixed 2026-12-11 (daily run): `RollServer.luau` `spin` had an unreachable "Trait hands open in a later update" message (trait is in PLANT, and trait spins are live). It now returns only "No such lectern." for an unknown layer.
 - Docs disagree: a comment in `Rolls.luau` says the sword and magic leans "show Sleeping until" P3 and P5 land. The decisions say P3 (v244) and P5b (v265) are built. Not checked whether the leans still sleep.
 - Docs disagree: the README does not mention the Rootfather's Line. The decisions and the code describe it in detail.
 

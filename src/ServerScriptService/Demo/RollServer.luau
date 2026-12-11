@@ -273,7 +273,7 @@ end
 local function spin(player: Player, data: any, layer: string, paid: boolean): (boolean, any)
 	local bl = data.bl
 	if not PLANT[layer] then
-		return false, if layer == "trait" then "Trait hands open in a later update. Your Trait Seeds are kept." else "No such lectern."
+		return false, "No such lectern." -- every real layer is in PLANT; only a bad request lands here
 	end
 	if bl.pending[layer] then
 		return false, "Choose for the result you have first."
