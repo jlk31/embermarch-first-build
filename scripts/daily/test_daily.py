@@ -33,6 +33,10 @@ class Scrub(unittest.TestCase):
         self.assertEqual(scrub.clean_text("Claude Code ran. Ask claude, and Claude's notes"),
                          "The coding agent ran. Ask the assistant, and the assistant's notes")
 
+    def test_articles(self):
+        self.assertEqual(scrub.clean_text("A Claude Code task, a Claude session, the Claude notes"),
+                         "A coding agent task, an assistant session, the assistant notes")
+
     def test_branch_refs_mapped(self):
         self.assertEqual(scrub.clean_text("Merge branch 'claude/x-1'", {"claude/x-1": "misc/x-1"}), "Merge branch 'misc/x-1'")
         m = {"lore/story-in-claude-md": "lore/story-in-md"}

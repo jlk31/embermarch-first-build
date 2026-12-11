@@ -10,7 +10,7 @@ Two scheduled jobs keep the repository tidy and move the game forward a little e
 | Job | Runs | Where it lives | What it does |
 |---|---|---|---|
 | Branch cleanup | 03:17 UTC daily | GitHub Actions: `.github/workflows/daily-branch-cleanup.yml`, script `scripts/daily/branch_cleanup.py` | Renames branches to a clean form and removes the assistant's name from the commits each branch adds. |
-| Improvement run | 04:41 UTC daily | A scheduled Claude Code task (cloud), following `scripts/daily/daily-run.md` | Makes two or three small verified improvements on a dated branch, runs every [[Test suite]] test, merges into `main` only on a fully clean run. |
+| Improvement run | 04:41 UTC daily | A Claude Code scheduled task (cloud), following `scripts/daily/daily-run.md` | Makes two or three small verified improvements on a dated branch, runs every [[Test suite]] test, merges into `main` only on a fully clean run. |
 
 ## Branch cleanup rules
 - **New names.** The word is removed in any letter case, the rest is lowercased into kebab-case, separators are tidied, and a name without a prefix gets `misc/`. Example: a branch named `lore/story-bible-in-<the name>-md` becomes `lore/story-bible-in-md`.

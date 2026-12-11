@@ -30,19 +30,25 @@ TRAILER = re.compile(
     re.I,
 )
 
-PROSE = [
-    (re.compile(r"\bClaude Code\b"), "the coding agent"),
-    (re.compile(r"\bClaude['’]s\b"), "the assistant's"),
-    (re.compile(r"\bclaude\b", re.I), "the assistant"),
+ARTICLE = r"(?:\b(?P<art>an?|the)\s+)?"
+PROSE = [  # (pattern, noun); an article already in front is kept and fixed (a -> an)
+    (re.compile(ARTICLE + r"\bClaude Code\b", re.I), "coding agent"),
+    (re.compile(ARTICLE + r"\bClaude['’]s\b", re.I), "assistant's"),
+    (re.compile(ARTICLE + r"\bclaude\b", re.I), "assistant"),
 ]
 SENTENCE_START = re.compile(r"(?:^|[.!?]\s+|^[\s>*#-]+|\n[\s>*#-]*)$")
 
 
 def _prose(segment, before):
-    for pattern, repl in PROSE:
-        def sub(m, repl=repl):
-            head = before + segment[: m.start()]
-            return repl[0].upper() + repl[1:] if SENTENCE_START.search(head) else repl
+    for pattern, noun in PROSE:
+        def sub(m, noun=noun):
+            art = m.group("art")
+            if art and art.lower() != "the":
+                art = ("an" if noun[0] in "aeiou" else "a") if art.islower() else ("An" if noun[0] in "aeiou" else "A")
+            word = f"{art or 'the'} {noun}"
+            if not art and SENTENCE_START.search(before + segment[: m.start()]):
+                word = word[0].upper() + word[1:]
+            return word
         segment = pattern.sub(sub, segment)
     return segment
 
