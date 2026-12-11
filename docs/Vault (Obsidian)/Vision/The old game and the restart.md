@@ -20,7 +20,15 @@ The foundation (how it moves, how it fights, how the enemies think) was buried u
 - oldwork stays as a read-only reference. Nothing is edited there.
 - Its code was copied into emb at the same paths, then trimmed. Dropped modules were moved aside, not deleted.
 - Only existing abilities and items are reused, trimmed or modified. See [[Rules]].
+
+> [!warning] Superseded (2026-12-02)
+> Was: only existing abilities and items are reused. Now: the owner lifted the "no new abilities or items" rule, and the skill tree and Star climb come back as realm progression. See [[Decisions log]].
+
 - What came over and what did not: [[In scope]], [[Out of scope]], [[Decisions log]].
 
 ## The lore, for reference only
 The setting is not in emb, but it explains the names you will see in code: House Caldrell, Midroa, the Wend, the Emberthorn (the jewel or core in your chest), the nine Stars, the four origins. A full story bible exists outside this vault and is not part of the reboot. Do not build from it. See [[Glossary]].
+
+> [!warning] Superseded (2026-12-07)
+> Was: a full story bible exists outside this vault, and it is not part of the reboot. Now: the bible is in `docs/lore/` (imported 2026-12-07), and the owner paused it as canon the same day. It is still not a build source. Source: the repo's CLAUDE.md (lore canon paused by the owner, 2026-12-07); not recorded in [[decisions]].
+

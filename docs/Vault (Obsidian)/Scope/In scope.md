@@ -7,6 +7,10 @@ aliases: [Kept, What comes over]
 What emb brings over from the old game. Source: the owner's decisions of 2026-11-23 ([[Decisions log]]).
 
 - **Thorn powers** on Z X C V with the Tab bank swap. Everything unlocked; Star (0-8) and origin set from the dev panel. Origin Arts on 1/2. Thornsight (hold K), with its story bits cut. → [[Thorn powers]]
+
+> [!warning] Superseded (2026-12-02)
+> Was: Star (0-8) and origin set from the dev panel. Now: Stars are realm progression (see [[Progression and Walls]]). Origins are parked and hidden from players; sword style and thorn Nature are player choices. See [[Decisions log]].
+
 - **Thorn movement:** Rootdash / Petalstep, Rooted Drop, Vine Grapple / Swing, Ledge Snatch. → [[Movement]]
 - **Movement:** walk, sprint, crouch / sneak, knee slide and slide leap, jump, vault, ledge climb / mantle, truss climb, dodge roll, swim, landings, lean, foot IK, footsteps, the camera with lock-on. → [[Movement]]
 - **Combat core:** M1 string, charged heavy, block, parry, parry counter, riposte on a broken guard, dodge invulnerability, rally, Ember on hit, flasks. → [[Combat and parry]]
