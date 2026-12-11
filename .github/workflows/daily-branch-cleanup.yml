@@ -1,0 +1,43 @@
+# Daily branch cleanup (Job 1). See docs/Vault (Obsidian)/Testing/Daily automation.md.
+# Change the time: edit the cron line (UTC). Pause: GitHub > Actions > "Daily branch cleanup" >
+# "..." > Disable workflow (or delete the schedule block). Run by hand: "Run workflow" (dry run optional).
+name: Daily branch cleanup
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # 03:17 UTC every day, before the daily improvement run
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only report what would change"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # rename, rewrite and delete branches, push backup tags
+  pull-requests: read # skip branches with open PRs
+
+concurrency:
+  group: branch-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install git-filter-repo
+        run: pip install git-filter-repo
+      - name: Clean up branches
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          git config --global user.name "Embermarch branch cleanup"
+          git config --global user.email "branch-cleanup@users.noreply.github.com"
+          python3 scripts/daily/branch_cleanup.py \
+            --remote "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            --github-repo "$GITHUB_REPOSITORY" --log "$GITHUB_STEP_SUMMARY" $DRY

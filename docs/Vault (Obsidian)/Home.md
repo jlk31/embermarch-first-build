@@ -62,6 +62,10 @@ Around the edges:
 - [[Dev panel]]
 - [[Testing grounds]]
 
+## Testing and automation
+- [[Test suite]]: every test, machine-readable, run daily.
+- [[Daily automation]]: the daily branch cleanup and improvement run.
+
 ## Records
 - [[Decisions log]]
 - [[Open items]]
