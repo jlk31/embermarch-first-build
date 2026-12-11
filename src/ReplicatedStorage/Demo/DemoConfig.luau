@@ -632,7 +632,6 @@ DemoConfig.WEAPONS = {
 		run = "RunG", -- carried in both hands
 	},
 }
-DemoConfig.WEAPON_IDS = { "longsword", "swordshield", "greatsword" }
 
 -- Unique weapons are found, not chosen: each borrows a starting weapon's moves and changes its blade
 -- and its bite. damageScale and postureScale multiply every blow; lifesteal is vigour back per hit
@@ -1670,6 +1669,7 @@ DemoConfig.THORN_FORMS = { marchwarden = "thornwright", fenwater = "briarfang", 
 
 -- the shared numbers a body's attributes come to: vitals, mods, the Ember cost (ReplicatedStorage.Demo.Lineage)
 DemoConfig.LINE = require(script.Parent:WaitForChild("Lineage"))
+-- the weapons a player may pick in the hall (Hall, DemoServer hallSet); the first is the default
 DemoConfig.WEAPON_IDS = { "marchwarden", "fenwater", "redfield", "longsword", "swordshield", "greatsword", "swordrondel" }
 -- the capes a player may wear (CapeKit's CAPES; the named ones of Varek, the Tusk and the court are theirs alone): id, name
 DemoConfig.PLAYER_CAPES = { { "None", "No cape" }, { "Wayfarer", "Wayfarer's cloak" }, { "Marcher", "Field cape" }, { "Pilgrim", "Hooded cloak" }, { "Courtier", "Half-cape" }, { "Swallowtail", "Swallowtail" }, { "Royal", "Royal cloak" }, { "Roadcloak", "Road cloak" }, { "Ditchrunner", "Burlap cape" } }

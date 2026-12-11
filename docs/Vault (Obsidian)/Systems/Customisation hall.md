@@ -24,7 +24,7 @@ The hall is where a new character is made. A character that is not made yet (no 
 - **Look.** Six skin tones, eye styles and colours, noses, mouths, and about 50 hair styles in 8 colours (`src/ReplicatedStorage/Demo/DemoConfig.luau`, `LOOKS`).
 - **Outfit.** Four clothes sets: runaway, noble, blade and upstart. Choosing one sets an internal Origin attribute that is never shown (`DemoConfig.luau`, `ORIGIN_IDS`).
 - **Capes.** Nine choices: none, and eight others. Varek's cape and the Tusk's cape are not in the list (`DemoConfig.luau`, `PLAYER_CAPES`).
-- **Weapons.** The effective `WEAPON_IDS` list has seven weapons (Marchwarden, Fenwater, Redfield, Longsword, Sword and Shield, Greatsword, Sword and Rondel) (`DemoConfig.luau`).
+- **Weapons.** `WEAPON_IDS` lists seven weapons (Marchwarden, Fenwater, Redfield, Longsword, Sword and Shield, Greatsword, Sword and Rondel) (`DemoConfig.luau`).
 - **Sword styles.** Four: blade, noble, runaway and upstart. Each has its own draw, stance, run, edge and spark. Shown as Soldier's Guard, High Guard, Low Guard and Flourish. The default is blade (`DemoConfig.luau`, `STYLES`, `STYLE_IDS`, `STYLE_TEXT`, `styleOf`).
 - **Thorn Natures.** Briar, Blackthorn, Ironbriar and Gilded Thorn. Each has its own blood cost, charge time and cooldown. Natures sleep inside a Wall. The default is Briar (`src/ReplicatedStorage/Demo/Thorn.luau`, `NATURE`, `natureKey`, `natureOf`).
 - **Arts.** Nine, in `ART_ORDER`. While origins are parked, every Art is open. With a race set, only that race's one Art is open (`DemoConfig.luau`, `ART_ORDER`, `knownArts`).
@@ -44,7 +44,7 @@ The hall is where a new character is made. A character that is not made yet (no 
 - Not offered in the hall: the armour kit, which is for NPCs only (2026-12-02, [[decisions]]).
 - Docs disagree: on Reset, the decisions say it "wipes the save and keeps settings". The README says it "wipes the character and returns you to the Hall". The Menu copy says "Your character and loadout are gone for good." The code (`Profile.reset`) also keeps `prog` (path, realm, Eyes and Walls), `death` (Stained), `line` and `bl` (rolls and bloodline). So Reset is not a full wipe. The owner's intent is not recorded. See [[Permadeath and saves]].
 - Docs disagree: the decisions (2026-12-02) list four hall tabs. The code has five, including Spins.
-- Docs disagree: `DemoConfig.luau` defines `WEAPON_IDS` twice. The first, with three weapons, is overridden by the second, with seven.
+- Fixed 2026-12-11 (daily run): `DemoConfig.luau` used to define `WEAPON_IDS` twice; the dead three-weapon list was removed, so the seven-weapon list is the only one. Nothing read the old list, so the game behaves the same.
 - Docs disagree: the README does not mention `ORIGINS_ON` or the parked origins. The decisions and `DemoConfig.luau` do.
 - Docs disagree: the decisions (2026-12-02) say a refused Reset in the hall is refused. In code, `Walls.unrest` returns an empty string in the hall, so the refusal is silent. The Menu is hidden there anyway.
 - Unverified: the decisions (2026-12-02) put `workspace.Hall` and the dais at -700, 300, 700. This is not in the repo.
