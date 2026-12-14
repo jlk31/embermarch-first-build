@@ -415,6 +415,17 @@ SHAPES.storm = function(c)
 	end
 end
 
+-- a staggered or broken body (the crescent's `weak`): a foe's broken posture, a player's snapped guard, or anyone's strain
+-- at 70% of its top. Foes carry Broken / Posture / MaxPosture, players GuardBroken / Posture / PostureMax. A flinch
+-- alone does not count: the second arc lands inside the first arc's own 0.35 s flinch and would always find it
+local function weakBy(broken: any, posture: any, max: any): boolean
+	return broken == true or (typeof(max) == "number" and max > 0 and typeof(posture) == "number" and posture >= max * 0.7)
+end
+local function weak(foe: Model): boolean
+	return weakBy(foe:GetAttribute("Broken") or foe:GetAttribute("GuardBroken"), foe:GetAttribute("Posture"), foe:GetAttribute("MaxPosture") or foe:GetAttribute("PostureMax"))
+end
+assert(weakBy(true, 0, nil) and weakBy(nil, 70, 100) and not weakBy(nil, 69, 100) and not weakBy(false, 50, 100) and not weakBy(nil, 5, nil), "[ThornServer] the crescent's weak read")
+
 SHAPES.crescent = function(c)
 	local def = c.def
 	c.met = c.met or {} -- (shared with the second arc: GROW.rosewindcut)
@@ -424,8 +435,7 @@ SHAPES.crescent = function(c)
 		local spared = c.curve and c.met[foe] and Players:GetPlayerFromCharacter(foe)
 		if er and not spared and K.inFront(c.root, er.Position, def.arc) then
 			c.met[foe] = true
-			local weak = foe:GetAttribute("Stunned") or foe:GetAttribute("Broken") or (foe:GetAttribute("Posture") or 0) >= (foe:GetAttribute("MaxPosture") or math.huge) * 0.7
-			hit(c.player, c.character, c.id, foe, def.damage * c.scale * (if weak then def.weak else 1), def.posture, { stun = 0.35, c = c, final = true })
+			hit(c.player, c.character, c.id, foe, def.damage * c.scale * (if weak(foe) then def.weak else 1), def.posture, { stun = 0.35, c = c, final = true })
 		end
 	end
 end

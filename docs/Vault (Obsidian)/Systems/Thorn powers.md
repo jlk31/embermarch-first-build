@@ -50,6 +50,7 @@ Agility powers (Vine Grapple, Vine Swing, Ledge Snatch, Rootdash, Petalstep, Roo
 - **Origins parked as a maybe (2026-12-02):** every power and every Art is open to everyone; the thorn's Nature (colour) and the sword style are the player's own choices. See [[Decisions log]].
 - **Thornsight** (K while crouched): draws every guard's sight cone within 90 studs and shows footsteps as ripples. Free while you stand still, and 1.2 Ember a second while you move. Its story bits are cut (`src/StarterPlayer/StarterPlayerScripts/DemoClient/Thornsight.luau`, `src/ServerScriptService/Demo/Thornsight.luau`).
 - Casts hit enemy players as well as NPCs. See [[PvP]].
+- **Crescent weak point (fixed 2026-12-13).** Rosewind Cut and Edgevine (`shape = "crescent"`) deal their `weak` multiplier (x1.5, x1.35) to a staggered or broken body. The server read `Stunned`, `Broken` and `MaxPosture`, which only foes carry (and `Stunned` is set nowhere), so on a player the bonus never applied. It now reads both sets: a foe's `Broken` or a player's `GuardBroken`, or strain (`Posture`) at 70% of `MaxPosture` (foes) or `PostureMax` (players). A flinch alone still does not count, as before, because the grown second arc lands inside the first arc's own 0.35 s flinch. Self-checked in `src/ServerScriptService/Demo/ThornServer.luau` (`weakBy`). In PvP the race 25% thorn share still applies on top.
 
 ## Status
 - Checked against the code on `main` (exported 2026-12-07). Newer builds on the `game-code/*` branches are not covered.
