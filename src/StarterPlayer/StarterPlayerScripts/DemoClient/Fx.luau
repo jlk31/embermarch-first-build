@@ -734,19 +734,6 @@ function handlers.GripStrike(gripper: Model, target: Model, style: string)
 	end
 end
 
--- Caedmon's blood: the blow that should have put you down doesn't, once a life
-function handlers.FirstFlame(character: Model)
-	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if root then
-		Kit.spark(root.Position, C.GOLD, 30, 18, 0.5)
-		Kit.sound("bell", root, 0.7, 0.8)
-	end
-	if mine(character) then
-		CameraRig.shake(0.4)
-		Hud.banner("The First Flame", "it does not go out. Not this once.", C.GOLD, 2.2)
-	end
-end
-
 ----- The NPCs' blows and words (moved from DemoClient.Folk) -----
 local barks: { [Model]: BillboardGui } = {}
 local playerGui = player:WaitForChild("PlayerGui")
@@ -780,16 +767,6 @@ function handlers.Bark(model: Model, text: string)
 			end
 		end
 	end)
-end
-
--- a sword raised against you: the scrape of it, a glint
-function handlers.SteelOut(model: Model)
-	local held = model and model:FindFirstChild("Weapon")
-	local blade = held and held:FindFirstChild("Blade")
-	if blade and blade:IsA("BasePart") then
-		Kit.sound("steel", blade, 0.55, 0.85 + math.random() * 0.2)
-		Kit.spark(blade.Position + blade.CFrame.UpVector * 1.2, C.BONE, 4, 3, 0.18)
-	end
 end
 
 handlers.Guarded = guarded

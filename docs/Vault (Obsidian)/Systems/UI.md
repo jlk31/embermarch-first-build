@@ -48,6 +48,7 @@ The hotbar reads the slots the server sets on spawn. Feedback comes from the sha
 ## Status
 - Checked against the code on `main` (exported 2026-12-07). Newer builds on the `game-code/*` branches are not covered.
 - Kept as listed. The old health standard showed health, rally, ember, stamina, posture and a level crest; it is cut down to health and posture. Ember is now shown on the hotbar.
+- Cleanup (daily run 2026-12-14): two effect handlers that nothing fires were removed from `src/StarterPlayer/StarterPlayerScripts/DemoClient/Fx.luau`. `FirstFlame` was the old "once a life" survive banner ("The First Flame: it does not go out"); no server code sends it, and its name was easy to mix up with the live First Flame trait, which is a posture bonus on the first hit of a fight ([[Races and rolls]]). `SteelOut` was a blade-scrape sound for a foe drawing on you; no server code sends it. `Alarm` stays: it belongs to the stealth watch zones, an open owner call ([[Open items]]). Why: dead handlers suggest effects exist that never play. Checked: no script anywhere names either event; the offline compile, release flags and vault check pass.
 
 ## Open questions
 - Is the boss bar allowed? (See [[NPC AI]].) The code has a boss bar concept (`src/ReplicatedStorage/Demo/DemoConfig.luau`, the boss entries) and a Champion's and Warden's banner in `Hud.luau`. Whether it ships is not settled.
