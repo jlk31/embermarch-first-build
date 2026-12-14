@@ -55,6 +55,7 @@ Spins are refused outside the Hall or a brazier, in a fight, in a Wall, or while
 - Docs disagree: `RollServer.luau` `spin` says "Trait hands open in a later update" for layers other than PLANT. PLANT includes trait, so that text can never be reached. Trait spins are live.
 - Docs disagree: a comment in `Rolls.luau` says the sword and magic leans "show Sleeping until" P3 and P5 land. The decisions say P3 (v244) and P5b (v265) are built. Not checked whether the leans still sleep.
 - Docs disagree: the README does not mention the Rootfather's Line. The decisions and the code describe it in detail.
+- Cleanup (daily run 2026-12-14): the unused local `tierLabel` in `src/StarterPlayer/StarterPlayerScripts/DemoClient/Bloodline.luau` was removed. Nothing called it; every screen reads `TIER_WORD` directly. Why: dead helpers make the screen code harder to follow. Checked: the name appears nowhere else; offline compile, release flags and vault check pass.
 
 ## Open questions
 - Should the spin screen stay open when the player is hit or killed in the open world? (`docs/Working notes/UNFINISHED.md`)

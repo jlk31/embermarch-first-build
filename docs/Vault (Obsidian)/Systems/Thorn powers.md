@@ -56,6 +56,7 @@ Agility powers (Vine Grapple, Vine Swing, Ledge Snatch, Rootdash, Petalstep, Roo
 - Earlier note (2026-12-02): code is in emb, being trimmed (gating removed, Rootspring removed). Rootspring's id is still in `Thorn.known`, but it is excluded.
 - Old notes say these were verified in play: Thornlash, Bloom, Thornguard, Bramble Snare, Heraldic Ward, Spearroot, every form's look.
 - Not yet watched in the old game: grown parts' damage on an enemy; how casts look on another player's screen.
+- Cleanup (daily run 2026-12-14): the unused local `helix` in `src/StarterPlayer/StarterPlayerScripts/DemoClient/ThornFx.luau` was removed. Nothing in that file called it. Why: dead helpers make the effect code harder to follow. Checked: offline compile, release flags and vault check pass.
 
 ## Open questions
 - The Hallow form reads too bright in daylight.

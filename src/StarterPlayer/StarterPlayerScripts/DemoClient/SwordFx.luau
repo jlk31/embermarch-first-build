@@ -43,11 +43,6 @@ local function weaponOf(character: Model?)
 	return weapon, weapon and weapon.vfx and DemoConfig.SWORD_VFX[weapon.vfx]
 end
 
-local function bladeOf(character: Model?): BasePart?
-	local held = character and character:FindFirstChild("Weapon")
-	return held and held:FindFirstChild("Blade")
-end
-
 local function animate(duration: number, fn: (number) -> ())
 	local t0 = os.clock()
 	local conn

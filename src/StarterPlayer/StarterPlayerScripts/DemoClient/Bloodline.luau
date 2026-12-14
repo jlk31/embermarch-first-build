@@ -467,9 +467,6 @@ local function head(title, to)
 		go(to)
 	end)
 end
-local function tierLabel(row)
-	return if layer == "mark" then "" else TIER_WORD[row.tier]
-end
 local function tag(parent, text, color, props)
 	props.BackgroundColor3, props.Text, props.FontFace, props.TextSize, props.TextColor3 = color, text, BOLD, P(24, 15) * BODY_EM, DARK
 	props.Size, props.AutomaticSize = UDim2.fromOffset(0, P(36, 21)), Enum.AutomaticSize.X

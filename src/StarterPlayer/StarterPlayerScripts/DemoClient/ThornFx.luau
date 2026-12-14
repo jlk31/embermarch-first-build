@@ -434,14 +434,6 @@ local function route(pieces)
 	end
 end
 
--- wound round a limb (or a blade) from its local y0 to y1, `turns` times, r off its axis
-local function helix(part: BasePart, y0: number, y1: number, turns: number, r: number, phase: number)
-	return function(u: number): Vector3
-		local a = phase + u * turns * math.pi * 2
-		return at(part, math.cos(a) * r, y0 + (y1 - y0) * u, math.sin(a) * r)
-	end
-end
-
 -- the drawn blade, its grip and its point in the blade's own space (nil when sheathed or unarmed)
 local function bladeOf(character: Model): (BasePart?, Vector3?, Vector3?)
 	if character:GetAttribute("Sheathed") then

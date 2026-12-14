@@ -39,6 +39,7 @@ See [[Combat and parry]] for the timing rules.
 
 - Checked against the code on `main` (exported 2026-12-07). Newer builds on the `game-code/*` branches are not covered.
 - Kept by the owner.
+- Cleanup (daily run 2026-12-14): the unused local `bladeOf` in `src/StarterPlayer/StarterPlayerScripts/DemoClient/SwordFx.luau` was removed. Nothing in that file called it. Why: dead helpers make the effect code harder to follow. Checked: offline compile, release flags and vault check pass.
 
 ## Open questions
 - Can devs switch the weapon in the [[Dev panel]]? No weapon control was found in `src/StarterPlayer/StarterPlayerScripts/DemoClient/DevPanel.luau`, only the sword style.
