@@ -24,7 +24,7 @@ local nextId = 0
 local function rootOf(player: Player): BasePart?
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	-- (nor at a body fresh from death: RespawnGrace is an os.clock deadline DemoServer sets)
+	-- (nor at a body fresh from death: RespawnGrace is a DemoConfig.clock deadline DemoServer and Walls set)
 	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Downed") or clock() < (character:GetAttribute("RespawnGrace") or 0) then
 		return nil
 	end

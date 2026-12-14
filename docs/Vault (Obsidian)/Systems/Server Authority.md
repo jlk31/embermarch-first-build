@@ -23,6 +23,7 @@ None for players. Studio setting:
 - **Duel prediction.** While two players are marked for PvP, each client predicts its 2 nearest marked foes (`Duel.PREDICT_MAX = 2`, `src/StarterPlayer/StarterPlayerScripts/DemoClient/Duel.luau`). The server judges those hits at now.
 - **Aimed spells.** Aimed spells read `player:GetCameraState()`. Spell hits use a Spherecast with ExcludeInstances (`src/ServerScriptService/Demo/Weave.luau`). See [[Magic and grimoire]].
 - **Flood cap.** 60 combat actions per second per player.
+- **One clock.** Server deadlines kept on bodies (for example `RespawnGrace`) are read and written with `DemoConfig.clock`: `time()` under Server Authority, `os.clock` on the old path. Comparing one against plain `os.clock` is wrong under Server Authority. Comments in `Missiles`, `Enemies` and `AI` that called it an `os.clock` deadline were corrected 2026-12-13 (no code change).
 - **Movement.** Every client move is checked against `GoServer.RULES` for speed, height and distance. The moves are slide, vault, ledge, climb, jump, swim, roll, Rootdash, Petalstep, Rooted Drop, grapple and dev fly. A refused move rolls the client back (`src/ServerScriptService/Demo/GoServer.luau`). See [[Movement]].
 - **Animations.** Under Server Authority a client's own animation tracks do not replicate to other players. `src/StarterPlayer/StarterPlayerScripts/DemoClient/AnimMirror.luau` sends each player's tracks through `Remotes.Anim`. The server checks them: at most 12 tracks per call and 60 calls a second. The tracks are cosmetic. Other clients play them.
 

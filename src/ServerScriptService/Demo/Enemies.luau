@@ -57,7 +57,7 @@ local function fighter(player: Player): (BasePart?, Humanoid?)
 	return nil, nil
 end
 
--- a body fresh from death is nobody's mark until its RespawnGrace (an os.clock deadline DemoServer sets) runs out
+-- a body fresh from death is nobody's mark until its RespawnGrace (a DemoConfig.clock deadline DemoServer and Walls set) runs out
 local function graced(root: BasePart): boolean
 	return clock() < (root.Parent:GetAttribute("RespawnGrace") or 0)
 end

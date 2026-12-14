@@ -126,7 +126,7 @@ end
 
 ----- Who's who -----
 -- a fresh body is nobody's mark for a few seconds: the dead come back where the fight can't camp them
--- (SPAWN_GRACE, or longer while the character's RespawnGrace, an os.clock deadline DemoServer sets, runs)
+-- (SPAWN_GRACE, or longer while the character's RespawnGrace, a DemoConfig.clock deadline DemoServer and Walls set, runs)
 local SPAWN_GRACE = 5
 local born = setmetatable({}, { __mode = "k" })
 local function playerTarget(player: Player)
