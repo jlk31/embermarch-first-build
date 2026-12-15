@@ -46,6 +46,7 @@ The magic path, called the Weave. A player takes it at the Path Choice instead o
 - Checked against the code on `main` (exported 2026-12-07). Newer builds on the `game-code/*` branches are not covered.
 - Built: the magic path in v265 (2026-12-04). The grimoire was wired in v339, so a book is required for casts. Impacts and the Star 8 cataclysm came in v404. The critic pass was v413.
 - Closed: `DemoConfig.PATHS_OPEN.magic = false` (`src/ReplicatedStorage/Demo/DemoConfig.luau`). Not published; live was v382.
+- Fix (daily run 2026-12-15): a spell impact's near-only camera shake no longer plays when the player has Reduced Motion on (`impact` in `src/StarterPlayer/StarterPlayerScripts/DemoClient/WeaveFx.luau`). Before, ReducedMotion skipped the Star 8 cataclysm, so a tier 4 hit fell through to the plain impact shake at its strongest (0.42 trauma up close). The cataclysm's slam and the spin screen's shake already skip Reduced Motion; the player's own shake setting still applies on top. Damage, tells and the rest of the impact are unchanged. Why: the v404 build left "ReducedMotion still gets the T4 shake" open. Checked: offline compile, release flags and vault check pass; not watched in Studio.
 
 ## Open questions
 - Owner calls M4, M5, L1 and L2 for balance (M1 to M3 are allowed). Where raised: not recorded in the export; check [[decisions]].
@@ -54,7 +55,7 @@ The magic path, called the Weave. A player takes it at the Path Choice instead o
 - Which Insight does the gate use? See `UNFINISHED.md`.
 - Swapping: the decision says spells can be swapped "anywhere but never in combat". The server also refuses swaps inside a Wall. Which rule holds?
 - Rooms V and VI read calmer than IV, against the cooler-chain rule.
-- Star 8 slabs rise only 1.2-2.6 studs. ReducedMotion still gets the tier 4 shake. The impact sound has not been tested by ear.
+- Star 8 slabs rise only 1.2-2.6 studs. The impact sound has not been tested by ear.
 - The README calls the Star 8 effect a "ground-break". That is stale.
 - Races name home roots "Vein" and "Mind" (`src/ReplicatedStorage/Demo/Rolls.luau`, `src/ReplicatedStorage/Demo/Grimoire.luau`). These are not in `ROOTS_MVP`. Unresolved.
 - `UNFINISHED.md` still lists the 3D reading view as queued, but `src/StarterPlayer/StarterPlayerScripts/DemoClient/BookView.luau` exists on `main`.

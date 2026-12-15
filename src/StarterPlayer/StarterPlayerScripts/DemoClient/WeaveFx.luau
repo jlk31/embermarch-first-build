@@ -1028,8 +1028,9 @@ local function impact(c: Instance, id: string, at: Vector3, tier: number, k: num
 			task.delay(0.1, cataclysm, c, id, at, g :: Vector3, color, acc, k, big, flat)
 		end
 	end
+	-- (the near-only shake; never under ReducedMotion, as the cataclysm's slam and the spin screen's shake already aren't)
 	local near = math.clamp((40 - (at - workspace.CurrentCamera.CFrame.Position).Magnitude) / 28, 0, 1)
-	if near > 0 and not cata then
+	if near > 0 and not cata and not reduced() then
 		CameraRig.shake((0.1 + 0.08 * tier) * math.sqrt(big) * near)
 	end
 	if c == player.Character and tier >= 3 then
