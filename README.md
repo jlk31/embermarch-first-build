@@ -507,7 +507,7 @@ Nine more rows have no `live` flag (for example Coal Bulwark and Noonburst); the
 - Slot changes go through the server's `SetWeave` check, refused in a Wall or a fight.
 - Cosmetic only: no timing or hitbox reads it.
 
-**Spell visuals** (`WeaveFx.luau`): a tell layer with the same shape, size and colour at every tier, so the warning always reads the same, and a flourish layer that scales with tier. A Star 8 caster adds a cosmetic ground-break after impact over the same hit area; `DemoClient/Debris.luau` throws anchored, pooled rubble that never pushes bodies or blocks paths.
+**Spell visuals** (`WeaveFx.luau`): a tell layer with the same shape, size and colour at every tier, so the warning always reads the same, and a flourish layer that scales with tier. A Star 8 caster's hit is a cosmetic cataclysm: a bloom and blast front, glowing cracks, heaved floor slabs and chunks, a dust column, a gust, a brief dim of the view and a shake out to about 70 studs, at most once per viewer every 4.5 s. Damage, tells and the hit area do not change, and Reduced Motion gets the plain impact without the cataclysm or its shake. `DemoClient/Debris.luau` throws anchored, pooled rubble that never pushes bodies or blocks paths.
 
 ## Bloodline rolls (spins)
 
