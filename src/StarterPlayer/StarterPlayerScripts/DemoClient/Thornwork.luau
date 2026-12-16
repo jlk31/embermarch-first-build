@@ -111,6 +111,11 @@ local lastWay: { [string]: string } = {}
 local lash = { at = 0, ix = 0 }
 local pending = nil -- a cast pressed a moment early, tried again for a breath
 
+-- the Nature's speed on a cooldown (ThornServer.cast: def.cooldown * nature.cool)
+local function natureCool(): number
+	return (Thorn.natureOf(player.Character, player) or {}).cool or 1
+end
+
 Hud.thorn = function(bank: string, k: number): (string?, number, number, number)
 	local id = player:GetAttribute(Thorn.slotAttr(bank, k))
 	local def = id and Thorn.ABILITIES[id]
@@ -118,7 +123,7 @@ Hud.thorn = function(bank: string, k: number): (string?, number, number, number)
 	if not def then
 		return id, 0, have, 0
 	end
-	local _, spare = Thorn.rest(player, def.cooldown)
+	local _, spare = Thorn.rest(player, def.cooldown * natureCool())
 	return id, math.max(0, (ready[id] or 0) - spare - os.clock()), have, Thorn.cost(player, def)
 end
 -- (the phial's cost notch: the first lancet of the bank you have up)
@@ -165,7 +170,8 @@ function Thornwork.cast(k: number)
 		return
 	end
 	pending = nil
-	local rest, spare = Thorn.rest(player, def.cooldown)
+	local cool = natureCool()
+	local rest, spare = Thorn.rest(player, def.cooldown * cool)
 	if os.clock() < (ready[id] or 0) - spare then
 		Kit.sound("click", nil, 0.25, 0.6)
 		return
@@ -187,7 +193,7 @@ function Thornwork.cast(k: number)
 		lash.at, lash.ix = os.clock(), chain
 	end
 	if def.chain and chain >= def.chain then
-		rest = Thorn.rest(player, def.chainCooldown)
+		rest = Thorn.rest(player, def.chainCooldown * cool)
 	end
 	ready[id] = (if spare > 0 then math.max(os.clock(), ready[id] or 0) else os.clock()) + rest
 	Controller.stopBlock()
