@@ -170,7 +170,8 @@ function Thornwork.cast(k: number)
 		Kit.sound("click", nil, 0.25, 0.6)
 		return
 	end
-	if not DemoConfig.LINE.afford(player, Thorn.cost(player, def)) then -- (pass 26: past an empty pool, the body pays)
+	-- (pass 26: past an empty pool, the body pays; never for a heal, as ThornServer.cast refuses it)
+	if not DemoConfig.LINE.afford(player, Thorn.cost(player, def), def.heal ~= nil) then
 		Kit.sound("click", nil, 0.25, 0.5)
 		if Hud.emberShort then
 			Hud.emberShort()
