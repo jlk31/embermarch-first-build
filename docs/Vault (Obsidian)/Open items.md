@@ -40,7 +40,7 @@ Things not yet decided or not yet finished. When one is settled, move it to the 
 - [x] Who can open the dev panel? → [[Dev panel]] Answered (2026-12-04): Studio or a dev allowlist. See [[Decisions log]].
 
 ## Unfinished or not yet checked (from the old game)
-- [ ] Rooted Drop's slam damage was never finished. → [[Movement]]
+- [x] Rooted Drop's slam damage was never finished. → [[Movement]] Settled in code on `main` (see [[Movement]]: 16 damage in 10 studs, `ThornServer.slam`); no owner decision recorded. What the slam should do against players is still open there.
 - [ ] Grown parts' damage on a live enemy was never watched.
 - [ ] How casts look on another player's screen was never watched.
 - [ ] The Hallow form reads too bright in daylight.
