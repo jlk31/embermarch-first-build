@@ -1243,7 +1243,11 @@ function Enemies.backstab(player: Player, model: any): boolean
 		end)
 		downed.down(e.model, math.huge)
 		task.delay(35, function()
-			if e.state == "Down" and e.model.Parent and downed.isDown(e.model) and not e.model:GetAttribute("GrippedBy") and not e.model:GetAttribute("CarriedBy") then
+			-- (a grip under way at 35 s waits for its end: one whose gripper fell lets go, and he still comes to)
+			while e.state == "Down" and e.model.Parent and downed.isDown(e.model) and (e.model:GetAttribute("GrippedBy") or e.model:GetAttribute("CarriedBy")) do
+				task.wait(0.5)
+			end
+			if e.state == "Down" and e.model.Parent and downed.isDown(e.model) then
 				downed.revive(e.model)
 				e.state = "Active"
 				e.busy = false
