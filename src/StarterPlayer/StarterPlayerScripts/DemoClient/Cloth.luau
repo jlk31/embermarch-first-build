@@ -12,7 +12,6 @@
 --   Cloth.note     a passing word at the top of the screen: words over a brass rule, in and out
 -- Container: StarterPlayerScripts.DemoClient (painted by scratchpad/ui/gui/paint_grim.py)
 
-local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local TextService = game:GetService("TextService")
 local Kit = require(script.Parent.Kit)

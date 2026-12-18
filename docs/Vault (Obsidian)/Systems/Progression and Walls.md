@@ -53,6 +53,7 @@ Your power is one ladder with nine steps, shown as your **Star** (0 to 8). Each 
 - Docs disagree: decisions say the Rootfather's Line "skips the Path Choice". The code keeps the Line at realm II with no Wall. See [[Paths]].
 - Docs disagree: the Line's counters are described as counting landed hits and banks, in the `Progress.luau` header and `Realm.luau`. But `Progress.goals` returns nothing for the Line at realm II, so nothing counts.
 - Docs disagree: README calls the Scar-gating state the "Stained Banner". Decisions say the stain is UI only and the physical banner is removed. `UNFINISHED.md` still lists a "Stained Banner clear visual" as open.
+- Cleanup (daily run 2026-12-18): the Ashen Reflection trial step in `src/ServerScriptService/Demo/Walls.luau` took a humanoid from `bodyOf` that it never used. It now takes only the root (`local _, root`). Why: unused locals suggest a dependency the file does not have. Checked: a parser scan of the file shows the name is never read; offline compile, release flags and vault check pass.
 
 ## Open questions
 - Eye titles versus realm names (decisions, "Open owner calls"; `UNFINISHED.md`).

@@ -7,7 +7,6 @@
 -- arm; its +X looks down its lane): hold E at it to wind it, and it lobs a volley at you (DemoConfig.SLINGPELL) and
 -- tells you at the end how many you turned aside (a parry trainer).
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 

@@ -49,6 +49,8 @@ The testing roster is fixed by `ROSTER` in `src/ServerScriptService/Demo/Testing
 > [!warning] Superseded (in code by 2026-12-07)
 > Was: "The old game had 33 kinds; the rest are dropped." Now: the rest are not on the testing roster, but their definitions still sit in `DemoConfig.ENEMIES`. See [[Decisions log]]. Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 
+- Cleanup (daily run 2026-12-18): the unused `Players` service local in `src/ServerScriptService/Demo/Missiles.luau` was removed. Why: unused locals suggest a dependency the file does not have. Checked: a parser scan of the file shows the name is never read; offline compile, release flags and vault check pass.
+
 ## Open questions
 > [!warning] Superseded (in code by 2026-12-07)
 > Was: which of these throw missiles? Now: only A Quiet Mercy throws, with knives (`knives` in `DemoConfig.luau`). Source: code on `main`, exported 2026-12-07; no owner decision recorded.

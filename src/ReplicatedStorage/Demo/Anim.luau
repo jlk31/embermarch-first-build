@@ -10,7 +10,6 @@
 -- fitted to its windup) is left alone; a loop at a set rate (a gait) is still scaled by the tempo. Anim.tempo(animator) is that body's tempo, for callers that set
 -- the speed of a walk every tick.
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")

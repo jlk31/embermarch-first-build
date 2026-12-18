@@ -3,7 +3,6 @@
 -- on its Spot (a Dummy pad a training dummy, its Spot's Dummy attribute "Striking" or "Parry"), on an
 -- ally pad an ally of that role who joins your squad (hand-signs, N) while there's room in it, and the
 -- Clear pad takes away everything the pads made. The OPEN pads are everyone's, the rest Studio and devs only.
-local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Enemies = require(script.Parent.Enemies)
 local AI = require(script.Parent.AI)

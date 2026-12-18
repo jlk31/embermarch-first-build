@@ -36,6 +36,7 @@ The arena in emb: spawn pads, the meditation brazier, and the Gallery models sta
 ## Status
 - Checked against the code on `main` (exported 2026-12-07). Newer builds on the `game-code/*` branches are not covered.
 - Kept, with town and folk markers stripped.
+- Cleanup (daily run 2026-12-18): the unused `Players` service local in `src/ServerScriptService/Demo/TestingGrounds.server.luau` was removed. Why: unused locals suggest a dependency the file does not have. Checked: a parser scan of the file shows the name is never read; offline compile, release flags and vault check pass.
 
 ## Open questions
 > [!warning] Superseded (2026-12-02)

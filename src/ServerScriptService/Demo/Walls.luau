@@ -916,7 +916,7 @@ local function duel(t)
 	if t.goal then
 		return if now - t.t0 >= row.min then "pass" else nil
 	end
-	local hum, root = bodyOf(t)
+	local _, root = bodyOf(t)
 	-- out of the hall 2 s fails (a body over the bound or below the water)
 	local centre = room:GetPivot().Position
 	local out = root ~= nil and (flat(root.Position, centre) > 58 or root.Position.Y < centre.Y - 6)

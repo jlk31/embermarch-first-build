@@ -39,6 +39,7 @@ The art that comes over: armour, garments and capes, hair, the thorn effect kit,
 - Checked against the code on `main` (exported 2026-12-07). Newer builds on the `game-code/*` branches are not covered.
 - In emb, except the SmartBone cloth module, which is not in the repo. Without it capes and skirts hang still, but they do not move. The code copes: `src/StarterPlayer/StarterPlayerScripts/DemoClient/Cloak.luau` warns and carries on.
 - The old notes say the garments were verified on two bodies: every piece on its limb, nothing poking through, skirts swinging and settling.
+- Cleanup (daily run 2026-12-18): the unused `RunService` local in `src/StarterPlayer/StarterPlayerScripts/DemoClient/Cloth.luau` and the unused `ReplicatedStorage` local in `src/ReplicatedStorage/Demo/Anim.luau` were removed. Why: unused locals suggest a dependency the file does not have. Checked: a parser scan of the file shows the name is never read; offline compile, release flags and vault check pass.
 
 ## Open questions
 > [!warning] Superseded (in code by 2026-12-07)
