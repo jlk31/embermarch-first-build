@@ -26,6 +26,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = require(script.Parent.Kit)
 local Cloth = require(script.Parent.Cloth)
 local State = require(script.Parent.State)
+-- (module level: the SELF page's Fly reads DemoConfig.SA long before the THORN page is built)
+local DemoConfig = require(ReplicatedStorage:WaitForChild("Demo"):WaitForChild("DemoConfig"))
 
 local Ui = Kit.Ui
 local C = Kit.C
@@ -590,7 +592,6 @@ function DevPanel.start()
 	player:GetAttributeChangedSignal("Line"):Connect(raceLook)
 
 	----- THORN: the Star, the style, the Nature, the eight lancets -----
-	local DemoConfig = require(ReplicatedStorage:WaitForChild("Demo"):WaitForChild("DemoConfig"))
 	local Thorn = require(ReplicatedStorage:WaitForChild("Demo"):WaitForChild("Thorn"))
 	local thornp = page("THORN")
 	local starS = section(thornp, "Star", "Look and power only; your real realm is on PROGRESS. The next real change puts your own Star back.")

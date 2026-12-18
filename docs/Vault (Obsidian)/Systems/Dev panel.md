@@ -27,6 +27,10 @@ The developer panel for testing. It sets progress, grants free developer items, 
 - **PROGRESS.** Your realm, counters, the next Wall, and the tools to move them: fill hits and blooms, win a Wall, break the next Wall, start over. Studio or the owner only (decisions 2026-12-03).
 - **GRANTS.** Free developer spins and currencies, path, realm, Walls, grafts, Echo, traits, Wall visits, and a read-only save view. Spins are free and never the paid ones. A chosen spin result is Studio only.
 - **SELF.** Heal, invulnerable, wound, fly, noclip, speed, race, and the server-wide permadeath toggle ([[Permadeath and saves]]).
+
+> [!note] Fixed (daily run 2026-12-18)
+> Was: Fly read `DemoConfig.SA` before `DemoConfig` was declared (it was a local of the THORN page, built later), so it read a nil global. Pressing Fly threw after the zero-speed `LinearVelocity` was already on the body. The player hung in place, and a second press could not clear it, until respawn. Now `DemoConfig` is required once at the top of `DevPanel.luau`. Found with a parser check for undefined globals across `src`. It found no other undefined globals.
+
 - **THORN.** The Star (0 to 8, appearance and power only), the sword style, the thorn's Nature, and any power in any slot.
 - **SHOWCASE.** Plays an ability on a clean stage against held dummies.
 - **FOES.** Spawns the testing roster, or allies 12 studs ahead, breaks a guard, and clears them.
