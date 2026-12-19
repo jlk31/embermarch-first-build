@@ -733,18 +733,18 @@ function ThornServer.cast(player: Player, s, character: Model, root: BasePart, i
 	if now < (s.cooldowns[key] or 0) - spare - LATENCY then
 		return
 	end
-	-- the lash's chain: the next crack within a breath of the last, three to a chain
+	local cost = ThornServer.cost(player, def)
+	-- (a heal is never paid in blood: overdraw on it would heal for free)
+	if not Lineage.afford(player, cost, def.heal ~= nil) then
+		return
+	end
+	-- the lash's chain: the next crack within a breath of the last, three to a chain (only a paid crack counts, as on the client)
 	local chain = 1
 	if def.chain then
 		if st.lashAt and now - st.lashAt < 1.25 and (st.lashIx or 0) < def.chain then
 			chain = (st.lashIx or 0) + 1
 		end
 		st.lashAt, st.lashIx = now, chain
-	end
-	local cost = ThornServer.cost(player, def)
-	-- (a heal is never paid in blood: overdraw on it would heal for free)
-	if not Lineage.afford(player, cost, def.heal ~= nil) then
-		return
 	end
 	if def.chain and chain >= def.chain then
 		rest = Thorn.rest(player, def.chainCooldown * cool)
