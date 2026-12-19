@@ -217,6 +217,12 @@ Thornwork.weaveCast = function(k: number)
 		Kit.sound("u_click", nil, 0.6, 1)
 		return
 	end
+	-- Glintstep has no rest of its own: it shares the roll's, both ways (the server's Weave.cast refuses it inside that rest)
+	local step = row.form == "step"
+	if step and (not Controller.dodgeReady() or DemoConfig.LINE.rollStopped(character)) then
+		Kit.sound("u_click", nil, 0.6, 1)
+		return
+	end
 	if not DemoConfig.LINE.afford(player, costOf(row)) then
 		Kit.sound("u_click", nil, 0.6, 1)
 		if Hud.emberShort then
@@ -225,6 +231,9 @@ Thornwork.weaveCast = function(k: number)
 		return
 	end
 	ready[row.id] = os.clock() + (row.rest or 0)
+	if step then
+		Controller.dodgeRest(DemoConfig.PLAYER.dodgeTime + 0.32) -- (a roll right after the step waits too, as the server's dodgeT)
+	end
 	local aim = Controller.aimPoint()
 	Controller.stopBlock()
 	castN += 1
