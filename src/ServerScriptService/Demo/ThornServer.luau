@@ -156,6 +156,15 @@ hit = function(player, character, id, foe, damage, posture, opts)
 	return landed
 end
 
+-- on the caster's side: the caster, or a player on the same Team (nobody has a Team yet, so only the caster)
+local function friendOf(me: any, p: any): boolean
+	return p == me or (p.Team ~= nil and p.Team == me.Team)
+end
+do -- self-check: no Team is no side; one shared Team is
+	local a, b, t = { Team = nil }, { Team = nil }, {}
+	assert(friendOf(a, a) and not friendOf(a, b) and not friendOf({ Team = t }, b) and friendOf({ Team = t }, { Team = t }), "[ThornServer] friendOf")
+end
+
 -- the caster and those on their side (same Team) within radius of a point: no heals or wards for an opponent (PvP)
 local function friendsAround(at: Vector3, radius: number, me: Player): { Model }
 	local out = {}
@@ -163,7 +172,7 @@ local function friendsAround(at: Vector3, radius: number, me: Player): { Model }
 		local c = p.Character
 		local r = c and c:FindFirstChild("HumanoidRootPart")
 		local h = c and c:FindFirstChildOfClass("Humanoid")
-		if r and h and h.Health > 0 and (p == me or (p.Team ~= nil and p.Team == me.Team)) and (r.Position - at).Magnitude <= radius then
+		if r and h and h.Health > 0 and friendOf(me, p) and (r.Position - at).Magnitude <= radius then
 			table.insert(out, c)
 		end
 	end
@@ -512,7 +521,7 @@ SHAPES.graft = function(c)
 	for _, p in Players:GetPlayers() do
 		local other = p.Character
 		local r = other and other:FindFirstChild("HumanoidRootPart")
-		if other and other ~= c.character and r and other:GetAttribute("Downed") then
+		if other and other ~= c.character and r and other:GetAttribute("Downed") and friendOf(c.player, p) then -- (never an opponent you downed)
 			local d = (r.Position - c.root.Position).Magnitude
 			if d <= bestD then
 				best, bestD = other, d
@@ -531,7 +540,7 @@ SHAPES.tether = function(c)
 	for _, p in Players:GetPlayers() do
 		local other = p.Character
 		local r = other and other:FindFirstChild("HumanoidRootPart")
-		if other and other ~= c.character and r then
+		if other and other ~= c.character and r and friendOf(c.player, p) then -- (an opponent's casts never get cheaper)
 			local d = (r.Position - c.root.Position).Magnitude
 			if d <= bestD then
 				best, bestD = p, d

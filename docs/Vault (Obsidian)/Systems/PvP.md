@@ -18,7 +18,7 @@ Players can hurt players. PvP is always on, as the owner decided on 2026-12-02 (
 
 - **Who is a target.** Another player's character is a valid target (`targetRoot` in `Combat.luau`). Your own character is not, and neither are your ally squad NPCs, which never hit their owner ([[Ally squads]]).
 - **Where it is off.** No PvP inside a Wall ([[Progression and Walls]]) or in the Hall, against yourself, or against anyone with spawn grace (5 s after spawning, ended early when you strike).
-- **Free-for-all.** The code has no team assignment: no player is given a `Team`, so every other player is a target and there is no friendly fire. The only `Team` check is for thorn heals and wards, which help your own side (`src/ServerScriptService/Demo/ThornServer.luau`).
+- **Free-for-all.** The code has no team assignment: no player is given a `Team`, so every other player is a target and there is no friendly fire. The only `Team` checks are for thorn heals, wards, Lifegraft and Blood Tether, which help only your own side, so today they never reach another player (`friendOf` in `src/ServerScriptService/Demo/ThornServer.luau`; Lifegraft and Blood Tether since 2026-12-20).
 - **Hits.** The server checks a hit on a player exactly as it checks a hit on an NPC: reach, cone, timing, swing id and flood cap. Under [[Server Authority]] (opt-in) the server finds the hits itself (`Combat.saHits`).
 - **Resolution.** The blow goes through the same path NPC blows use on players (`Combat.strikePlayer`): dodged, parried, blocked, hit, or downed ([[Downed and backstab]]).
 - **Arts and thorn casts.** Arts on key 1 and thorn casts hit players too.
