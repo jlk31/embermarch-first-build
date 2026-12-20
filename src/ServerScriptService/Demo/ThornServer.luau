@@ -731,7 +731,6 @@ function ThornServer.cast(player: Player, s, character: Model, root: BasePart, i
 		if character:GetAttribute("Sheathed") then
 			return
 		end
-		character:SetAttribute("SpawnGrace", nil)
 	end
 	local now = clock()
 	s.thorn = s.thorn or {}
@@ -760,6 +759,9 @@ function ThornServer.cast(player: Player, s, character: Model, root: BasePart, i
 	end
 	s.cooldowns[key] = (if spare > 0 then math.max(now, s.cooldowns[key] or 0) else now) + rest
 	Lineage.spend(player, cost, def.heal ~= nil) -- (pass 26: past an empty pool, the body pays)
+	if def.kind == "offense" then
+		character:SetAttribute("SpawnGrace", nil) -- (striking out ends it, once the cast is paid: a refused press does not, as for a spell)
+	end
 	Progress.cast(player, id, def) -- (a bank in a fight: P1 counters)
 	local from = root.Position + root.CFrame.LookVector * 1.2 + Vector3.new(0, 1.1, 0)
 	local dir = (aim - from) * Vector3.new(1, 0, 1)
