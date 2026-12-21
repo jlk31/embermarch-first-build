@@ -45,6 +45,8 @@ The hotbar reads the slots the server sets on spawn. Feedback comes from the sha
 
 **No stamina bar** (stamina is removed for now).
 
+- **Foe pennants let go of the dead.** When a foe's pennant is removed (the foe is dead or gone), its last-hit time goes too. Before 2026-12-21 `Hud.luau` kept the time of every foe ever hit, so each dead foe's model stayed in memory for the whole session.
+
 ## Status
 - Checked against the code on `main` (exported 2026-12-07). Newer builds on the `game-code/*` branches are not covered.
 - Kept as listed. The old health standard showed health, rally, ember, stamina, posture and a level crest; it is cut down to health and posture. Ember is now shown on the hotbar.

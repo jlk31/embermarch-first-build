@@ -538,6 +538,7 @@ require(script.Parent.Perf).hook("Hud", RunService.RenderStepped, function(dt)
 		if not model.Parent or model:GetAttribute("Dead") then
 			entry.bb:Destroy()
 			enemyBars[model] = nil
+			lastHit[model] = nil -- (else every foe ever hit stays held here)
 			continue
 		end
 		local posture = (model:GetAttribute("Posture") or 0) / (model:GetAttribute("MaxPosture") or 1)
