@@ -403,7 +403,7 @@ function Echoes.press(player: Player, s, character: Model, root: BasePart, what:
 			return
 		end
 		local bell = row.key == "ione" and running(player, "ione") and bells[player]
-		if bell and not bell.rung then
+		if bell and not bell.rung and not bell.broken then -- (a bell foes broke is gone: it rings for no one)
 			for _, p in Players:GetPlayers() do
 				local body = p.Character
 				if body and p ~= player and ally(p, player) and body:GetAttribute("Downed") and alongFlat(body:GetPivot().Position, bell.at) <= ROW.ione.n.reach then
