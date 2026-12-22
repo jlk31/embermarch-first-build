@@ -24,6 +24,7 @@ None for players. Studio setting:
 - **Aimed spells.** Aimed spells read `player:GetCameraState()`. Spell hits use a Spherecast with ExcludeInstances (`src/ServerScriptService/Demo/Weave.luau`). See [[Magic and grimoire]].
 - **Flood cap.** 60 combat actions per second per player.
 - **Movement.** Every client move is checked against `GoServer.RULES` for speed, height and distance. The moves are slide, vault, ledge, climb, jump, swim, roll, Rootdash, Petalstep, Rooted Drop, grapple and dev fly. A refused move rolls the client back (`src/ServerScriptService/Demo/GoServer.luau`). See [[Movement]].
+- **Exits need a real move (2026-12-22).** A slide's leap, a swing's fling and the pushes out of a vault or a climb are only taken out of a move the server let run, once per move (`finish` and `mayExit` in `GoServer.luau`, with a self-check). Before, a refused move also counted as "just ended", so a changed client could fake a slide or swing in mid-air and take a leap or fling from it again and again, and could repeat the leap all through one real slide. A refused move also no longer restarts that move's rest. Normal play sends one exit per move, so nothing changes there.
 - **Animations.** Under Server Authority a client's own animation tracks do not replicate to other players. `src/StarterPlayer/StarterPlayerScripts/DemoClient/AnimMirror.luau` sends each player's tracks through `Remotes.Anim`. The server checks them: at most 12 tracks per call and 60 calls a second. The tracks are cosmetic. Other clients play them.
 
 ## Why

@@ -139,6 +139,30 @@ local function stunned(s: any, t: number): boolean
 	return s ~= nil and (t < s.staggerT - LATENCY or t < s.hurtT - LATENCY or t < s.brokenT - LATENCY)
 end
 
+-- what a move leaves behind when it ends: its end time (its rest, and the exit out of it: a slide's leap, a swing's fling).
+-- Only a move the server let run leaves one: a refused slide or swing once opened a free leap or fling
+local function finish(g: any, t: number)
+	if g.kind and g.ran and not g.done then
+		g.ends[g.kind] = t
+	end
+end
+-- may an exit out of move k be taken now: k is running, or ended under `within` ago, and this run of it gave none yet
+local function mayExit(g: any, k: string, within: number, t: number): boolean
+	return not g.left[k] and ((g.kind == k and g.ok == true and not g.done) or t - (g.ends[k] or -math.huge) < within)
+end
+do -- self-check
+	local g = { ends = {}, left = {}, kind = "slide", ok = false, done = false } :: any
+	finish(g, 1)
+	assert(g.ends.slide == nil and not mayExit(g, "slide", 0.35, 1), "a refused move opens no exit")
+	g.ran, g.ok = true, true
+	assert(mayExit(g, "slide", 0.35, 1), "a running move does")
+	finish(g, 2)
+	g.done = true
+	assert(mayExit(g, "slide", 0.35, 2.2) and not mayExit(g, "slide", 0.35, 2.5), "and for a moment after it")
+	g.left.slide = true
+	assert(not mayExit(g, "slide", 0.35, 2.2), "one exit to a move")
+end
+
 -- the caps: h flat speed, up / down the vertical, rise the most a move may lift the body; dur its longest; dist the
 -- most flat ground it may cover; modes allowed (sp: the blood's speed and the dev panel's; a slack of 15%).
 -- A lunge's and an Art dash's own h, dist and dur come from the server's swing or Art (start, g.lim)
@@ -278,8 +302,10 @@ end
 
 -- a one-off, checked and capped: the value to apply, or nil (refused)
 local function once(player: Player, s: any, g: any, kind: string, mode: number, v: Vector3, character: Model, humanoid: Humanoid, root: BasePart, t: number, sp: number): Vector3?
+	local from = nil :: string? -- (the move this is the exit of)
 	local function recent(k: string, within: number): boolean
-		return (g.kind == k and g.ok and not g.done) or t - (g.ends[k] or -math.huge) < within
+		from = k
+		return mayExit(g, k, within, t)
 	end
 	if mode == 5 then
 		if kind == "warp" then
@@ -342,6 +368,9 @@ local function once(player: Player, s: any, g: any, kind: string, mode: number, 
 	if not allowed then
 		return nil
 	end
+	if from then
+		g.left[from] = true
+	end
 	local out = cap(rule, v, sp)
 	if kind == "leap" then
 		-- (the slide's own speed carried up with you, x 1.05: never more than the server's slide had)
@@ -399,7 +428,7 @@ local function stepOne(player: Player, t: number, dt: number)
 	end
 	local g = gs[player]
 	if not g or g.root ~= root then
-		g = { root = root, ends = {}, z = nil, y = nil }
+		g = { root = root, ends = {}, left = {}, z = nil, y = nil }
 		gs[player] = g
 	end
 	-- (a real landing, as the client's GO.landT: out of a fall longer than 0.35 s)
@@ -444,19 +473,15 @@ local function stepOne(player: Player, t: number, dt: number)
 		end
 	end
 	if mz ~= g.z then
-		if g.kind and not g.done then
-			g.ends[g.kind] = t
-		end
-		g.z, g.kind, g.t0, g.y0, g.ok, g.done = mz, kind, t, root.Position.Y, nil, false
+		finish(g, t)
+		g.z, g.kind, g.t0, g.y0, g.ok, g.ran, g.done = mz, kind, t, root.Position.Y, nil, false, false
 		g.lim, g.gone, g.most = nil, 0, nil
 	end
 	if not kind then
-		if g.kind and not g.done then
-			g.ends[g.kind] = t
-			if g.kind == "slide" then
-				g.slideV = flat(root.AssemblyLinearVelocity).Magnitude
-			end
+		if g.kind == "slide" and g.ran and not g.done then
+			g.slideV = flat(root.AssemblyLinearVelocity).Magnitude
 		end
+		finish(g, t)
 		g.done = true
 		FightSim.applyGo(root, nil, 0, Vector3.zero)
 		return
@@ -470,7 +495,7 @@ local function stepOne(player: Player, t: number, dt: number)
 		g.ok = false -- (a move's kind never changes under its number, and a finished one never comes back)
 	elseif g.ok == nil then
 		if start(player, s, g, kind, v, character, humanoid, root, t, sp) then
-			g.ok = true
+			g.ok, g.ran, g.left[kind] = true, true, nil
 		elseif t - g.t0 > PENDING then
 			g.ok = false
 			GoServer.refused += 1
