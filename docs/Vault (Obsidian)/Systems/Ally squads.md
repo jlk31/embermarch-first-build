@@ -19,6 +19,7 @@ NPC allies that fight on your side, given orders by hand-signs. Useful for testi
 - Allies join you and follow in a trailing formation. Follow is the default order.
 - You can lead up to three allies. The cap is `SQUAD_MAX` in `src/ReplicatedStorage/Demo/DemoConfig.luau`, and `AI.join` in `src/ServerScriptService/Demo/AI.luau` refuses more.
 - The hand-signs: **Follow** (trail behind you), **Hold** (stay put), **Go there** (move to the point you looked at, within 160 studs, and hold), **Attack** (the enemy you looked at, or any nearby), **On me** (stay within 15 studs), **Stand down** (weapons away).
+- **Every member has a post (2026-12-22).** Hold and Go there now set a spot for a kneeling member too, and an ally who joins under either order keeps the ground it joined on (`AI.order` and `AI.join`). Before, a member that was kneeling when you signed went back to the spot of an older order once it stood up, or had none. One that joined under Hold had none either, and drifted off after each foe instead of coming back.
 - The server checks every sign and ignores orders within 0.5 s of the last one.
 - Ally NPCs never hit their owner.
 - Allies kneel for a few seconds below 20% health, then rise at 60%. They do not die.

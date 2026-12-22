@@ -1736,6 +1736,7 @@ function AI.join(a, player: Player): boolean
 	end
 	table.insert(sq.members, a)
 	a.squad = player
+	a.spot = a.root.Position -- (joined under Hold or Go there: its post is here. With none it drifted off after each foe)
 	a.seq += 1
 	a.arrived = false
 	a.model:SetAttribute("Squad", player.UserId)
@@ -1793,18 +1794,19 @@ function AI.order(player: Player, order: string, point: Vector3?, targetModel: M
 	end
 	local spoke = false
 	for i, m in sq.members do
+		-- (its post, a kneeling member's too: up again, it went back to the spot of the order before)
+		if order == "hold" then
+			m.spot = m.root.Position
+		elseif order == "go" and point then
+			local angle = i / #sq.members * math.pi * 2
+			m.spot = point + (if #sq.members > 1 then Vector3.new(math.cos(angle), 0, math.sin(angle)) * 3.5 else Vector3.zero)
+		end
 		if fit(m) then
 			m.seq += 1
 			m.arrived = false
 			m.ordered = nil
 			if m.target then
 				dropToken(m, keyOf(m.target))
-			end
-			if order == "hold" then
-				m.spot = m.root.Position
-			elseif order == "go" and point then
-				local angle = i / #sq.members * math.pi * 2
-				m.spot = point + (if #sq.members > 1 then Vector3.new(math.cos(angle), 0, math.sin(angle)) * 3.5 else Vector3.zero)
 			end
 			if order == "stand" or order == "follow" or order == "go" or order == "hold" then
 				m.target = nil
