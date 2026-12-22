@@ -1245,7 +1245,7 @@ function AI.alert(a, target, radius: number)
 	know(s, keyOf(target), target.root.Position)
 	for _, b in AI.agents do
 		if b ~= a and b.side == a.side and fit(b) and not b.target and not b.def.alone and (b.root.Position - a.root.Position).Magnitude < radius and inLeash(b, target.root.Position) then
-			b.alerted = { pos = target.root.Position, t = now() }
+			b.alerted = { pos = target.root.Position, t = now(), player = target.player }
 		end
 	end
 end
@@ -1317,7 +1317,7 @@ local function chooseTarget(a)
 			return current
 		end
 		-- lost: remember where it was last seen and go and look (gone past the leash: let it go, and home)
-		a.lost = if inGround then { pos = (s.known[keyOf(current)] or { pos = pos }).pos, t = now() } else nil
+		a.lost = if inGround then { pos = (s.known[keyOf(current)] or { pos = pos }).pos, t = now(), player = current.player } else nil
 	end
 	if now() < (a.nextScan or 0) then
 		return nil
@@ -2119,7 +2119,13 @@ function AI.forget(player: Player)
 		if a.target and a.target.player == player then
 			a.target = nil
 		end
-		a.lost, a.alerted = nil, nil
+		-- (only the search for them: another player's trail stays warm)
+		if a.lost and a.lost.player == player then
+			a.lost = nil
+		end
+		if a.alerted and a.alerted.player == player then
+			a.alerted = nil
+		end
 		if a.def.hunter then
 			a.spared[player] = true
 		end
