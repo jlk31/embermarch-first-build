@@ -161,10 +161,9 @@ end
 
 ----- reactions (5.3) -----
 -- the reaction an incoming root sets off on this body's mark (nil: none), its share (a graft's mark: GRAFT_REACTION) and
--- its Codex key. The mark is used up
+-- its Codex key. The mark stays until the blow lands: its own new mark takes the place (a blow rolled through uses nothing up)
 local function reaction(foe: Model, incoming: string): (string?, number, string?)
 	local m = marks[foe]
-	marks[foe] = nil
 	if not m or m.untilT < now() then
 		return nil, 1, nil
 	end
@@ -178,26 +177,29 @@ local function react(player: Player, foe: Model, damage: number, id: string)
 	end
 end
 
--- what a reaction adds to the hit (bonus damage, bonus posture) and does round it. hit: the hit's own damage and posture.
--- Every bonus is at most REACT_CAP of the hit that set it off
-local function setOff(player: Player, name: string, k: number, foe: Model, id: string, hit: { number }, from: Vector3): (number, number)
-	local er = K.enemyRoot(foe)
+-- what a reaction adds to the hit that sets it off (bonus damage, bonus posture), known before the blow. hit: the hit's own
+-- damage and posture. Every bonus is at most REACT_CAP of that hit
+local function bonusOf(name: string?, k: number, hit: { number }): (number, number)
+	local share = math.min(N.react.bonus * k, N.REACT_CAP)
+	if name == "stoke" or name == "wither" then
+		return 0, hit[2] * share
+	end
+	return if name == "sear" then hit[1] * share else 0, 0
+end
+
+-- what a reaction does round the body, once the blow has landed (never off one rolled through). at: where the body stood when
+-- it was struck, since the blow may have ended it. Capped as bonusOf
+local function setOff(player: Player, name: string, k: number, foe: Model, id: string, hit: { number }, at: Vector3)
 	local cap = N.REACT_CAP * math.max(hit[1], 1)
 	local r = N.react
-	K.fireAll("Weave", player.Character, id, "react", name, er and er.Position)
-	if name == "stoke" or name == "wither" then
-		return 0, math.min(hit[2] * r.bonus * k, N.REACT_CAP * hit[2])
-	elseif name == "sear" then
-		return math.min(hit[1] * r.bonus * k, cap), 0
-	elseif not er then
-		return 0, 0
-	elseif name == "alight" then
-		for _, other in K.foesAround(er.Position, r.alight.radius, player) do
+	K.fireAll("Weave", player.Character, id, "react", name, at)
+	if name == "alight" then
+		for _, other in K.foesAround(at, r.alight.radius, player) do
 			react(player, other, math.min((if Players:GetPlayerFromCharacter(other) then r.alight[2] else r.alight[1]) * k, cap), id)
 		end
 	elseif name == "flare" then
-		for _, other in K.foesAround(er.Position, r.flare.radius, player) do
-			dazzle(player, other, er.Position, r.flare[1])
+		for _, other in K.foesAround(at, r.flare.radius, player) do
+			dazzle(player, other, at, r.flare[1])
 		end
 	elseif name == "tangle" then
 		for _, a in { "EchoSlowUntil", "EchoStopUntil" } do
@@ -207,7 +209,7 @@ local function setOff(player: Player, name: string, k: number, foe: Model, id: s
 			end
 		end
 	elseif name == "charcoal" then
-		local at, c = er.Position, r.charcoal
+		local c = r.charcoal
 		task.spawn(function()
 			local ticks: { [Model]: number } = {}
 			for _ = 1, math.floor(c.lasts / c.every) do
@@ -222,14 +224,13 @@ local function setOff(player: Player, name: string, k: number, foe: Model, id: s
 			end
 		end)
 	elseif name == "zenith" then
-		local at, z = er.Position, r.zenith
+		local z = r.zenith
 		task.delay(z.tell, function()
 			for _, other in K.foesAround(at, z.radius, player) do
 				react(player, other, math.min((if Players:GetPlayerFromCharacter(other) then z.damage[2] else z.damage[1]) * k, cap), id)
 			end
 		end)
 	end
-	return 0, 0
 end
 
 -- Insight, the Codex and the reactions counter for a reaction this player set off on a meaningful hit (id: the spell, or
@@ -251,7 +252,8 @@ end
 -- a thorn blow (a power's, or a landed graft's: graft) on a body: it marks Thorn, setting off Charcoal or Tangle on a
 -- spell's mark (Combat `struck` and Grafts.onLanded call it)
 function Weave.thornMark(player: Player, foe: Model, graft: boolean, markOnly: boolean?)
-	if not K or not K.enemyRoot(foe) then
+	local er = K and K.enemyRoot(foe)
+	if not er then
 		return
 	end
 	-- markOnly: a graft on a spell's host (5.5) only marks; the same hit's own mark must not set off a reaction
@@ -261,7 +263,7 @@ function Weave.thornMark(player: Player, foe: Model, graft: boolean, markOnly: b
 	end
 	if name and key then
 		-- shortcut: a thorn blow's reaction is sized on an 8 / 8 hit (no spell set it off); size it on the blow if it matters
-		setOff(player, name, if graft then k * Rolls.GRAFT_REACTION else k, foe, "thorn", { 8, 8 }, foe:GetPivot().Position)
+		setOff(player, name, if graft then k * Rolls.GRAFT_REACTION else k, foe, "thorn", { 8, 8 }, er.Position)
 		credit(player, key, nil, foe, Progress.counts(player, foe, K.enemies.of(foe)))
 	end
 	marks[foe] = { root = "thorn", by = player, untilT = now() + N.mark, graft = graft }
@@ -292,18 +294,19 @@ local function land(player: Player, s, character: Model, row: any, foe: Model, d
 	local e = K.enemies.of(foe)
 	local counted = Progress.counts(player, foe, e) and not player:GetAttribute("InTrial")
 	local name, k, key = reaction(foe, incoming)
-	local bd, bp = 0, 0
+	local bd, bp = bonusOf(name, k, { damage, posture })
 	if row.sear and name ~= "sear" then -- (Dawnlance: Sear always, under the same cap)
-		bd = math.min(damage * N.react.bonus, N.REACT_CAP * damage)
+		bd = damage * math.min(N.react.bonus, N.REACT_CAP)
 	end
-	if name then
-		local d, p = setOff(player, name, k, foe, row.id, { damage, posture }, from)
-		bd, bp = math.min(bd + d, N.REACT_CAP * damage), math.min(bp + p, N.REACT_CAP * posture)
-	end
+	local er = K.enemyRoot(foe)
+	local at = er and er.Position or foe:GetPivot().Position
 	local word = K.enemies.damage(foe, damage + bd, posture + bp, player, { spell = row.id, heavy = row.form == "ray" })
 	local meaningful = word == "hit" or word == "guarded" or word == "turned" or word == "blocked" or word == "downed"
 	if not meaningful then
-		return word
+		return word -- (rolled through, or met by nothing: no reaction, and the mark waits for the next)
+	end
+	if name then
+		setOff(player, name, k, foe, row.id, { damage, posture }, at)
 	end
 	if row.sentAt and Weave.toll then -- (a kit spell in a Wall: Sela's bells judge it)
 		Weave.toll(player, row, foe, name == "sear" or row.sear == true)
@@ -1033,6 +1036,12 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 do -- self-check: reactions cover the 8 Codex rows, and every live spell has a form here
+	local d, p = bonusOf("sear", 1, { 10, 20 })
+	assert(math.abs(d - 10 * N.REACT_CAP) < 1e-6 and p == 0, "[Weave] sear adds damage, inside the cap")
+	d, p = bonusOf("stoke", 1, { 10, 20 })
+	assert(d == 0 and math.abs(p - 20 * N.REACT_CAP) < 1e-6, "[Weave] stoke adds posture, inside the cap")
+	d, p = bonusOf("alight", 1, { 10, 20 })
+	assert(d == 0 and p == 0, "[Weave] alight adds nothing to the hit itself")
 	for _, r in Shared.SPELLS do
 		assert(not r.live or FORM[r.form], "[Weave] no form for " .. r.id)
 	end
