@@ -1128,6 +1128,11 @@ local function onArt(player: Player, s: State, character: Model, id: any)
 	end)
 end
 
+-- a body that takes no action at all: down, in a grip, or a dev ghost (Walls.devSpectate)
+local function helpless(player: Player, character: Model): boolean
+	return (character:GetAttribute("Downed") or character:GetAttribute("Carrying") or character:GetAttribute("Gripping") or player:GetAttribute("DevAway") == "ghost") and true or false
+end
+
 function Combat.handleNow(player: Player, action: any, a: any, b: any, c: any, d: any)
 	local s = states[player]
 	local character, humanoid, root = body(player)
@@ -1141,8 +1146,8 @@ function Combat.handleNow(player: Player, action: any, a: any, b: any, c: any, d
 		s.budgetT = now
 	end
 	s.budget += 1
-	if s.budget > 60 or character:GetAttribute("Downed") or character:GetAttribute("Carrying") or character:GetAttribute("Gripping") or player:GetAttribute("DevAway") == "ghost" then
-		return -- (a dev ghost does nothing: Walls.devSpectate)
+	if s.budget > 60 or helpless(player, character) then
+		return
 	end
 	-- a blade put away strikes nothing (contract rule 7), nor an arm a parry has just thrown wide
 	if (action == "Swing" or action == "Hit" or action == "Riposte" or action == "Art") and (character:GetAttribute("Sheathed") or now < s.staggerT) then
@@ -1509,6 +1514,9 @@ function Combat.saHits(t: number)
 		local look = (root.CFrame.LookVector * FLAT).Unit
 		local cosArc = math.cos(math.rad(def.arc / 2))
 		for _, model in targets do
+			if helpless(player, character) or t < s.staggerT or t < s.brokenT then
+				break -- (what handleNow refuses a "Hit" for on the old path. Asked for each body: the last one may have parried)
+			end
 			if swing.hits[model] or model == character then
 				continue
 			end
