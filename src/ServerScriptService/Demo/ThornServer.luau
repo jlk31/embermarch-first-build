@@ -790,8 +790,8 @@ function ThornServer.cast(player: Player, s, character: Model, root: BasePart, i
 	local scale = Lineage.vitalsOf(player).thornDamage
 	task.delay(def.windup, function()
 		local _, _, at = K.body(player)
-		if not at then
-			return
+		if not at or character:GetAttribute("Downed") then
+			return -- (dead, or downed in the windup: no thorn; the Ember is spent, as a spell's)
 		end
 		local c = { player = player, character = character, root = at, id = id, def = def, from = from, dir = dir, target = target, scale = scale, chain = chain, form = form, grown = grown, star = star, curve = curve }
 		SHAPES[def.shape](c)

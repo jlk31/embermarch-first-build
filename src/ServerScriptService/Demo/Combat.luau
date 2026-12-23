@@ -380,6 +380,8 @@ end
 local function down(player: Player, s: State, character: Model, attacker: Model): string
 	s.rally = 0
 	player:SetAttribute("Rally", 0)
+	s.hurtAt = clock()
+	s.hurtT = s.hurtAt + TIMING.hurtHeavy -- (the heaviest wound of all: it cuts what a lesser one would, wound below)
 	Combat.downed.down(character)
 	if Combat.onDowned then
 		task.spawn(Combat.onDowned, player, attacker)
@@ -945,7 +947,7 @@ local function onRiposte(player: Player, s: State, character: Model, root: BaseP
 			if victim:GetAttribute("InTrial") or player:GetAttribute("InTrial") or victim:GetAttribute("DevAway") or player:GetAttribute("DevAway") then
 				return -- (no blows in or out of the Inner Hall, nor a dev's tour or ghost)
 			end
-			if vc == enemy and vh and vs2 and not vc:GetAttribute("Downed") and not victim:GetAttribute("DevGod") then
+			if vc == enemy and vh and vs2 and not vc:GetAttribute("Downed") and not character:GetAttribute("Downed") and not victim:GetAttribute("DevGod") then
 				if Combat.markPvp then
 					Combat.markPvp(victim, player) -- (it skips strikePlayer, so it marks the fight itself)
 				end
@@ -961,7 +963,7 @@ local function onRiposte(player: Player, s: State, character: Model, root: BaseP
 	end
 	Combat.enemies.riposted(enemy, player)
 	task.delay(at, function()
-		if enemyRoot(enemy) then
+		if enemyRoot(enemy) and not character:GetAttribute("Downed") then
 			-- (Kindled Blade: a riposte bites a foe harder; on a player nothing changes)
 			local dealt = riposte.damage * (if SwordPath.realm(player) >= 3 then SwordPath.N.kindled.riposte else 1)
 			Combat.enemies.damage(enemy, dealt, 0, player, { riposte = true })
@@ -1040,8 +1042,8 @@ local function onArt(player: Player, s: State, character: Model, id: any)
 	end
 	task.delay(art.windup, function()
 		local _, _, from = body(player)
-		if not from or states[player] ~= s then
-			return
+		if not from or states[player] ~= s or character:GetAttribute("Downed") then
+			return -- (downed in the windup: no art)
 		end
 		if art.shape == "grab" then
 			-- lifted into the water (a champion is too heavy: only held), pinned until it lets go
