@@ -104,15 +104,16 @@ function EFFECT.splinter(player, character, root, _foe, swing, k, _damage, row)
 	local budget = if Line.gate(player) == nil then Line.KIT.grafts.budget else Rolls.graftAt(Rolls.GRAFT_BUDGET, player:GetAttribute("Eyes"))
 	local amount = math.min(def.posture * n.share, (def.damage + def.posture) * budget) * scale * k
 	local look = (root.CFrame * CFrame.Angles(0, math.rad(-n.angle), 0)).LookVector * FLAT
-	local best, bd = nil, math.huge
+	local found = {}
 	for _, foe in K.foesAround(root.Position, n.reach, player) do
 		local er = K.enemyRoot(foe)
 		local off = (er.Position - root.Position) * FLAT
 		local ahead = off:Dot(look.Unit)
-		if ahead > 0 and ahead < bd and (off - look.Unit * ahead).Magnitude <= n.width / 2 + (foe:GetAttribute("Radius") or 1.5) * 0.5 and K.clear(root.Position, foe) and K.hostile(player, foe) then
-			best, bd = foe, ahead
+		if ahead > 0 and (off - look.Unit * ahead).Magnitude <= n.width / 2 + (foe:GetAttribute("Radius") or 1.5) * 0.5 and K.clear(root.Position, foe) then
+			table.insert(found, { foe = foe, d = ahead })
 		end
 	end
+	local best, bd = Echoes.nearest(player, found)
 	K.fireAll("Graft", character, "splinter", "shard", root.Position, look.Unit * (if best then bd else n.reach))
 	if best then
 		Echoes.chip(player, best, amount)

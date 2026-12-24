@@ -139,7 +139,7 @@ end
 -- white veil on their screen for secs. No stat
 local function dazzle(player: Player, foe: Model, from: Vector3, secs: number)
 	local er = K.enemyRoot(foe)
-	if not er or not K.hostile(player, foe) then
+	if not er then
 		return
 	end
 	local look = er.CFrame.LookVector * FLAT
@@ -149,6 +149,9 @@ local function dazzle(player: Player, foe: Model, from: Vector3, secs: number)
 	end
 	if (veiled[foe] or 0) > now() then
 		return -- (one veil at a time; a foe's windup is cut at most once a foeDazzleRest)
+	end
+	if not K.hostile(player, foe) then
+		return -- (asked last: a yes opens the PvP fight, and a player the flash does not touch is not in one)
 	end
 	local victim = Players:GetPlayerFromCharacter(foe)
 	if victim then

@@ -187,6 +187,21 @@ function Echoes.stopped(s): boolean
 	return now < (s.rollStop or 0) and now > (s.rollStopAt or 0) + LATENCY
 end
 
+-- the nearest of these bodies a hold may take ({ foe, d }), or nil. K.hostile opens the PvP fight on the body it says yes to
+-- (the mark, BlowAt), so it is asked nearest first and no further: a player it passes over is not in a fight
+local function nearest(player: Player, found: { any }): (Model?, number?)
+	table.sort(found, function(a, b)
+		return a.d < b.d
+	end)
+	for _, f in found do
+		if K.hostile(player, f.foe) then
+			return f.foe, f.d
+		end
+	end
+	return nil, nil
+end
+Echoes.nearest = nearest -- (Splinter's too)
+
 ----- The casts -----
 local CAST = {}
 
@@ -261,17 +276,18 @@ function CAST.garrick(player, character, root)
 		end
 		local cone = has(player, "wake")
 		local look = (from.CFrame.LookVector * FLAT).Unit
-		local best, bd = nil, math.huge
+		local found = {}
 		for _, foe in K.foesAround(from.Position, n.reach, player) do
 			local er = K.enemyRoot(foe)
 			local off = (er.Position - from.Position) * FLAT
 			local ahead = off:Dot(look)
 			local inside = if cone then K.inFront(from, er.Position, n.arc) else ahead > 0 and (off - look * ahead).Magnitude <= n.width / 2 + (foe:GetAttribute("Radius") or 1.5) * 0.5
 			-- (feet on the ground: a jump clears it)
-			if inside and off.Magnitude < bd and er.Position.Y - K.groundAt(er.Position).Y < 4.2 and K.clear(from.Position, foe) and K.hostile(player, foe) then
-				best, bd = foe, off.Magnitude
+			if inside and er.Position.Y - K.groundAt(er.Position).Y < 4.2 and K.clear(from.Position, foe) then
+				table.insert(found, { foe = foe, d = off.Magnitude })
 			end
 		end
+		local best = nearest(player, found)
 		K.fireAll("Echo", character, "garrick", "stomp", from.Position, look, cone, best)
 		if not best then
 			return
