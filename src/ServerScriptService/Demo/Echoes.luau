@@ -79,19 +79,42 @@ local function alongFlat(a: Vector3, b: Vector3): number
 end
 
 ----- What an Echo does to a foe (K.hostile first: no player in a Wall, a roll, the hall or their grace) -----
+-- a body carries one slow at a time (k: what is left of its pace, 0 a root). The deeper of two holds while it lasts, and what
+-- the other has left past it follows. Returns k and seconds to set now, then k and seconds to set after (nil: nothing)
+local function deeper(k: number, seconds: number, has: number, left: number): (number, number, number?, number?)
+	if left <= 0 then
+		return k, seconds
+	elseif k == has then
+		return k, math.max(seconds, left)
+	elseif k < has then
+		return k, seconds, if left > seconds then has else nil, if left > seconds then left - seconds else nil
+	end
+	return has, left, if seconds > left then k else nil, if seconds > left then seconds - left else nil
+end
+
 local function slow(foe: Model, k: number, seconds: number)
-	foe:SetAttribute("EchoSlow", k)
-	foe:SetAttribute("EchoSlowUntil", stamp(seconds))
+	local left = (foe:GetAttribute("EchoSlowUntil") or 0) - workspace:GetServerTimeNow()
+	local nk, ns, thenK, thenS = deeper(k, seconds, foe:GetAttribute("EchoSlow") or 1, left)
+	foe:SetAttribute("EchoSlow", nk)
+	foe:SetAttribute("EchoSlowUntil", stamp(ns))
+	if thenK and thenS then
+		task.delay(ns, slow, foe, thenK, thenS)
+	end
 	local h = foe:FindFirstChildOfClass("Humanoid")
 	-- (a foe keeps a slow where its pace is set, AI.moveTo and the Champion's circling: Lineage.slow. A root stops it at once)
-	if h and k == 0 and not Players:GetPlayerFromCharacter(foe) then
+	if h and k == 0 and h.WalkSpeed > 0 and not Players:GetPlayerFromCharacter(foe) then
 		local pace = h.WalkSpeed
 		h.WalkSpeed = 0
-		task.delay(seconds, function()
-			if h.WalkSpeed == 0 then
-				h.WalkSpeed = pace
+		local function free()
+			if h.WalkSpeed ~= 0 or not foe.Parent then
+				return
+			elseif Lineage.slow(foe) == 0 then
+				task.delay(0.05, free) -- (another root, or a longer one, still holds it)
+				return
 			end
-		end)
+			h.WalkSpeed = pace
+		end
+		task.delay(seconds, free)
 	end
 end
 
@@ -677,5 +700,19 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	bells[player] = nil
 end)
+
+do -- self-check: a weaker slow never lifts a root, and the longer of two comes back after the deeper
+	local function is(want: { any }, ...)
+		local got = { ... }
+		for i = 1, 4 do
+			assert(if want[i] and got[i] then math.abs(want[i] - got[i]) < 1e-6 else want[i] == got[i], "[Echoes] deeper")
+		end
+	end
+	is({ 0.9, 1 }, deeper(0.9, 1, 0, -1)) -- (the old one is over)
+	is({ 0, 0.28, 0.9, 1.22 }, deeper(0.9, 1.5, 0, 0.28)) -- (Corvin's snag on Rootgrip's root)
+	is({ 0, 0.3, 0.9, 0.7 }, deeper(0, 0.3, 0.9, 1))
+	is({ 0, 2 }, deeper(0.9, 0.5, 0, 2))
+	is({ 0.9, 1.5 }, deeper(0.9, 0.6, 0.9, 1.5))
+end
 
 return Echoes
