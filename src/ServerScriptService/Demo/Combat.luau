@@ -747,6 +747,7 @@ local function onSwing(player: Player, s: State, character: Model, kind: any, in
 		end
 	end
 	s.lastSwing = id
+	s.chargeT = nil -- (another blow lets go of a heavy in hand: it can't gather behind a light string)
 	s.blocking = false -- (a blow lowers the guard: the referee doesn't take the client's word that it did)
 	s.swings[id] = { def = def, t0 = now, charge = held, hits = {}, host = host, light = kind == "light", index = if kind == "light" then index else nil, gap = gap,
 		-- (a heavy's t0 is its release: only the last of its windup and its blow are left after it)
@@ -1213,6 +1214,7 @@ function Combat.handleNow(player: Player, action: any, a: any, b: any, c: any, d
 		local lastRaise = s.raiseT or -math.huge
 		if raising then
 			s.raiseT = now
+			s.chargeT = nil -- (nor behind a guard)
 		end
 		if raising and s.blocking and ((s.parryFree and now - s.parryFree < 0.8) or now - lastRaise > rest) then
 			s.blockT = now
@@ -1229,6 +1231,7 @@ function Combat.handleNow(player: Player, action: any, a: any, b: any, c: any, d
 			s.dodgeAt = root.Position
 			Sword.beat(s, false) -- (Ember Breath's beat)
 			Echoes.rolled(player, character, root)
+			s.chargeT = nil -- (nor through a roll)
 			s.blocking = false
 			s.blockWanted = nil
 			-- (SA4) the server owns the body: the roll moves it here, on the root's persistent FightMove, the client's way
