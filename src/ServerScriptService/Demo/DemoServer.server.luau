@@ -616,6 +616,10 @@ local function spawnBody(player: Player)
 	body:PivotTo(at)
 	-- with streaming on, the ground there loads before the body lands on it
 	pcall(player.RequestStreamAroundAsync, player, at.Position, 5)
+	if not player.Parent then
+		body:Destroy() -- (they left while it loaded: PlayerRemoving has run, so nothing would ever clear this body)
+		return
+	end
 	-- a few breaths no blow can land (Combat.strikePlayer; the AI leaves it be): no camping the spawn
 	body:SetAttribute("SpawnGrace", workspace:GetServerTimeNow() + DemoConfig.PLAYER.spawnGrace)
 	if title[player] and not dais then
