@@ -1134,6 +1134,11 @@ function Combat.handleNow(player: Player, action: any, a: any, b: any, c: any, d
 	if not s or not character or not humanoid or not root or typeof(action) ~= "string" then
 		return
 	end
+	-- a guard let go is always let go, even down or in a grip (refused below): the client says it once, so a refusal
+	-- left the guard up here, and it still turned blows after a revive or a rite
+	if action == "Block" and a ~= true then
+		s.blocking, s.blockWanted = false, nil
+	end
 	-- flood guard: 60 actions a second is far beyond any real hands
 	local now = clock()
 	if now - s.budgetT > 1 then
