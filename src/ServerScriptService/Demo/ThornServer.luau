@@ -228,9 +228,11 @@ SHAPES.lash = function(c)
 			if not landed then
 				continue
 			end
+			-- (every growth reached is on: from Star 5 the hook drags it in and the bind squeezes it there)
 			if last and c.grown.hook then
 				haul(c, foe)
-			elseif last and c.grown.bind then
+			end
+			if last and c.grown.bind then
 				K.fireAll("ThornLand", c.character, "stranglerbind", foe)
 				for tick = 1, 4 do
 					task.delay(tick * 0.55, function()
@@ -239,7 +241,7 @@ SHAPES.lash = function(c)
 						end
 					end)
 				end
-			elseif last then
+			elseif last and not c.grown.hook then
 				local toward = (root.Position - er.Position) * Vector3.new(1, 0, 1)
 				if toward.Magnitude > 4 then
 					shove(foe, toward.Unit * 22 + Vector3.new(0, 8, 0))
