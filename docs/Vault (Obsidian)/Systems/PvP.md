@@ -30,6 +30,7 @@ Players can hurt players. PvP is always on, as the owner decided on 2026-12-02 (
 - **Spell caps.** 30 damage and 35 strain per blow, and 55 damage per attacker and victim pair per 4 s (`Weave.N.pvp` in `src/ReplicatedStorage/Demo/Weave.luau`).
 - **Strain cap.** One blow strains a guard by at most 70% of max posture (`PLAYER.strainCap`). A guard-breaker still snaps it.
 - **Thorn scaling.** Thorn powers and bleeds hit players at a quarter of their strength (`Lineage.PVP_THORN`, 0.25). A bleed on a player wounds and never downs them.
+- **Only a blow that lands moves you (2026-12-26).** Spearroot, Rootquake, Thorn Nova, the Rose-Bloom Mine, Barbed Coil, Thornstorm and Thornlash's last crack threw or dragged a player whatever came of the blow: rolled through, parried, guarded, or stopped by spawn grace, a Wall or Vey's ring. So a clean roll still ended in the air. Now a player is only moved by a thorn that wounds them, the rule the kick, the breaker Art and the grafts already had. This also means a held guard stops the throw. NPC foes are moved as before. Checked by running the real module offline against stubs (every outcome of all seven powers); not tried in Studio. Code: `lands` in `src/ServerScriptService/Demo/ThornServer.luau`.
 - **Combat logging.** Leaving while downed, or within 20 s of a blow, counts as a death ([[Permadeath and saves]]).
 
 ## Why

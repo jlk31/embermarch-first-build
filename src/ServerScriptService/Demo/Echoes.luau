@@ -637,7 +637,7 @@ end
 
 -- Vey (Wake): another player's thorn that strikes the ring goes back to them at PvP's share. It never bounces twice
 -- (the bounce goes straight to strikePlayer)
--- shortcut: only the blow bounces; a thorn's own pull or push still lands, make those ask here if it decides fights
+-- shortcut: only the blow bounces; a thorn's own pull or push moves no one (ThornServer's lands)
 function Echoes.mirror(attacker: Player, victim: Player, damage: number, posture: number): boolean
 	local body = victim.Character
 	if not running(victim, "vey") or not body or not attacker.Character or not K.hostile(attacker, body) then

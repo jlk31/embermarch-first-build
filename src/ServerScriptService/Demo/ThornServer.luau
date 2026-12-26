@@ -104,6 +104,13 @@ local function haul(c, foe)
 	end
 end
 
+-- did a blow that came to this (hitPlayer's word) land: on a foe always, on a player only as a wound. One rolled through,
+-- turned, guarded, or stopped by a grace, a Wall or Vey's ring leaves no barbs and moves no one
+local function lands(isPlayer: boolean, word: string?): boolean
+	return not isPlayer or word == "hit"
+end
+assert(lands(false, nil) and lands(false, "guarded") and lands(true, "hit") and not lands(true, "dodged") and not lands(true, "blocked") and not lands(true, "parried") and not lands(true, nil), "[ThornServer] lands")
+
 local hit
 -- the form's traits, after a blow lands (Thorn.FORMS): barbs and embers bleed; on a cast's last blow a rose of
 -- fire bursts round the foe (blooms) and the hallowed vine drags it in and drinks for the caster
@@ -137,7 +144,7 @@ local function traits(c, foe, final: boolean?)
 end
 
 -- a blow of the thorn. opts.c (the cast) gives it the form's traits; opts.final marks the cast's last blow. True if it
--- landed (on a player: not blocked, turned or dodged, so a guard keeps the barbs out too)
+-- landed (on a player: not blocked, turned or dodged, so a guard keeps the barbs out too, nor throws or drags them)
 hit = function(player, character, id, foe, damage, posture, opts)
 	local o = opts or {}
 	o.heavy = if o.heavy == nil then true else o.heavy
@@ -148,7 +155,7 @@ hit = function(player, character, id, foe, damage, posture, opts)
 		o.stun = math.max(o.stun or 0, 1.4) -- (the bound: held where they stand)
 	end
 	local word = K.enemies.damage(foe, damage, posture or 0, player, o)
-	local landed = word == "hit" or not Players:GetPlayerFromCharacter(foe)
+	local landed = lands(Players:GetPlayerFromCharacter(foe) ~= nil, word)
 	K.fireAll("ThornHit", character, id, foe, final, c and c.star)
 	if c and landed then
 		traits(c, foe, final)
@@ -217,7 +224,10 @@ SHAPES.lash = function(c)
 	for _, foe in seen(root.Position, def.reach, player) do
 		local er = K.enemyRoot(foe)
 		if er and K.inFront(root, er.Position, def.arc) then
-			hit(player, c.character, c.id, foe, Thorn.nth(def.damage, i) * c.scale, Thorn.nth(def.posture, i), { stun = if last then 0.45 else 0.2, c = c, final = last })
+			local landed = hit(player, c.character, c.id, foe, Thorn.nth(def.damage, i) * c.scale, Thorn.nth(def.posture, i), { stun = if last then 0.45 else 0.2, c = c, final = last })
+			if not landed then
+				continue
+			end
 			if last and c.grown.hook then
 				haul(c, foe)
 			elseif last and c.grown.bind then
@@ -268,8 +278,10 @@ end
 SHAPES.spear = function(c)
 	local def = c.def
 	for _, foe in seen(c.target, def.radius, c.player) do
-		hit(c.player, c.character, c.id, foe, def.damage * c.scale, def.posture, { stun = 0.8, c = c, final = true })
-		shove(foe, Vector3.new(0, def.launch, 0))
+		local landed = hit(c.player, c.character, c.id, foe, def.damage * c.scale, def.posture, { stun = 0.8, c = c, final = true })
+		if landed then
+			shove(foe, Vector3.new(0, def.launch, 0))
+		end
 	end
 end
 
@@ -287,10 +299,10 @@ SHAPES.coil = function(c)
 	local foe, along = firstOnLine(c.player, c.from, c.dir, def.range, def.radius)
 	task.delay(along / 120, function()
 		if foe and K.enemyRoot(foe) then
-			hit(c.player, c.character, c.id, foe, def.damage * c.scale, def.posture, { stun = def.stun })
+			local landed = hit(c.player, c.character, c.id, foe, def.damage * c.scale, def.posture, { stun = def.stun })
 			local er = K.enemyRoot(foe)
 			local _, _, now = K.body(c.player)
-			if er and now then
+			if landed and er and now then
 				local toward = (now.Position - er.Position) * Vector3.new(1, 0, 1)
 				if toward.Magnitude > 5 then
 					shove(foe, toward.Unit * math.min(70, toward.Magnitude * 3.2) + Vector3.new(0, 12, 0))
@@ -312,8 +324,10 @@ SHAPES.quake = function(c)
 			if a > 0 and a < def.length and (rel - c.dir * a).Magnitude <= def.width / 2 + 1.5 and math.abs(er.Position.Y - start.Y) < 9 then
 				task.delay(a / 60, function()
 					if K.enemyRoot(enemy) then
-						hit(c.player, c.character, c.id, enemy, def.damage * c.scale, def.posture, { knockback = def.knockback, stun = 0.7 })
-						shove(enemy, c.dir * def.knockback * 2 + Vector3.new(0, 18, 0))
+						local landed = hit(c.player, c.character, c.id, enemy, def.damage * c.scale, def.posture, { knockback = def.knockback, stun = 0.7 })
+						if landed then
+							shove(enemy, c.dir * def.knockback * 2 + Vector3.new(0, 18, 0))
+						end
 					end
 				end)
 			end
@@ -362,9 +376,9 @@ task.spawn(function()
 				if #near > 0 then
 					K.fireAll("ThornLand", m.character, m.id, m.at)
 					for _, foe in seen(m.at, m.def.radius, m.player) do
-						hit(m.player, m.character, m.id, foe, m.def.damage * m.scale, m.def.posture, { knockback = m.def.knockback, stun = 0.6 })
+						local landed = hit(m.player, m.character, m.id, foe, m.def.damage * m.scale, m.def.posture, { knockback = m.def.knockback, stun = 0.6 })
 						local er = K.enemyRoot(foe)
-						if er then
+						if landed and er then
 							local away = (er.Position - m.at) * Vector3.new(1, 0, 1)
 							shove(foe, (if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis) * m.def.knockback * 2 + Vector3.new(0, 20, 0))
 						end
@@ -381,9 +395,9 @@ SHAPES.nova = function(c)
 	local def = c.def
 	local at = c.root.Position
 	for _, foe in seen(at, def.radius, c.player) do
-		hit(c.player, c.character, c.id, foe, def.damage * c.scale, def.posture, { knockback = def.knockback, stun = 0.8 })
+		local landed = hit(c.player, c.character, c.id, foe, def.damage * c.scale, def.posture, { knockback = def.knockback, stun = 0.8 })
 		local er = K.enemyRoot(foe)
-		if er then
+		if landed and er then
 			local away = (er.Position - at) * Vector3.new(1, 0, 1)
 			shove(foe, (if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis) * def.knockback * 2.2 + Vector3.new(0, 22, 0))
 		end
@@ -399,9 +413,9 @@ SHAPES.storm = function(c)
 				return
 			end
 			for _, foe in seen(here.Position, def.radius, c.player) do
-				K.enemies.damage(foe, def.damage * c.scale, def.posture, c.player, { art = c.id })
+				local word = K.enemies.damage(foe, def.damage * c.scale, def.posture, c.player, { art = c.id })
 				local er = K.enemyRoot(foe)
-				if er then
+				if er and lands(Players:GetPlayerFromCharacter(foe) ~= nil, word) then
 					local toward = (here.Position - er.Position) * Vector3.new(1, 0, 1)
 					if toward.Magnitude > 4 then
 						shove(foe, toward.Unit * def.pull * 3 + toward.Unit:Cross(Vector3.yAxis) * 14 + Vector3.new(0, 6, 0))
