@@ -208,6 +208,9 @@ local function fireAll(...: any)
 end
 
 local function fire(player: Player, ...: any)
+	if (...) == "Shove" and Lineage.rooted(player.Character) then
+		return -- (a Rootward holds them: the blow lands, the throw does not)
+	end
 	if DemoConfig.SA and (...) == "Shove" then
 		FightSim.shove(player, select(2, ...)) -- (SA-J: the server owns the body, so its step throws it; the client only shakes)
 	end

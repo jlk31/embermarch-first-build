@@ -823,13 +823,14 @@ AI.hooks.kick = function(e, tgt)
 	if tgt.player then
 		local outcome = strikePlayer(e, tgt.player, { damage = 12, unblockable = true })
 		rest(e)
-		if outcome == "hit" and e.trial then
+		local thrown = outcome == "hit" and not DemoConfig.LINE.rooted(tgt.model) -- (a Rootward holds them where they stand)
+		if thrown and e.trial then
 			e.trial.shovedAt = clock() -- (Hold the Hedge: a shove is not leaving the gap)
 		end
-		if outcome == "hit" and DemoConfig.SA then
+		if thrown and DemoConfig.SA then
 			require(Demo.FightSim).shove(tgt.player, e.root.Position, 34) -- (SA-J: the server's step throws the body)
 		end
-		if outcome == "hit" and Enemies.fx then
+		if thrown and Enemies.fx then
 			Enemies.fx:FireClient(tgt.player, "Shove", e.root.Position, 34)
 		end
 	elseif tgt.agent then

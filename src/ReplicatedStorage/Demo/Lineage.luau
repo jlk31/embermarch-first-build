@@ -101,6 +101,12 @@ function Lineage.rollStopped(body: Model): boolean
 	return (body:GetAttribute("EchoStopUntil") or 0) > workspace:GetServerTimeNow()
 end
 
+-- is this body held by a Rootward (RootedUntil: ThornServer's ward, and what grows into one): nothing throws it or drags
+-- it off its feet. Asked where a player is pushed: Combat's fire, Enemies' kick, Echoes.pull
+function Lineage.rooted(body: Model?): boolean
+	return body ~= nil and (body:GetAttribute("RootedUntil") or 0) > workspace:GetServerTimeNow()
+end
+
 -- (pass 26) OVERDRAW: a power the blood pool can't pay for draws the rest from the body, a point and a half of
 -- health for each point of blood short (F3: dearer than the blood, so the body isn't a second pool), but never
 -- below a tenth of the body's health (a cast that would is refused). A heal (noOverdraw) is paid in blood only,

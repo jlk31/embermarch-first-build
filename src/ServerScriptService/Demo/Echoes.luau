@@ -139,7 +139,7 @@ local function pull(root: BasePart, foe: Model, studs: number): boolean
 	local er = K.enemyRoot(foe)
 	local off = (root.Position - er.Position) * FLAT
 	studs = math.min(studs, off.Magnitude - 2.5)
-	if studs <= 0.1 then
+	if studs <= 0.1 or Lineage.rooted(foe) then
 		return false
 	end
 	local victim = Players:GetPlayerFromCharacter(foe)
