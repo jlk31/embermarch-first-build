@@ -2804,6 +2804,7 @@ function Controller.bind(newCharacter: Model)
 	blocking = false
 	buffered = nil
 	comboIndex = 0
+	table.clear(artReady) -- (the server's cooldowns start fresh with each body: Combat.reset)
 	CameraRig.lockTarget = nil
 	CameraRig.faceOverride = nil
 	CameraRig.turnFreeze = false

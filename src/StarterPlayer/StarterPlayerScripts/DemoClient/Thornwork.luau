@@ -659,6 +659,11 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
+-- a new body starts with every power ready, as on the server (Combat.reset)
+player.CharacterAdded:Connect(function()
+	table.clear(ready)
+end)
+
 -- (pass 26, the dev panel's showcase) a Rooted Drop from where you hang, as if Ctrl were pressed in the air
 function Thornwork.showDrop(): boolean
 	return Controller.claimCtrl()

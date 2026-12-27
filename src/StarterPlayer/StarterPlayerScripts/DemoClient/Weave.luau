@@ -479,4 +479,9 @@ player:GetAttributeChangedSignal("Path"):Connect(function()
 end)
 task.spawn(load)
 
+-- a new body starts with every spell ready, as on the server (Combat.reset)
+player.CharacterAdded:Connect(function()
+	table.clear(ready)
+end)
+
 return Weave

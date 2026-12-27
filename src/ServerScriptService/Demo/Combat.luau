@@ -159,6 +159,8 @@ function Combat.reset(player: Player)
 		pvpT = setmetatable({} :: any, { __mode = "k" }),
 	}
 	player:SetAttribute("Flasks", PLAYER.flasks + Lineage.mod(player, "flasks"))
+	player:SetAttribute("EchoReady", nil) -- (the fresh state has no cooldowns: the client's Echo key and bar read these)
+	player:SetAttribute("EchoUntil", nil)
 	local character = player.Character
 	if character then
 		character:SetAttribute("Posture", 0)
@@ -170,7 +172,8 @@ end
 -- a Wall's even start (progression_plan 5.1): a fresh state (no strain, blessing or cooldown comes in), these flasks and
 -- this Ember. Gives back what Combat.wake puts right at the end of the try, however it ends
 function Combat.sleep(player: Player, flasks: number, emberNow: number): any
-	local old = { state = states[player], body = player.Character, flasks = player:GetAttribute("Flasks"), ember = player:GetAttribute("Ember") }
+	local old = { state = states[player], body = player.Character, flasks = player:GetAttribute("Flasks"), ember = player:GetAttribute("Ember"),
+		echoReady = player:GetAttribute("EchoReady"), echoUntil = player:GetAttribute("EchoUntil") }
 	Combat.reset(player)
 	player:SetAttribute("Flasks", flasks)
 	player:SetAttribute("Ember", emberNow)
@@ -190,6 +193,8 @@ function Combat.wake(player: Player, old: any)
 	states[player] = old.state
 	player:SetAttribute("Flasks", old.flasks)
 	player:SetAttribute("Ember", old.ember)
+	player:SetAttribute("EchoReady", old.echoReady) -- (its cooldowns came back with it)
+	player:SetAttribute("EchoUntil", old.echoUntil)
 	player:SetAttribute("Rally", 0)
 end
 

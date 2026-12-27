@@ -42,6 +42,7 @@ A light, heavy or roll pressed while you are still locked in another action fire
 - **Ember.** Gained on hit and when hurt; spent by [[Thorn powers]].
 - **Health does not come back by itself.** Rest at a brazier, out of a fight, to fill health and flasks. The next use meditates (decisions 2026-12-03, PS2). Code: `src/ServerScriptService/Demo/Walls.luau` (`rest`).
 - **Lantern draughts (R).** Three flasks per life (`PLAYER.flasks`, plus any race or trait mods). Drinking takes 1.4 s and heals 40 just past halfway. Not while stunned or guard-broken. In a Wall, a hit before the heal lands wastes the draught. A new body starts with full flasks (`Combat.reset`); a brazier rest refills them.
+- **Cooldowns start fresh with each body.** `Combat.reset` gives every new body a clean state, so Arts, thorn powers, spells and the ancestor Echo are all ready when you respawn. A Wall sets your own cooldowns aside on the way in and puts them back when you wake.
 - **Missiles.** Thrown stones from ranged NPCs and the Slingpell trainer go through the same dodge, parry, block and hit path as a sword blow (`src/ServerScriptService/Demo/Missiles.luau`).
 - **No stamina.** Removed for now (decisions 2026-11-23).
 - **Sheathed means no attacks.** The old bare-hand fighting went with martial arts.
@@ -59,6 +60,7 @@ A light, heavy or roll pressed while you are still locked in another action fire
 - Built since the first build: the 55% per-blow cap (approved 2026-11-24), counter-hits and the gold Opening rim (2026-12-02), health only at a brazier (2026-12-03), and the Server Authority path (opt-in, 2026-12-04).
 - Not built, though approved on 2026-11-24: the feint (a heavy into a block costs posture). The `feint = true` flag sits on two heavy definitions in `src/ReplicatedStorage/Demo/DemoConfig.luau`, but no referee code reads it.
 - Not built, though approved on 2026-11-24: two roll charges and the perfect-dodge reward. A roll has one cooldown.
+- Fix (daily run 2026-12-27): your screen kept the last life's cooldowns after a respawn, though the server had cleared them. A key could refuse for up to 26 s (the longest Echo) for no reason. `Combat.reset` now clears `EchoReady` and `EchoUntil`, `Combat.wake` puts them back after a Wall, and the client empties its Art, thorn and spell timers on a new body (`Controller.bind`, `Thornwork.luau`, `Weave.luau`). Not tried in Studio.
 
 ## Open questions
 - Build the feint posture cost (approved 2026-11-24), or drop it? It is not in the referee.
