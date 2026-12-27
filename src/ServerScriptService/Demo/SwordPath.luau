@@ -200,22 +200,25 @@ function Sword.swung(player: Player, s, character: Model, weapon, swing, heldFor
 end
 
 ----- The Form Ledger (5.6) -----
-local chains: { [Player]: any } = {}
+local chains: { [Player]: { [Model]: any } } = {} -- each foe's own chain: { i = links done, t = the last one, t0 = the first }
 local landedOn: { [Player]: { [Model]: number } } = {}
 
-local function complete(player: Player, model: Model)
+-- true when it counted
+local function complete(player: Player, model: Model): boolean
 	local seen = landedOn[player] or setmetatable({}, { __mode = "k" }) :: any
 	landedOn[player] = seen
 	if clock() - (seen[model] or -math.huge) < N.ledger.again then
-		return
+		return false
 	end
 	seen[model] = clock()
 	Progress.sword(player, "chains", model, K.enemies.of(model)) -- (+1 chains on a foe that fights back; no damage, no buff)
 	K.fire(player, "Ledger")
+	return true
 end
 
 -- a link landed on a body (a swing's, verdict hit or guarded on a foe, hit or blocked on a player; or "guard", a parry).
--- One foe, in order, inside 8 s; other cuts between do not break it; a repeat of the current link restarts its timing
+-- One foe, in order, inside 8 s; other cuts between do not break it, nor do blows on another foe (each has its own chain);
+-- a repeat of the current link restarts its timing. A chain that counts ends them all: one swing never fills two
 function Sword.landed(player: Player, model: Model, link: string?)
 	local prog = link and Shared.realm(player) >= 3 and Profile.prog(player)
 	local ledger = prog and prog.ledger
@@ -223,15 +226,19 @@ function Sword.landed(player: Player, model: Model, link: string?)
 		return
 	end
 	local now = clock()
-	local c = chains[player]
-	if c and c.model == model and now - c.t0 <= N.ledger.within then
+	local mine = chains[player] or setmetatable({}, { __mode = "k" }) :: any
+	chains[player] = mine
+	local c = mine[model]
+	if c and now - c.t0 <= N.ledger.within then
 		local cur = Shared.parse(ledger[c.i])
 		local want, timing = Shared.parse(ledger[c.i + 1])
 		if link == want and Shared.timing(now - c.t) == timing then
 			c.i, c.t = c.i + 1, now
 			if c.i == 3 then
-				chains[player] = nil
-				complete(player, model)
+				mine[model] = nil
+				if complete(player, model) then
+					chains[player] = nil
+				end
 			end
 			return
 		elseif link == cur then
@@ -241,7 +248,7 @@ function Sword.landed(player: Player, model: Model, link: string?)
 			return
 		end
 	end
-	chains[player] = if link == Shared.parse(ledger[1]) then { model = model, i = 1, t = now, t0 = now } else nil
+	mine[model] = if link == Shared.parse(ledger[1]) then { i = 1, t = now, t0 = now } else nil
 end
 
 local function atBrazier(root: BasePart): boolean
