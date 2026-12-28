@@ -1068,15 +1068,22 @@ local function drive(t, e, goal: Vector3?): boolean
 	return true
 end
 
+-- a foe's snuffing ends (it was stopped, turned to fight, or fell) with the lamp still lit: the flame back as it was
+local function unsnuff(t, e)
+	local ch = t.chan[e]
+	if ch and t.lit[ch.lamp] then
+		lampLit(t, ch.lamp, true)
+	end
+	t.chan[e] = nil
+end
+
 -- an Acolyte's or the Lampbearer's lamp: the nearest lit one, and its snuffing (3 s, or 2 for the Lampbearer; a hit on an
 -- Acolyte, or a toll on or a posture break of the Lampbearer, stops it; the flame shrinks, gold for the Lampbearer)
 local function snuffer(t, e, now: number, bearer: boolean)
 	local ch = t.chan[e]
 	if ch and (not t.lit[ch.lamp] or (if bearer then (t.tolledAt[e.model] or 0) > ch.t0 or e.model:GetAttribute("Broken") == true or now < (e.trial.stunUntil or 0) else e.lastHurt > ch.t0)) then
-		if t.lit[ch.lamp] then
-			lampLit(t, ch.lamp, true) -- (the flame back as it was)
-		end
-		t.chan[e], ch = nil, nil
+		unsnuff(t, e)
+		ch = nil
 	end
 	local best, bd = nil, math.huge
 	for i = 1, 4 do
@@ -1090,10 +1097,7 @@ local function snuffer(t, e, now: number, bearer: boolean)
 	end
 	local at = t.room["Lamp" .. (if ch then ch.lamp else best)].Snuff.Position
 	if not drive(t, e, if ch then nil else at) then
-		if ch then -- (it turned to fight you: the channel is broken)
-			lampLit(t, ch.lamp, true)
-		end
-		t.chan[e] = nil
+		unsnuff(t, e) -- (it turned to fight you: the channel is broken)
 		return
 	end
 	if not ch and bd <= 3 then
@@ -1153,7 +1157,8 @@ local function bells(t)
 	-- Acolytes: one every 6 s up the stairs in order; 2 alive at most, 3 once the Lampbearer is up
 	for i = #t.acolytes, 1, -1 do
 		if not alive(t.acolytes[i]) then
-			t.walk[t.acolytes[i]], t.chan[t.acolytes[i]] = nil, nil
+			unsnuff(t, t.acolytes[i]) -- (felled over a lamp: it is gone from this list before snuffer could see the hit)
+			t.walk[t.acolytes[i]] = nil
 			table.remove(t.acolytes, i)
 		end
 	end
@@ -1223,8 +1228,10 @@ function Walls.toll(player: Player, row: any, foe: Model, sear: boolean)
 	if sear and b and foe == b.model and alive(b) then -- the Great Bell: the Lampbearer goes down, the ash stops
 		t.tolls, t.goal = GREAT, true
 		for _, e in table.clone(t.acolytes) do
+			unsnuff(t, e)
 			retire(t, e)
 		end
+		unsnuff(t, b)
 		b.def.floor = nil
 		retire(t, b)
 		send(player, "toll", GREAT, lampsLit(t))
