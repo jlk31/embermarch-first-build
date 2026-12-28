@@ -880,9 +880,17 @@ local function glow(t, n: number, on: boolean)
 	glass:SetAttribute("Glow", on or nil)
 end
 
+-- the place in the pane order that the c-th crack lands on: a new pane each time, for the 8 panes and the 6
+local function crackPane(c: number, count: number): number
+	return (c * 5) % count + 1
+end
+for _, count in { 8, 6 } do
+	local a, b, c = crackPane(1, count), crackPane(2, count), crackPane(3, count)
+	assert(a ~= b and b ~= c and a ~= c, "[Walls] a pane cracked twice")
+end
 local function crack(t, frac: number)
 	t.cracks += 1
-	local c = t.paneOf(t.order[(t.cracks * 3) % #t.order + 1]):FindFirstChild("Crack") :: BasePart?
+	local c = t.paneOf(t.order[crackPane(t.cracks, #t.order)]):FindFirstChild("Crack") :: BasePart?
 	if c then
 		c.Transparency = 0
 	end
