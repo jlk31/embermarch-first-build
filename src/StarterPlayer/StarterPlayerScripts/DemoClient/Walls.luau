@@ -885,7 +885,8 @@ local function bellHud()
 end
 
 local function guardSnapped()
-	if hud and player.Character and player.Character:GetAttribute("GuardBroken") then
+	-- (the forge's guard pips only: in Sela's Lesson the same pips are her lamps, and a broken guard costs nothing there)
+	if hud and hud.Name == "Forge" and player.Character and player.Character:GetAttribute("GuardBroken") then
 		snaps += 1
 		local p = pips[snaps]
 		if p then
