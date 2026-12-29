@@ -483,7 +483,8 @@ require(script.Parent.Perf).hook("Standard", RunService.RenderStepped, function(
 	local showNumbers = UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt)
 	numbers.Visible = showNumbers
 	if showNumbers and humanoid then
-		numbers.Text = `health {math.ceil(humanoid.Health)}/{humanoid.MaxHealth}   posture {math.floor(guard)}/{math.floor(guardMax)}`
+		-- (both rounded up: a race and a trait together make a maximum like 99.84)
+		numbers.Text = `health {math.ceil(humanoid.Health)}/{math.ceil(humanoid.MaxHealth)}   posture {math.floor(guard)}/{math.floor(guardMax)}`
 	end
 
 	-- out of a fight it settles and dims
