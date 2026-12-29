@@ -86,7 +86,7 @@ local function slot(key: string): any
 	local darkClip = Ui.make("Frame", { Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 2, Parent = box })
 	local timer = Ui.text({ Size = UDim2.fromScale(1, 1), Font = Ui.TITLE, TextSize = 20, TextColor3 = C.BONE, TextStrokeTransparency = 0.3, Text = "", TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 3, Parent = box })
 	keyLabel(f, key)
-	return { frame = f, stroke = stroke, icon = icon, darkClip = darkClip, timer = timer, most = 0, ready = true, starved = false }
+	return { frame = f, stroke = stroke, icon = icon, darkClip = darkClip, timer = timer, rests = {}, starved = false }
 end
 
 -- the slot's hairline lights up for a moment, then settles
@@ -95,14 +95,20 @@ local function flash(ui, color: Color3)
 	Kit.tween(ui.stroke, 0.15, { Color = BRASS, Transparency = 0.4 })
 end
 
--- the darkening from the top while it recovers, its seconds on it
-local function cool(ui, left: number)
-	local cooling = left > 0
-	if cooling and (left > ui.most or ui.ready) then
-		ui.most = left
+-- the darkening from the top while it recovers, its seconds on it. what: the power in the slot. Its whole rest is kept by
+-- power, not by slot: Tab puts another bank's power there, and one is not shaded by the other's rest
+local function cool(ui, left: number, what: string)
+	local rest = ui.rests[what]
+	if not rest then
+		rest = { most = 0, ready = true }
+		ui.rests[what] = rest
 	end
-	ui.ready = not cooling
-	put(ui.darkClip, "Size", UDim2.fromScale(1, if cooling then math.clamp(left / math.max(ui.most, 0.01), 0, 1) else 0))
+	local cooling = left > 0
+	if cooling and (left > rest.most or rest.ready) then
+		rest.most = left
+	end
+	rest.ready = not cooling
+	put(ui.darkClip, "Size", UDim2.fromScale(1, if cooling then math.clamp(left / math.max(rest.most, 0.01), 0, 1) else 0))
 	put(ui.timer, "Text", if left >= 1 then tostring(math.ceil(left)) else "")
 end
 
@@ -257,7 +263,7 @@ RunService.RenderStepped:Connect(function()
 			put(ui.frame, "Visible", name ~= nil)
 			if name then
 				put(ui.icon, "Image", image or GLASS.empty_support)
-				cool(ui, left)
+				cool(ui, left, name)
 				put(ui.name, "Text", name)
 				put(ui.name, "Visible", ui.timer.Text == "")
 				ui.starved = have < cost
@@ -273,7 +279,7 @@ RunService.RenderStepped:Connect(function()
 			continue
 		end
 		put(ui.icon, "Image", GLASS[def.glass] or GLASS["empty_" .. Rood.bank])
-		cool(ui, left)
+		cool(ui, left, id)
 		ui.starved = have < cost
 		put(ui.icon, "ImageColor3", if ui.starved then STARVED else GLASS_MUTE)
 	end
@@ -284,7 +290,7 @@ RunService.RenderStepped:Connect(function()
 		put(ui.frame, "Visible", art ~= nil)
 		if art then
 			put(ui.name, "Text", art.name)
-			cool(ui, left)
+			cool(ui, left, id)
 			put(ui.name, "Visible", ui.timer.Text == "") -- (the seconds stand in for the name while it recovers)
 		end
 	end

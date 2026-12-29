@@ -34,7 +34,7 @@ The hotbar reads the slots the server sets on spawn. Feedback comes from the sha
 
 - **Hotbar (Rood, trimmed):** `[bank, Tab] [Z X C V] | [1 2] | [R flasks] [blood]`. Each slot darkens from the top with the seconds left. A slot you cannot afford is tinted dull red. The bank name (THORN, BLOOM or the Weave) shows beside Tab. Source: `src/StarterPlayer/StarterPlayerScripts/DemoClient/Rood.luau`.
 - **Ember** is on screen: the `[blood]` slot at the end of the hotbar shows what you carry, and what a power costs.
-- **Cooldowns** on every slot.
+- **Cooldowns** on every slot. The shade is the share of that power's own rest still left. Before 2026-12-29 the full rest was kept per slot, not per power, so after Tab a power could be shaded against the other bank's rest: 4 s left of 5 looked nearly ready beside a 20 s power. The seconds shown were always right. Checked by running the shading code offline against stubs; not tried in Studio. Code: `cool` in `Rood.luau`.
 - **Ability-used feedback:** short toasts, hit-direction marks around the crosshair, damage numbers (gold for crits) and a low-health vignette (`src/StarterPlayer/StarterPlayerScripts/DemoClient/Hud.luau`).
 - **Health and posture** (`src/StarterPlayer/StarterPlayerScripts/DemoClient/Standard.luau`). Health is a war banner, top right, that burns from the tails. Posture is a rope across the bottom that frays under strain and snaps on a guard break. Posture is read from the server (see [[PvP]]).
 - **Stain.** A player who has died and is Stained sees the stain on their own health banner, and on no one else's screen. The server never sends it to other players (decisions log, "Stain is UI only").
