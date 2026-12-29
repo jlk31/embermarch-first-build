@@ -700,6 +700,22 @@ function handlers.Grip(gripper: Model, target: Model, style: string)
 		local rite = DemoConfig.GRIPS[style] or DemoConfig.GRIPS.blade
 		Hud.gripped(`{gripper.Name} performs {rite.name}`)
 	end
+	-- a gripper killed or downed mid-rite lets go (Downed.grip clears GrippedBy and tells nobody): the body still lies
+	-- there, so its clock comes back on its own screen, and the prompt on everyone else's
+	local letGo
+	letGo = target:GetAttributeChangedSignal("GrippedBy"):Connect(function()
+		if target:GetAttribute("GrippedBy") then
+			return
+		end
+		letGo:Disconnect()
+		if not target:GetAttribute("Downed") then
+			return -- (risen: Revived has it)
+		elseif mine(target) then
+			Hud.downed(target:GetAttribute("BleedEnd"))
+		else
+			offerPrompts(target)
+		end
+	end)
 end
 
 -- the stroke of each style's rite looks and sounds its own
