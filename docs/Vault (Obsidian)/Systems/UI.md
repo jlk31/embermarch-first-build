@@ -22,6 +22,8 @@ The minimum needed to play and test. Nothing else: the Rood hotbar, a war banner
 | M | Open the Menu: Spins, Ember Core, Cards, Controls, Reset character |
 | F2 | [[Dev panel]] (developers only; the server decides who may open it) |
 
+The Menu's **Controls** page lists the player keys (`KEYS` in `src/StarterPlayer/StarterPlayerScripts/DemoClient/Menu.luau`). J and L (the grimoire, see [[Magic and grimoire]]) and Left Alt were missing until 2026-12-30, so nothing on the page told a player they exist. The page's height now follows its rows. N, the hand-sign wheel, is still left off: whether the wheel stays is an open owner call ([[Open items]]).
+
 ## How it works (high level)
 The hotbar reads the slots the server sets on spawn. Feedback comes from the shared HUD calls the rest of the game already uses.
 

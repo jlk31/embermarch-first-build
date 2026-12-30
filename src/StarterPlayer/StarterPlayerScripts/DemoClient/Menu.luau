@@ -57,6 +57,7 @@ local KEYS = {
 	{ "B", "Sword, Eye II: Ember Breath, on the beat after a parry or roll" },
 	{ "H", "Draw or put away the blade" },
 	{ "Z X C V", "Thorn powers, or your spells. Tab turns the bank (Weave: magic)." },
+	{ "J  L", "Magic: take out your grimoire, then open it to read" },
 	{ "1  2", "Your Art, your Skill" },
 	{ "R", "Drink a flask" },
 	{ "T", "Lock on" },
@@ -66,9 +67,11 @@ local KEYS = {
 	{ "K", "Thornsight, while you crouch" },
 	{ "G", "Finish a downed body" },
 	{ "E", "Use: call a foe at a pad, rest or meditate at the brazier" },
+	{ "Left Alt", "Hold to see your health and posture in numbers" },
 	{ "M", "Menu" },
 }
-local keys = Cloth.panel(gui, { Name = "Keys", Size = UDim2.fromOffset(500, 540), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Active = true, Visible = false })
+local KEYS_END = 34 + (#KEYS + 1) * 22 -- (where the rows stop: the warning and the page's height follow it)
+local keys = Cloth.panel(gui, { Name = "Keys", Size = UDim2.fromOffset(500, KEYS_END + 88), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Active = true, Visible = false })
 local keysScale = Ui.make("UIScale", { Parent = keys })
 Cloth.title(keys, { Size = UDim2.new(1, -40, 0, 30), Position = UDim2.fromOffset(20, 16), Text = "Controls", TextSize = 24, TextXAlignment = Enum.TextXAlignment.Center })
 for i, row in KEYS do
@@ -76,7 +79,7 @@ for i, row in KEYS do
 	Cloth.body(keys, { Size = UDim2.fromOffset(72, 22), Position = UDim2.fromOffset(28, y), TextColor3 = Cloth.BRASS, Text = row[1] })
 	Cloth.body(keys, { Size = UDim2.fromOffset(376, 22), Position = UDim2.fromOffset(104, y), Text = row[2] })
 end
-Cloth.body(keys, { Size = UDim2.new(1, -48, 0, 22), Position = UDim2.fromOffset(24, 458), TextColor3 = Color3.fromRGB(196, 52, 48), TextXAlignment = Enum.TextXAlignment.Center, Text = "You can still be struck while you read this." })
+Cloth.body(keys, { Size = UDim2.new(1, -48, 0, 22), Position = UDim2.fromOffset(24, KEYS_END + 6), TextColor3 = Color3.fromRGB(196, 52, 48), TextXAlignment = Enum.TextXAlignment.Center, Text = "You can still be struck while you read this." })
 local keysBack = Cloth.button(keys, "Back", { Name = "Back", Size = UDim2.fromOffset(160, 36), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16) })
 
 ----- The Cards page: a technique card for everything you can do now, each with its counter and its key -----
