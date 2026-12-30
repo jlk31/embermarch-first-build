@@ -1638,11 +1638,16 @@ local function knives(e)
 		local player = e.target and e.target.player
 		local root = player and fighter(player)
 		local d = root and (root.Position - e.root.Position).Magnitude
-		if d and d > k.near and d < k.far and e.state == "Active" then
+		local stunned = e.stunned
+		-- (up, its guard whole, and not staggered since the wind began)
+		local function able(): boolean
+			return e.state == "Active" and not e.model:GetAttribute("Broken") and e.stunned == stunned
+		end
+		if d and d > k.near and d < k.far and able() and clock() >= (stunned or 0) then
 			local hand = e.model:FindFirstChild("Right Arm") :: BasePart?
 			local from = if hand then (hand.CFrame * CFrame.new(0, -1.1, 0)).Position else e.root.Position + Vector3.new(0, 1, 0)
 			fireAll("Telegraph", e.model, false, k.wind, player.Character) -- (a knife from behind pulses the edge too)
-			task.spawn(Missiles.throw, e.model, player, from, "knife", k.damage, k.speed, k.wind)
+			task.spawn(Missiles.throw, e.model, player, from, "knife", k.damage, k.speed, k.wind, able)
 		end
 	end
 end

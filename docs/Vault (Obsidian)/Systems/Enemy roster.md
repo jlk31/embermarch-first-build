@@ -27,6 +27,8 @@ The enemies kept for emb. Most share the same sword brain ([[NPC AI]]) with diff
 
 Ranged throws come from the Missiles system (`src/ServerScriptService/Demo/Missiles.luau`): the Mercy's knives, and the [[Glossary#Slingpell]], a training pell that lobs a volley when you stand in its lane. See [[Combat and parry]].
 
+A Mercy winds up for 0.45 s before a knife leaves the hand. Kill, down or stagger it in that time, or break its guard, and the knife drops instead (`still` in `Missiles.throw`); with a broken guard or in a stagger it starts no throw. A knife already in the air still lands. Before 2026-12-30 the throw never asked, so a dead or broken Mercy's knife still flew and hit.
+
 > [!warning] Superseded (in code by 2026-12-07)
 > Was: MercyBlade is "Rondel fighter, focuses one target", and the Slingpell "throws ten stones for parry practice". Now: the Quiet Mercy throws knives, and the Slingpell lobs a volley when you stand in its lane. Source: code on `main`, exported 2026-12-07; no owner decision recorded.
 

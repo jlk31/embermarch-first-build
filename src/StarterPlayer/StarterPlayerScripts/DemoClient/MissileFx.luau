@@ -205,6 +205,8 @@ State.fxHandlers.MissileEnd = function(id: number, result: string, character: Mo
 	elseif result == "hit" or result == "downed" then
 		loose(p, (-dir * 0.4 + Vector3.new(0, 0.3, 0)) * 8)
 		Kit.puff(at, Color3.fromRGB(150, 140, 128), 3, 0.4)
+	elseif result == "cut" then
+		loose(p, Vector3.new(0, -4, 0)) -- (never thrown: it falls from the hand)
 	else
 		-- rolled through, or stepped out of its line: it flies on past
 		loose(p, dir * 40 + Vector3.new(0, -4, 0))

@@ -32,7 +32,8 @@ local function rootOf(player: Player): BasePart?
 end
 
 -- one throw at a player: `wind` seconds for the arm, then the flight. Yields until it lands; returns the outcome.
-function Missiles.throw(thrower: Model, player: Player, from: Vector3, kind: string, damage: number, speed: number, wind: number): string?
+-- `still`: asked as the wind ends. False (the thrower fell or was staggered): it drops from the hand and nobody is struck
+function Missiles.throw(thrower: Model, player: Player, from: Vector3, kind: string, damage: number, speed: number, wind: number, still: (() -> boolean)?): string?
 	local root = rootOf(player)
 	local fx = Missiles.fx
 	if not root or not fx then
@@ -44,7 +45,12 @@ function Missiles.throw(thrower: Model, player: Player, from: Vector3, kind: str
 	nextId += 1
 	local id = nextId
 	fx:FireAllClients("Missile", id, thrower, from, to, wind, flight, kind)
-	task.wait(wind + flight)
+	task.wait(wind)
+	if still and not still() then
+		fx:FireAllClients("MissileEnd", id, "cut")
+		return nil
+	end
+	task.wait(flight)
 	local result = "miss"
 	local now = rootOf(player)
 	if now and now.Parent == body and (now.Position + Vector3.new(0, 0.7, 0) - to).Magnitude < 3.4 then -- (a throw at the dead never lands on the respawned)
