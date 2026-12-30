@@ -62,11 +62,12 @@ local function graced(root: BasePart): boolean
 	return clock() < (root.Parent:GetAttribute("RespawnGrace") or 0)
 end
 
-local function nearest(pos: Vector3, range: number): (Player?, BasePart?, number)
+-- (home, leash: only those who stand within `leash` studs of `home`)
+local function nearest(pos: Vector3, range: number, home: Vector3?, leash: number?): (Player?, BasePart?, number)
 	local best, bestRoot, bestDist = nil, nil, range
 	for _, player in Players:GetPlayers() do
 		local root = fighter(player)
-		if root and not graced(root) then
+		if root and not graced(root) and not (home and leash and (root.Position - home).Magnitude >= leash) then
 			local d = (root.Position - pos).Magnitude
 			if d < bestDist then
 				best, bestRoot, bestDist = player, root, d
@@ -1271,7 +1272,7 @@ local function combatTick(e, now: number)
 		end
 	end
 	if not player then
-		player, troot, dist = nearest(e.root.Position, e.def.aggro * 1.4)
+		player, troot, dist = nearest(e.root.Position, e.def.aggro * 1.4, e.home.Position, leash) -- (the leash holds here too, or the prey just let go is picked again)
 		e.prey = player
 	end
 	if not player then
