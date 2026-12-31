@@ -27,6 +27,7 @@ A **path** is the weapon line you commit to for the rest of one life. At **Eye I
 - **Eye tags.** Eyes I and II are tagged `thorn`. Eyes III and up take the path's name (`src/ServerScriptService/Demo/Profile.luau`, the eyes list; `Progress.luau`, `pass`).
 - **Sword numbers** (`src/ReplicatedStorage/Demo/SwordPath.luau`, `N`):
   - The Flare Edge crescent travels at 46 studs/s, is 40 degrees wide, and does 25% of a heavy's damage (15% in PvP), or 12 and 10 flat (7 and 6 in PvP).
+  - A crescent is stopped if its thrower is hurt, staggered, broken or downed before it leaves the blade. Every screen used to draw it anyway, a wave that passed through people and did nothing. The server now sends `Flare` again with only the character, and the drawing is dropped (2026-12-31, `src/ServerScriptService/Demo/SwordPath.luau`, `DemoClient/SwordPath.luau`).
   - Barbs, a thorn rider that marks or bites a foe on a sword move, mark for 6 s at realm III. At realm IV they bite for 3 damage (4 in PvP).
 - **Sword Wall `sword.t3`** (`src/ServerScriptService/Demo/Walls.luau`, `FOLDS`): seven folds (`FOLDS = 7`). Heat starts at 70 and can reach 100. The fight changes phase at fold 4 for 2 s. `sword.t4` is an Ashen copy with 8 panes.
 - **Thorn merge.** Thorn is not its own climb. Its forms change with your Star. Eyes I and II are `thorn`. Grafts open with realm: one slot at II, two at IV, three at VI and four at VIII (README.md).

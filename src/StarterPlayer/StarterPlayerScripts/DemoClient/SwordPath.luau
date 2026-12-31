@@ -196,8 +196,25 @@ State.fxHandlers.Ledger = function()
 	Kit.sound("ring2", root, 0.45, 1.5)
 end
 
--- Flare Edge: the edge gathers on the blade (the tell, `wait` s), then a crescent runs from the reach to 6 past it
-State.fxHandlers.Flare = function(character: Model, from: Vector3, dir: Vector3, reach: number, wait: number, _barbed: boolean)
+-- Flare Edge: the edge gathers on the blade (the tell, `wait` s), then a crescent runs from the reach to 6 past it.
+-- With only the character: the server stopped it (its thrower was hurt, broken or downed first), so nothing flies
+local flares: { [Model]: { off: boolean } } = {}
+State.fxHandlers.Flare = function(character: Model, from: Vector3?, dir: Vector3, reach: number, wait: number, _barbed: boolean)
+	if not character then
+		return
+	elseif not from then
+		if flares[character] then
+			flares[character].off = true
+		end
+		return
+	end
+	local flare = { off = false }
+	flares[character] = flare
+	task.delay(wait + 1, function()
+		if flares[character] == flare then
+			flares[character] = nil
+		end
+	end)
 	local blade = bladeOf(character)
 	if blade then
 		local h = Instance.new("Highlight")
@@ -209,6 +226,9 @@ State.fxHandlers.Flare = function(character: Model, from: Vector3, dir: Vector3,
 		Kit.sound("grind", blade, 0.35, 1.6)
 	end
 	task.delay(wait, function()
+		if flare.off then
+			return
+		end
 		local right = dir:Cross(Vector3.yAxis)
 		local bits = {}
 		for i = -2, 2 do -- (five plates on a 40 degree arc)
@@ -226,7 +246,7 @@ State.fxHandlers.Flare = function(character: Model, from: Vector3, dir: Vector3,
 				b.p.CFrame = CFrame.lookAt(from + way * d, from + way * (d + 1))
 				b.p.Transparency = 0.35 + math.max(0, k - 1) * 3
 			end
-			if k >= 1.25 then
+			if k >= 1.25 or flare.off then -- (the stop can come a moment after it is drawn)
 				conn:Disconnect()
 				for _, b in bits do
 					b.p:Destroy()

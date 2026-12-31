@@ -168,6 +168,7 @@ function Sword.swung(player: Player, s, character: Model, weapon, swing, heldFor
 		local _, hum = K.body(player)
 		local now = clock()
 		if K.states[player] ~= s or not hum or character:GetAttribute("Downed") or now < s.brokenT or now < s.staggerT or (s.hurtAt or 0) > swing.t0 then
+			K.fireAll("Flare", character) -- (no numbers: it never flew, every screen drops the one it is drawing)
 			return -- (downed, broken, staggered or hurt since it began: no wave)
 		end
 		local spread = math.tan(math.rad(N.flare.arc / 2))
