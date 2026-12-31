@@ -36,6 +36,7 @@ The hotbar reads the slots the server sets on spawn. Feedback comes from the sha
 - **Ember** is on screen: the `[blood]` slot at the end of the hotbar shows what you carry, and what a power costs.
 - **Cooldowns** on every slot.
 - **Ability-used feedback:** short toasts, hit-direction marks around the crosshair, damage numbers (gold for crits) and a low-health vignette (`src/StarterPlayer/StarterPlayerScripts/DemoClient/Hud.luau`).
+- **Hit-direction marks** are measured from your body, against the way the view faces (2026-12-31). They used to be measured from the camera, which hangs behind you, so a foe striking your back from close by stood in front of the camera and the mark sat at the top, as if the blow came from ahead. The warning at the screen's edge already measured from the body (`DemoClient/Fx.luau`, `Telegraph`); `bearing` in `DemoClient/Hud.luau` has a self-check.
 - **Health and posture** (`src/StarterPlayer/StarterPlayerScripts/DemoClient/Standard.luau`). Health is a war banner, top right, that burns from the tails. Posture is a rope across the bottom that frays under strain and snaps on a guard break. Posture is read from the server (see [[PvP]]).
 - **Stain.** A player who has died and is Stained sees the stain on their own health banner, and on no one else's screen. The server never sends it to other players (decisions log, "Stain is UI only").
 - **Lock-on marker** (a diamond) and the **riposte cue**.

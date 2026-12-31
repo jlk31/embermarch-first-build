@@ -86,10 +86,17 @@ end
 ----- Where blows come from -----
 -- a thorn-red mark on a ring round the crosshair, on the side the blow came from
 local marks = Ui.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 9, Parent = gui })
+-- the way `off` points on the screen's ring, by the view's right: 0 ahead, clockwise
+local function bearing(off: Vector3, right: Vector3): number
+	return math.atan2(off:Dot(right), off:Dot(Vector3.yAxis:Cross(right)))
+end
+assert(math.abs(bearing(Vector3.new(0, 0, -5), Vector3.xAxis)) < 1e-3 and math.abs(math.abs(bearing(Vector3.new(0, 0, 5), Vector3.xAxis)) - math.pi) < 1e-3
+	and bearing(Vector3.new(5, 0, 0), Vector3.xAxis) > 1.5, "[Hud] hit marks: ahead, behind, right")
 function Hud.hitFrom(source: Vector3, blocked: boolean?)
 	local camera = workspace.CurrentCamera
-	local offset = camera.CFrame:VectorToObjectSpace(source - camera.CFrame.Position)
-	local angle = math.atan2(offset.X, -offset.Z) -- 0 ahead, clockwise
+	local you = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	-- (from you, not the lens: a foe at your back stands in front of the camera)
+	local angle = bearing(source - (if you then you.Position else camera.CFrame.Position), camera.CFrame.RightVector)
 	local mark = image(marks, ART.glow, { Size = UDim2.fromOffset(110, 34), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.sin(angle) * 150, 0.5, -math.cos(angle) * 150), Rotation = math.deg(angle), ImageColor3 = if blocked then GUARD else Color3.fromRGB(220, 30, 30), ImageTransparency = 0.05, ZIndex = 9 })
 	Kit.tween(mark, 1.1, { ImageTransparency = 1, Size = UDim2.fromOffset(140, 40) })
 	Debris:AddItem(mark, 1.15)
