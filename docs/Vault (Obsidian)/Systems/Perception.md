@@ -29,6 +29,7 @@ None for players. Dev panel rows:
   - the PvP Duel mark is on, which lasts as long as the 20 s PvP mark ([[PvP]]).
   Bosses are capped at Blur.
 - **Never hidden.** Downed and dead bodies are never hidden. Below Unseen, Broken and GuardBroken bodies, bodies in an open window, and bodies just hurt are never hidden either.
+- **What counts as just hurt** is read from the name of the animation that plays (`HURT` in `Perception.luau`). The common flinches, `Hit`, `HitB` and the bruiser's `BHit`, were missing from that list until 2026-12-31, so a light blow hid a Flicker body instead of showing it; only a stagger showed it. At gap 6 or more a hit still hides, as intended.
 - **Switch.** `PerceptionConfig.ON` is true. When it is false, everyone is Clear on every screen. (`src/ReplicatedStorage/Demo/PerceptionConfig.luau`.)
 
 ## Why

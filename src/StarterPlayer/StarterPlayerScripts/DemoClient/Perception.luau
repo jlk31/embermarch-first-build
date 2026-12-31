@@ -38,7 +38,8 @@ for name, id in DemoConfig.ANIM_IDS or {} do
 		animName[digits] = string.lower(tostring(name))
 	end
 end
-local HURT = { "hurt", "stagger", "flinch", "broken", "break", "knock", "down", "fall", "die", "death", "getup" }
+local HURT = { "hit", "hurt", "stagger", "flinch", "broken", "break", "knock", "down", "fall", "die", "death", "getup" }
+-- ("hit": the flinches a blow plays, Hit, HitB and a bruiser's BHit; no attack's name holds it)
 local function isHurt(name: string?): boolean
 	if not name then
 		return false
@@ -323,6 +324,7 @@ end)
 
 -- self-check of the band table and its caps
 assert(Perception.bandFor(1) == CLEAR and Perception.bandFor(2) == BLUR and Perception.bandFor(5) == FLICKER and Perception.bandFor(6) == UNSEEN, "perception bands")
+assert(isHurt("hitb") and isHurt("bhit") and isHurt("stagger") and not isHurt("heavy") and not isHurt("light1"), "perception: a wound is not an action")
 assert(Perception.bandFor(8, true) == BLUR and Perception.bandFor(8, false, true) == BLUR, "perception caps")
 
 Perception.bodies = bodies -- (for the dev panel and tests)
