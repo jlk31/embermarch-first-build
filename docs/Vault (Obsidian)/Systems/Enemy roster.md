@@ -40,6 +40,8 @@ Dev panel: the FOES tab spawns the roster or allies, see [[Dev panel]].
 ## How it works (high level)
 See [[NPC AI]]. Each enemy is a definition (stats, weapon, look, temper, attack plans) in `src/ReplicatedStorage/Demo/DemoConfig.luau`, run by the shared brain.
 
+Bosses are too heavy to be lifted, rooted or dragged (`heavyFoe` in `src/ServerScriptService/Demo/Combat.luau`). The Art Strangler Bind asked only for the Champion by name, so it hung the Warden in the air for about 3.5 s. It now asks the same question as everything else: a boss is held by the blows and their shorter stun, but keeps its feet (2027-01-01).
+
 The testing roster is fixed by `ROSTER` in `src/ServerScriptService/Demo/TestingGrounds.server.luau`. Pads spawn only these nine kinds. Other kinds that are still defined in `DemoConfig.ENEMIES` (for example Slaver, Hask and Pell) are not on the roster.
 
 ## Status

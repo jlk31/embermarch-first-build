@@ -1044,10 +1044,10 @@ local function onArt(player: Player, s: State, character: Model, id: any)
 			return
 		end
 		if art.shape == "grab" then
-			-- lifted into the water (a champion is too heavy: only held), pinned until it lets go
+			-- lifted into the water (a champion or a boss is too heavy: only held), pinned until it lets go
 			-- (a player's body is their own client's to move: held and struck, not lifted)
 			local er = seized and not playerOf(seized) and enemyRoot(seized)
-			if er and seized:GetAttribute("Kind") ~= "Champion" then
+			if er and not heavyFoe(seized) then
 				local TweenService = game:GetService("TweenService")
 				local wasAnchored = er.Anchored
 				local home = er.CFrame
