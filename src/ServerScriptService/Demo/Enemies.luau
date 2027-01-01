@@ -1116,7 +1116,9 @@ function Enemies.damage(model: Model, amount: number, posture: number, player: P
 		end
 		-- the breaker's shove: thrown clear whatever it was doing, a boss too (that's the point: it cuts the string)
 		if opts.shove and from and e.att and verdict == "hit" then
-			flinch(e, 0.5)
+			if not model:GetAttribute("Broken") then
+				flinch(e, 0.5) -- (one already broken stays so: a flinch would take over the stagger's end and leave it broken for good)
+			end
 			for _, lv in e.root:GetChildren() do
 				if lv:IsA("LinearVelocity") then
 					lv:Destroy() -- (the cut swing's own lunge would pull against the shove)
