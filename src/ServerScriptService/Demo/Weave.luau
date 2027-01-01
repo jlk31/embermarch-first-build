@@ -300,6 +300,8 @@ local function land(player: Player, s, character: Model, row: any, foe: Model, d
 		local d, p = setOff(player, name, k, foe, row.id, { damage, posture }, from)
 		bd, bp = math.min(bd + d, N.REACT_CAP * damage), math.min(bp + p, N.REACT_CAP * posture)
 	end
+	local openKey = if pvp then "GuardBroken" else "Broken" -- (a player's snapped guard is another attribute: Combat.onHit)
+	local wasOpen = foe:GetAttribute(openKey) == true
 	local word = K.enemies.damage(foe, damage + bd, posture + bp, player, { spell = row.id, heavy = row.form == "ray" })
 	local meaningful = word == "hit" or word == "guarded" or word == "turned" or word == "blocked" or word == "downed"
 	if not meaningful then
@@ -316,10 +318,10 @@ local function land(player: Player, s, character: Model, row: any, foe: Model, d
 	if nums.dazzle then
 		dazzle(player, foe, from, nums.dazzle)
 	end
-	local broke = foe:GetAttribute("Broken") == true
+	local open = foe:GetAttribute(openKey) == true
 	if counted then
 		saw(player, row.id)
-		local strong = if row.form == "mote" then (if row.id == "cinder_slug" then broke else dist >= N.strong.mote)
+		local strong = if row.form == "mote" then (if row.id == "cinder_slug" then open else dist >= N.strong.mote)
 			elseif row.form == "ray" then dist >= N.strong.ray else false
 		if strong then
 			Weave.strong(player, row.id, foe)
@@ -329,7 +331,7 @@ local function land(player: Player, s, character: Model, row: any, foe: Model, d
 	if row.form == "mote" or row.form == "ray" then
 		local _, _, root = K.body(player)
 		if root then
-			Grafts.landed(player, character, root, foe, { host = row.form, charge = 1, def = row, grafted = false }, damage, broke, word == "guarded" or word == "blocked")
+			Grafts.landed(player, character, root, foe, { host = row.form, charge = 1, def = row, grafted = false }, damage, open and not wasOpen, word == "guarded" or word == "blocked")
 		end
 	end
 	return word
