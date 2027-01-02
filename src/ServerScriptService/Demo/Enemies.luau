@@ -645,13 +645,16 @@ local function runPlan(e, tgt, plan)
 					task.wait()
 				end
 				e.guarding = false
-				if e.epoch == my and (e.guardedAt or 0) >= t0 and atk.answer then
+				if e.epoch ~= my then
+					return -- (staggered, or its guard broken: that frees it at its own end, never this beat)
+				end
+				if (e.guardedAt or 0) >= t0 and atk.answer then
 					attack(e, tgt, atk.answer, false)
 					return
 				end
 				if not atk.anim then
 					e.busy = false
-					if e.epoch == my and i == #plan then
+					if i == #plan then
 						e.cooldown = clock() + (atk.open or 0)
 						rest(e)
 						e.cooldown = math.max(e.cooldown, clock() + (atk.open or 0))
