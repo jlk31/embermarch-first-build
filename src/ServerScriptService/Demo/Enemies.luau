@@ -1219,6 +1219,8 @@ function Enemies.backstab(player: Player, model: any): boolean
 	e.stabbed = true
 	e.busy = true
 	e.epoch += 1
+	model:SetAttribute("Broken", nil) -- (a guard already broken is spent on it, as on a riposte: its own timer ends here, and he would wake with it broken for good)
+	setPosture(e, 0)
 	release(e)
 	e.humanoid:MoveTo(e.root.Position)
 	e.root.Anchored = true
