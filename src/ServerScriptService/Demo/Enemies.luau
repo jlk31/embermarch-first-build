@@ -753,7 +753,16 @@ function Enemies.finishOff(player: Player, attacker: Model?)
 			return
 		end
 		a.busy = true
+		local my = a.epoch
 		while clock() - t0 < 14 and AI.fit(a) and body.Parent and downed.isDown(body) and not body:GetAttribute("CarriedBy") and not body:GetAttribute("GrippedBy") do
+			-- (a blow that staggers him, breaks his guard or spends it takes him over: he stands it out, then comes on)
+			if a.epoch ~= my then
+				if a.busy then
+					task.wait(0.05)
+					continue
+				end
+				a.busy, my = true, a.epoch
+			end
 			local gap = (torso.Position - a.root.Position) * Vector3.new(1, 0, 1)
 			if gap.Magnitude < 5 then
 				AI.stop(a)
@@ -767,7 +776,9 @@ function Enemies.finishOff(player: Player, attacker: Model?)
 			AI.moveTo(a, torso.Position, 11)
 			task.wait(0.15)
 		end
-		a.busy = false
+		if a.epoch == my then
+			a.busy = false -- (else the stagger still has him, and lets him go at its own end: freed early, his next swing would leave his guard broken for good)
+		end
 	end)
 end
 
